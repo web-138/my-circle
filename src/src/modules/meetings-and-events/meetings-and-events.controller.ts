@@ -17,7 +17,48 @@ export class MeetingsAndEventsController {
   @UseGuards(AuthGuard, CircleIsolationGuard)
   @Get()
   list(@Param('circleId') circleId: string) {
-    return this.prisma.meeting.findMany({ where: { circleId } });
+    return this.prisma.meeting.findMany({ where: { circleId }, orderBy: { scheduledAt: 'desc' } });
+  }
+
+  @UseGuards(AuthGuard, CircleIsolationGuard)
+  @Post()
+  schedule(
+    @Param('circleId') circleId: string,
+    @Body() body: { title: string; scheduledAt: string },
+  ) {
+    return this.prisma.meeting.create({
+      data: {
+        circleId,
+        title: body.title,
+        scheduledAt: new Date(body.scheduledAt),
+        status: 'scheduled',
+      },
+    });
+  }
+
+  @UseGuards(AuthGuard, CircleIsolationGuard)
+  @Patch(':meetingId/status')
+  updateStatus(
+    @Param('circleId') circleId: string,
+    @Param('meetingId') meetingId: string,
+    @Body() body: { status: string },
+  ) {
+    return this.prisma.meeting.updateMany({
+      where: { id: meetingId, circleId },
+      data: { status: body.status },
+    });
+  }
+
+  @UseGuards(AuthGuard, CircleIsolationGuard)
+  @Get('minutes')
+  listMinutes(@Param('circleId') circleId: string) {
+    return this.prisma.meetingMinutes.findMany({ where: { circleId }, orderBy: { createdAt: 'desc' } });
+  }
+
+  @UseGuards(AuthGuard, CircleIsolationGuard)
+  @Get('notices')
+  listNotices(@Param('circleId') circleId: string) {
+    return this.prisma.dispatchedSittingNotice.findMany({ where: { circleId }, orderBy: { createdAt: 'desc' } });
   }
 
   @UseGuards(AuthGuard, CircleIsolationGuard)

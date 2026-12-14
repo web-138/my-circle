@@ -29,6 +29,18 @@ export class FinancialManagementController {
   }
 
   @UseGuards(AuthGuard, CircleIsolationGuard)
+  @Post('contributions/:id/reconcile')
+  reconcileContribution(@Req() req: any, @Param('circleId') circleId: string, @Param('id') id: string) {
+    return this.service.reconcileContribution(req.user.id, circleId, id);
+  }
+
+  @UseGuards(AuthGuard, CircleIsolationGuard)
+  @Get('reconciliation/batches')
+  listReconciliation(@Param('circleId') circleId: string) {
+    return this.service.listReconciliationState(circleId);
+  }
+
+  @UseGuards(AuthGuard, CircleIsolationGuard)
   @Post('reconciliation/batches')
   ingestBatch(@Req() req: any, @Param('circleId') circleId: string, @Body() body: any) {
     return this.service.ingestStatementBatch(req.user.id, circleId, body);

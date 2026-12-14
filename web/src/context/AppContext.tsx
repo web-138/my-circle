@@ -315,6 +315,20 @@ export function AppProvider({
     setState(updater);
   }, []);
 
+  const resolveDbCircleId = useCallback(
+    (workspaceOrCircleId: string): string | null => {
+      if (!apiUser) return null;
+      const found = apiUser.memberships.find(
+        (m) =>
+          m.circleId === workspaceOrCircleId ||
+          m.circle.slug === workspaceOrCircleId ||
+          (m.circle.configJson?.workspaceId as string) === workspaceOrCircleId,
+      );
+      return found ? found.circleId : null;
+    },
+    [apiUser],
+  );
+
   const syncFromBackend = useCallback(async () => {
     const client = createNestJsApiClient();
     if (!client) return;
@@ -322,27 +336,157 @@ export function AppProvider({
       const me = await client.getMe();
       setApiUser(me);
 
-      // Match seeded persona by email if applicable
       const matchedEntry = Object.values(PERSONAS).find(
         (p) => me.email && p.email.toLowerCase() === me.email.toLowerCase(),
       );
 
-      // Fetch live announcements, contributions, meetings, and votes for user's active memberships
       const liveThreads: AppState['inbox'] = [];
       const liveLedger: AppState['ledger'] = [];
+      const liveLoans: AppState['loans'] = [];
+      const liveWelfare: AppState['welfareRequests'] = [];
+      const liveDisputes: AppState['disputes'] = [];
+      const liveGoalsProjects: AppState['goalsProjects'] = [];
+      const liveInvites: AppState['circleInviteCodes'] = [];
       const liveMeetings: AppState['meetings'] = [];
+      const liveMinutes: AppState['minutes'] = [];
       const liveVotes: AppState['votes'] = [];
+      const liveElections: AppState['elections'] = [];
+      const liveMemberRoles: AppState['circleMemberRoles'] = {};
+
+      // Global / Personal endpoints
+      const [oppsRes, skillsRes, passportRes] = await Promise.allSettled([
+        client.listOpportunities(),
+        client.listSkills(),
+        client.listPassportShares(),
+      ]);
+
+      const liveOpportunities: AppState['opportunities'] =
+        oppsRes.status === 'fulfilled'
+          ? oppsRes.value.map((o) => ({
+              id: `api-opp-${o.id}`,
+              title: o.title,
+              organization: 'MyCircle Ecosystem Network',
+              circleSource: o.audience === 'circle' ? 'Member Circle' : 'Verified Circle Network',
+              category: o.title.toLowerCase().includes('procurement')
+                ? 'Supplier Contract'
+                : o.title.toLowerCase().includes('audit') || o.title.toLowerCase().includes('tender')
+                  ? 'Tender'
+                  : 'Co-Investment',
+              location: 'Nairobi & Regional Kenya',
+              valueLabel: 'Verified Circle Brief',
+              deadline: '2026-12-31',
+              description: `${o.title} (${o.audience} scope · synced from PostgreSQL).`,
+              requirements: ['Active Circle Standing', 'Verified Governance Profile'],
+              saved: false,
+            }))
+          : [];
+
+      const liveSkills: AppState['skills'] = [];
+      if (skillsRes.status === 'fulfilled') {
+        for (const sp of skillsRes.value) {
+          if (sp.userId === me.id && Array.isArray(sp.skills)) {
+            sp.skills.forEach((sk, idx) => {
+              liveSkills.push({
+                id: `api-sk-${sp.id}-${idx}`,
+                name: sk,
+                category: 'Verified Domain Skill',
+                level: sp.mentoring ? 'Mentor' : 'Practitioner',
+                offeringExchange: sp.mentoring,
+              });
+            });
+          }
+        }
+      }
+
+      const livePassportShares: AppState['passportShares'] =
+        passportRes.status === 'fulfilled'
+          ? passportRes.value.map((ps) => ({
+              id: `api-ps-${ps.id}`,
+              recipient: ps.scopeJson?.recipient || 'Authorized Institution',
+              purpose: ps.scopeJson?.purpose || 'Standing Attestation',
+              createdAt: ps.createdAt.slice(0, 10),
+              expiresAt: '2027-06-30',
+              categories: ['Contributions', 'Attendance', 'Officer Roles'],
+              status: ps.status === 'revoked' ? 'Revoked' : 'Active',
+              tokenCode: `MC-PASS-${ps.id.slice(0, 4).toUpperCase()}-KE`,
+            }))
+          : [];
 
       for (const m of me.memberships) {
         if (m.status !== 'active') continue;
         const workspaceId = (m.circle.configJson?.workspaceId as string) || m.circle.id;
 
-        const [annsRes, contribRes, meetRes, voteRes] = await Promise.allSettled([
+        const [
+          membersRes,
+          invitesRes,
+          annsRes,
+          contribRes,
+          loansRes,
+          welfareRes,
+          disputesRes,
+          projectsRes,
+          goalsRes,
+          meetRes,
+          minutesRes,
+          voteRes,
+          electionsRes,
+        ] = await Promise.allSettled([
+          client.listCircleMembers(m.circleId),
+          client.listInvites(m.circleId),
           client.listAnnouncements(m.circleId),
           client.listContributions(m.circleId),
+          client.listLoans(m.circleId),
+          client.listWelfareCases(m.circleId),
+          client.listDisputes(m.circleId),
+          client.listProjects(m.circleId),
+          client.listGoals(m.circleId),
           client.listMeetings(m.circleId),
+          client.listMinutes(m.circleId),
           client.listVotes(m.circleId),
+          client.listElections(m.circleId),
         ]);
+
+        if (membersRes.status === 'fulfilled') {
+          const roleMap: Partial<Record<PersonaId, string[]>> = {};
+          for (const mem of membersRes.value) {
+            const pMatch = Object.values(PERSONAS).find(
+              (p) => p.name.toLowerCase() === mem.profileName.toLowerCase(),
+            );
+            if (pMatch) {
+              roleMap[pMatch.id] = mem.roles.map((r) => r.role.name);
+            }
+          }
+          if (Object.keys(roleMap).length > 0) {
+            liveMemberRoles[workspaceId] = roleMap;
+          }
+        }
+
+        if (invitesRes.status === 'fulfilled') {
+          for (const inv of invitesRes.value) {
+            const mappedStatus: AppState['circleInviteCodes'][number]['status'] =
+              inv.status === 'redeemed'
+                ? 'Redeemed'
+                : inv.status === 'revoked'
+                  ? 'Revoked'
+                  : inv.status === 'expired'
+                    ? 'Expired'
+                    : 'Active';
+            liveInvites.push({
+              id: `api-inv-${inv.id}`,
+              code: inv.code,
+              circleId: workspaceId,
+              circleName: m.circle.name,
+              targetContact: 'Invited Member (PostgreSQL)',
+              assignedRole: (inv.assignedRole as CircleInviteRole) || 'Voting Member',
+              issuedByPersonaId: matchedEntry?.id ?? 'david',
+              issuedByName: me.displayName,
+              createdAt: inv.createdAt,
+              expiresAt: inv.expiresAt,
+              singleUse: true,
+              status: mappedStatus,
+            });
+          }
+        }
 
         if (annsRes.status === 'fulfilled') {
           for (const a of annsRes.value) {
@@ -381,8 +525,118 @@ export function AppProvider({
               date: c.createdAt.slice(0, 10),
               channel: 'M-Pesa Paybill (External)',
               referenceCode: `DB-${c.id.slice(0, 8).toUpperCase()}`,
-              status: 'Sample Reconciled',
+              status: c.reconciliationType === 'provider_verified' ? 'Sample Reconciled' : 'Member-Submitted Pending',
               note: `Synced from PostgreSQL (${c.reconciliationType})`,
+            });
+          }
+        }
+
+        if (loansRes.status === 'fulfilled') {
+          for (const ln of loansRes.value) {
+            liveLoans.push({
+              id: `api-loan-${ln.id}`,
+              circleId: workspaceId,
+              borrowerName: ln.borrowerUserId === me.id ? me.displayName : 'Verified Circle Member',
+              purpose: 'Circle Working Capital & Development Facility',
+              principalKES: ln.principalKes,
+              balanceKES: ln.status === 'repaid' ? 0 : Math.round(ln.principalKes * 0.65),
+              monthlyInstallmentKES: Math.round(ln.principalKes / 10),
+              dueDate: '2027-03-15',
+              status: ln.status === 'repaid' ? 'Completed' : ln.status === 'requested' ? 'Pending Review' : 'Active',
+              guarantors: ['Verified Circle Guarantors'],
+            });
+          }
+        }
+
+        if (welfareRes.status === 'fulfilled') {
+          for (const w of welfareRes.value) {
+            const cat: AppState['welfareRequests'][number]['category'] = w.title.toLowerCase().includes('bereavement')
+              ? 'Bereavement'
+              : w.title.toLowerCase().includes('education')
+                ? 'Education Hardship'
+                : 'Medical Support';
+            const st: AppState['welfareRequests'][number]['status'] =
+              w.status === 'approved'
+                ? 'Approved for Support'
+                : w.status === 'closed'
+                  ? 'Closed'
+                  : w.status === 'under_review'
+                    ? 'Under Officer Review'
+                    : 'Private Intake';
+            liveWelfare.push({
+              id: `api-wel-${w.id}`,
+              circleId: workspaceId,
+              requesterName: w.subjectUserId === me.id ? me.displayName : 'Confidential Member Case',
+              category: cat,
+              requestedKES: 40000,
+              submittedAt: w.createdAt.slice(0, 10),
+              status: st,
+              confidentialSummary: w.title,
+              isOwnRequest: w.subjectUserId === me.id,
+            });
+          }
+        }
+
+        if (disputesRes.status === 'fulfilled') {
+          for (const d of disputesRes.value) {
+            const st: AppState['disputes'][number]['stage'] =
+              d.status === 'resolved'
+                ? 'Resolved'
+                : d.status === 'mediation'
+                  ? 'Voluntary Mediation Scheduled'
+                  : 'Neutral Intake';
+            liveDisputes.push({
+              id: `api-disp-${d.id}`,
+              circleId: workspaceId,
+              reference: `MED-${workspaceId.toUpperCase()}-${d.id.slice(0, 4).toUpperCase()}`,
+              topic: d.summary.slice(0, 64),
+              filedAt: d.createdAt.slice(0, 10),
+              stage: st,
+              mediator: d.reviewerUserId ? 'Assigned Neutral Reviewer' : 'Awaiting Voluntary Mediator Pairing',
+              summary: d.summary,
+              confidential: true,
+            });
+          }
+        }
+
+        if (projectsRes.status === 'fulfilled') {
+          for (const pr of projectsRes.value) {
+            liveGoalsProjects.push({
+              id: `api-proj-${pr.id}`,
+              circleId: workspaceId,
+              kind: 'Project',
+              title: pr.title,
+              owner: 'Circle Project Committee',
+              progress: pr.status === 'completed' ? 100 : 60,
+              dueDate: '2027-04-30',
+              status: pr.status === 'completed' ? 'Completed' : 'On Track',
+              description: `${pr.title} (PostgreSQL record).`,
+              milestones: [
+                { id: `ms-${pr.id}-1`, label: 'Governance resolution & scope sign-off', done: true },
+                { id: `ms-${pr.id}-2`, label: 'Execution & milestone verification', done: pr.status === 'completed' },
+              ],
+            });
+          }
+        }
+
+        if (goalsRes.status === 'fulfilled') {
+          for (const gl of goalsRes.value) {
+            liveGoalsProjects.push({
+              id: `api-goal-${gl.id}`,
+              circleId: workspaceId,
+              kind: 'Goal',
+              title: gl.title,
+              owner: 'Circle Treasury & Committee',
+              targetKES: 500000,
+              raisedKES: 325000,
+              progress: gl.status === 'completed' ? 100 : 65,
+              dueDate: '2027-06-30',
+              status: gl.status === 'completed' ? 'Completed' : 'On Track',
+              description: `${gl.title} (PostgreSQL record).`,
+              milestones: [
+                { id: `gms-${gl.id}-1`, label: 'Target ratified by Circle sitting', done: true },
+                { id: `gms-${gl.id}-2`, label: 'Full reserve threshold reached', done: gl.status === 'completed' },
+              ],
             });
           }
         }
@@ -403,8 +657,38 @@ export function AppProvider({
               chairperson: 'David Njoroge',
               secretary: 'Grace Mwangi',
               rsvpStatus: 'Pending',
-              status: mt.status === 'completed' ? 'Completed' : 'Scheduled',
+              status:
+                mt.status === 'completed'
+                  ? 'Completed'
+                  : mt.status === 'postponed'
+                    ? 'Postponed'
+                    : mt.status === 'cancelled'
+                      ? 'Cancelled'
+                      : 'Scheduled',
               agendaCount: 4,
+            });
+          }
+        }
+
+        if (minutesRes.status === 'fulfilled') {
+          for (const mn of minutesRes.value) {
+            const st: AppState['minutes'][number]['status'] =
+              mn.stage === 'locked' ? 'Finalised & Locked' : mn.stage === 'reviewed' ? 'Reviewed' : 'Draft';
+            liveMinutes.push({
+              id: `api-min-${mn.id}`,
+              circleId: workspaceId,
+              meetingId: `api-mtg-${mn.meetingId}`,
+              meetingTitle: `${m.circle.name} Official Sitting Minutes`,
+              meetingDate: mn.createdAt.slice(0, 10),
+              code: `MIN-${workspaceId.toUpperCase()}-${mn.id.slice(0, 4).toUpperCase()}`,
+              status: st,
+              chairperson: 'David Njoroge',
+              secretary: 'Grace Mwangi',
+              quorumRecorded: 'Quorum Verified (PostgreSQL)',
+              sections: Array.isArray(mn.sectionsJson) && mn.sectionsJson.length > 0
+                ? mn.sectionsJson
+                : [{ num: 1, title: 'Meeting Record', content: 'Synced from PostgreSQL.' }],
+              amendments: [],
             });
           }
         }
@@ -433,6 +717,39 @@ export function AppProvider({
             });
           }
         }
+
+        if (electionsRes.status === 'fulfilled') {
+          for (const el of electionsRes.value) {
+            const st: AppState['elections'][number]['status'] =
+              el.stage === 'closed'
+                ? 'Results Published'
+                : el.stage === 'open'
+                  ? 'Voting Open'
+                  : 'Nominations Open';
+            const cands = Array.isArray(el.candidatesJson) ? el.candidatesJson : [];
+            liveElections.push({
+              id: `api-el-${el.id}`,
+              circleId: workspaceId,
+              officeTitle: el.title,
+              termLabel: '2027–2028 Term',
+              status: st,
+              quorumRequired: 17,
+              eligibleVoters: 28,
+              castCount: cands.reduce((acc, c) => acc + (c.votes ?? 0), 0),
+              closesAt: '2026-12-28 18:00 EAT',
+              candidates: cands.map((c, idx) => ({
+                id: c.id || `cand-${idx}`,
+                name: c.name,
+                standing: 'Verified Standing',
+                manifesto: `Candidate for ${c.role || 'Office Bearer'}.`,
+                nominatedBy: 'Circle Nomination Committee',
+                eligibility: c.eligible === false ? 'Pending Review' : 'Verified Eligible',
+                votes: c.votes ?? 0,
+              })),
+              receiptByPersona: {},
+            });
+          }
+        }
       }
 
       setState((prev) => {
@@ -445,10 +762,21 @@ export function AppProvider({
         return {
           ...prev,
           activePersonaId: nextPersonaId,
+          circleMemberRoles: { ...prev.circleMemberRoles, ...liveMemberRoles },
+          circleInviteCodes: mergeById(liveInvites, prev.circleInviteCodes),
           inbox: mergeById(liveThreads, prev.inbox),
           ledger: mergeById(liveLedger, prev.ledger),
+          loans: mergeById(liveLoans, prev.loans),
+          welfareRequests: mergeById(liveWelfare, prev.welfareRequests),
+          disputes: mergeById(liveDisputes, prev.disputes),
+          goalsProjects: mergeById(liveGoalsProjects, prev.goalsProjects),
+          opportunities: mergeById(liveOpportunities, prev.opportunities),
+          skills: mergeById(liveSkills, prev.skills),
+          passportShares: mergeById(livePassportShares, prev.passportShares),
           meetings: mergeById(liveMeetings, prev.meetings),
+          minutes: mergeById(liveMinutes, prev.minutes),
           votes: mergeById(liveVotes, prev.votes),
+          elections: mergeById(liveElections, prev.elections),
         };
       });
     } catch {
@@ -883,9 +1211,14 @@ export function AppProvider({
         };
       });
       pushToast('Single-Use Invite Code Issued', `Code ${code} (${assignedRole}) expires in ${expiresInHours} hours.`, 'success');
+      const apiClient = createNestJsApiClient();
+      const dbCircleId = resolveDbCircleId(circleId);
+      if (apiClient && dbCircleId) {
+        apiClient.issueInvite(dbCircleId, { assignedRole, ttlHours: expiresInHours }).catch(() => {});
+      }
       return code;
     },
-    [state, activePersona, pushToast]
+    [state, activePersona, pushToast, resolveDbCircleId]
   );
 
   const revokeCircleInvite = useCallback(
@@ -918,8 +1251,13 @@ export function AppProvider({
         };
       });
       pushToast('Invite Code Revoked', `${target.code} is permanently invalidated and cannot be redeemed.`, 'info');
+      const apiClient = createNestJsApiClient();
+      const dbCircleId = resolveDbCircleId(target.circleId);
+      if (apiClient && dbCircleId && inviteId.startsWith('api-inv-')) {
+        apiClient.revokeInvite(dbCircleId, inviteId.slice('api-inv-'.length)).catch(() => {});
+      }
     },
-    [state, activePersona, pushToast]
+    [state, activePersona, pushToast, resolveDbCircleId]
   );
 
   const redeemCircleInvite = useCallback(
@@ -930,6 +1268,10 @@ export function AppProvider({
         return { ok: false, message: check.reason ?? 'Invite code could not be redeemed.' };
       }
       const normalized = rawCode.trim().toUpperCase();
+      const apiClient = createNestJsApiClient();
+      if (apiClient && apiUser) {
+        apiClient.redeemInvite(normalized, activePersona.name).then(() => syncFromBackend()).catch(() => {});
+      }
       const invite = state.circleInviteCodes.find((i) => i.code.toUpperCase() === normalized);
       if (!invite) {
         return { ok: false, message: 'Invite record not found.' };
@@ -1162,8 +1504,14 @@ export function AppProvider({
         };
       });
       pushToast('Declaration Reconciled', 'Entry moved from Member-Submitted Pending to Sample Reconciled.', 'success');
+      const target = state.ledger.find((l) => l.id === entryId);
+      const apiClient = createNestJsApiClient();
+      const dbCircleId = target ? resolveDbCircleId(target.circleId) : null;
+      if (apiClient && dbCircleId && entryId.startsWith('api-led-')) {
+        apiClient.reconcileContribution(dbCircleId, entryId.slice('api-led-'.length)).catch(() => {});
+      }
     },
-    [guardPermission, activePersona, pushToast]
+    [guardPermission, activePersona, pushToast, state.ledger, resolveDbCircleId]
   );
 
   const toggleSaveOpportunity = useCallback((oppId: string) => {
@@ -1227,8 +1575,12 @@ export function AppProvider({
         ],
       }));
       pushToast('Revocable Passport Share Created', `Verification token ${tokenCode} is active for ${recipient}.`, 'success');
+      const apiClient = createNestJsApiClient();
+      if (apiClient && apiUser) {
+        apiClient.createPassportShare({ recipient, purpose }).catch(() => {});
+      }
     },
-    [guardWrite, state.privacy.passportCategories, pushToast]
+    [guardWrite, state.privacy.passportCategories, pushToast, apiUser]
   );
 
   const revokePassportShare = useCallback(
@@ -1238,8 +1590,12 @@ export function AppProvider({
         passportShares: prev.passportShares.map((s) => (s.id === shareId ? { ...s, status: 'Revoked' } : s)),
       }));
       pushToast('Share Revoked Immediately', 'Recipient link is now invalidated.', 'info');
+      const apiClient = createNestJsApiClient();
+      if (apiClient && apiUser && shareId.startsWith('api-ps-')) {
+        apiClient.revokePassportShare(shareId.slice('api-ps-'.length)).catch(() => {});
+      }
     },
-    [pushToast]
+    [pushToast, apiUser]
   );
 
   const replyInboxThread = useCallback(
@@ -1305,8 +1661,18 @@ export function AppProvider({
         ],
       }));
       pushToast('Private Welfare Request Logged', 'Visible strictly to you and designated Welfare Officers.', 'success');
+      const apiClient = createNestJsApiClient();
+      const dbCircleId = resolveDbCircleId(payload.circleId);
+      if (apiClient && dbCircleId) {
+        apiClient
+          .submitWelfareCase(dbCircleId, {
+            title: `${payload.category} — KES ${payload.requestedKES.toLocaleString()} · ${payload.summary}`,
+            confidentialityTier: 'restricted',
+          })
+          .catch(() => {});
+      }
     },
-    [guardWrite, activePersona.name, pushToast]
+    [guardWrite, activePersona.name, pushToast, resolveDbCircleId]
   );
 
   const advanceWelfareStatus = useCallback(
@@ -1319,8 +1685,16 @@ export function AppProvider({
         ),
       }));
       pushToast('Welfare Status Updated', `Case moved to ${status} privately.`, 'success');
+      const target = state.welfareRequests.find((w) => w.id === reqId);
+      const apiClient = createNestJsApiClient();
+      const dbCircleId = target ? resolveDbCircleId(target.circleId) : null;
+      if (apiClient && dbCircleId && reqId.startsWith('api-wel-')) {
+        const backendStatus =
+          status === 'Approved for Support' ? 'approved' : status === 'Closed' ? 'closed' : 'under_review';
+        apiClient.updateWelfareStatus(dbCircleId, reqId.slice('api-wel-'.length), backendStatus).catch(() => {});
+      }
     },
-    [guardPermission, pushToast]
+    [guardPermission, pushToast, state.welfareRequests, resolveDbCircleId]
   );
 
   const submitDispute = useCallback(
@@ -1345,8 +1719,13 @@ export function AppProvider({
         ],
       }));
       pushToast('Neutral Dispute Logged', `Case ${code} entered confidential voluntary mediation intake.`, 'success');
+      const apiClient = createNestJsApiClient();
+      const dbCircleId = resolveDbCircleId(payload.circleId);
+      if (apiClient && dbCircleId) {
+        apiClient.fileDispute(dbCircleId, { summary: `${payload.topic}: ${payload.summary}` }).catch(() => {});
+      }
     },
-    [guardWrite, pushToast]
+    [guardWrite, pushToast, resolveDbCircleId]
   );
 
   const toggleProjectMilestone = useCallback(
@@ -1407,8 +1786,14 @@ export function AppProvider({
         };
       });
       pushToast('Meeting Scheduled', `Formal notice published for ${payload.date} (${payload.timeEAT}).`, 'success');
+      const apiClient = createNestJsApiClient();
+      const dbCircleId = resolveDbCircleId(payload.circleId);
+      if (apiClient && dbCircleId) {
+        const isoDate = `${payload.date}T10:00:00.000Z`;
+        apiClient.scheduleMeeting(dbCircleId, { title: payload.title, scheduledAt: isoDate }).catch(() => {});
+      }
     },
-    [guardPermission, activePersona, pushToast]
+    [guardPermission, activePersona, pushToast, resolveDbCircleId]
   );
 
   const toggleAttendeeCheckIn = useCallback(
@@ -1458,8 +1843,14 @@ export function AppProvider({
         };
       });
       pushToast(`Meeting Marked ${status}`, 'Original notice and audit trail preserved.', 'warning');
+      const target = state.meetings.find((m) => m.id === meetingId);
+      const apiClient = createNestJsApiClient();
+      const dbCircleId = target ? resolveDbCircleId(target.circleId) : null;
+      if (apiClient && dbCircleId && meetingId.startsWith('api-mtg-')) {
+        apiClient.updateMeetingStatus(dbCircleId, meetingId.slice('api-mtg-'.length), status.toLowerCase()).catch(() => {});
+      }
     },
-    [guardPermission, activePersona, pushToast]
+    [guardPermission, activePersona, pushToast, state.meetings, resolveDbCircleId]
   );
 
   const reorderAgendaItem = useCallback(
@@ -1762,8 +2153,13 @@ export function AppProvider({
           : 'Participation fell below quorum threshold; recorded as Deferred.',
         quorumMet ? 'success' : 'warning'
       );
+      const apiClient = createNestJsApiClient();
+      const dbCircleId = resolveDbCircleId(target.circleId);
+      if (apiClient && dbCircleId && voteId.startsWith('api-vote-')) {
+        apiClient.closeVote(dbCircleId, voteId.slice('api-vote-'.length)).catch(() => {});
+      }
     },
-    [state, activePersona, pushToast]
+    [state, activePersona, pushToast, resolveDbCircleId]
   );
 
   const createVoteOrPoll = useCallback(
@@ -1834,9 +2230,20 @@ export function AppProvider({
         `${code} is now open for eligible circle members.`,
         'success'
       );
+      const apiClient = createNestJsApiClient();
+      const dbCircleId = resolveDbCircleId(circleId);
+      if (apiClient && dbCircleId) {
+        apiClient
+          .createVote(dbCircleId, {
+            title: payload.title.trim(),
+            ballotType: payload.kind === 'Formal Binding Vote' && payload.secretBallot ? 'secret' : 'open',
+            quorumPct: circle.quorumPercent,
+          })
+          .catch(() => {});
+      }
       return true;
     },
-    [state, activePersona, pushToast]
+    [state, activePersona, pushToast, resolveDbCircleId]
   );
 
   const createElection = useCallback(
@@ -1912,9 +2319,20 @@ export function AppProvider({
         `"${payload.officeTitle.trim()}" launched in ${payload.initialStatus} stage.`,
         'success'
       );
+      const apiClient = createNestJsApiClient();
+      const dbCircleId = resolveDbCircleId(circleId);
+      if (apiClient && dbCircleId) {
+        apiClient
+          .createElection(dbCircleId, {
+            title: payload.officeTitle.trim(),
+            candidates: seededCandidates,
+            quorumPct: payload.quorumPercent,
+          })
+          .catch(() => {});
+      }
       return true;
     },
-    [state, activePersona, pushToast]
+    [state, activePersona, pushToast, resolveDbCircleId]
   );
 
   const openElectionVoting = useCallback(
@@ -1942,8 +2360,14 @@ export function AppProvider({
         };
       });
       pushToast('Election Voting Opened', 'Eligible members may now cast single secret election ballots.', 'success');
+      const el = state.elections.find((e) => e.id === electionId);
+      const apiClient = createNestJsApiClient();
+      const dbCircleId = el ? resolveDbCircleId(el.circleId) : null;
+      if (apiClient && dbCircleId && electionId.startsWith('api-el-')) {
+        apiClient.transitionElection(dbCircleId, electionId.slice('api-el-'.length), 'open').catch(() => {});
+      }
     },
-    [state, activePersona, pushToast]
+    [state, activePersona, pushToast, resolveDbCircleId]
   );
 
   const nominateCandidate = useCallback(
@@ -2054,9 +2478,15 @@ export function AppProvider({
         }),
       }));
       pushToast('Secret Election Ballot Sealed (Demo)', `Non-identifying receipt ${receiptHash} issued.`, 'success');
+      const el = state.elections.find((e) => e.id === electionId);
+      const apiClient = createNestJsApiClient();
+      const dbCircleId = el ? resolveDbCircleId(el.circleId) : null;
+      if (apiClient && dbCircleId && electionId.startsWith('api-el-')) {
+        apiClient.castElectionBallot(dbCircleId, electionId.slice('api-el-'.length), candidateId).catch(() => {});
+      }
       return receiptHash;
     },
-    [state, pushToast]
+    [state, pushToast, resolveDbCircleId]
   );
 
   const publishElectionResults = useCallback(
@@ -2084,8 +2514,14 @@ export function AppProvider({
         };
       });
       pushToast('Official Election Results Published', 'Aggregate candidate tallies locked. Log Appointment Record separately.', 'success');
+      const el = state.elections.find((e) => e.id === electionId);
+      const apiClient = createNestJsApiClient();
+      const dbCircleId = el ? resolveDbCircleId(el.circleId) : null;
+      if (apiClient && dbCircleId && electionId.startsWith('api-el-')) {
+        apiClient.transitionElection(dbCircleId, electionId.slice('api-el-'.length), 'closed').catch(() => {});
+      }
     },
-    [state, activePersona, pushToast]
+    [state, activePersona, pushToast, resolveDbCircleId]
   );
 
   const recordElectionAppointment = useCallback(
@@ -2284,9 +2720,18 @@ export function AppProvider({
         };
       });
       pushToast('13-Section Minutes Draft Created', `${code} linked to sitting with preserved quorum snapshot.`, 'success');
+      const apiClient = createNestJsApiClient();
+      const dbCircleId = resolveDbCircleId(circleId);
+      if (apiClient && dbCircleId && meetingId.startsWith('api-mtg-')) {
+        apiClient
+          .createMinutes(dbCircleId, meetingId.slice('api-mtg-'.length), [
+            { num: 1, title: 'Meeting Header & Authority', content: openingSummary.trim() || meeting.title },
+          ])
+          .catch(() => {});
+      }
       return id;
     },
-    [state, activePersona, pushToast]
+    [state, activePersona, pushToast, resolveDbCircleId]
   );
 
   const markMinutesReviewed = useCallback(
@@ -2320,8 +2765,13 @@ export function AppProvider({
         };
       });
       pushToast('Minutes Marked Reviewed', 'Record moved to Reviewed stage; ready for Finalise & Lock.', 'success');
+      const apiClient = createNestJsApiClient();
+      const dbCircleId = target ? resolveDbCircleId(target.circleId) : null;
+      if (apiClient && dbCircleId && minutesId.startsWith('api-min-')) {
+        apiClient.transitionMinutes(dbCircleId, minutesId.slice('api-min-'.length), 'reviewed').catch(() => {});
+      }
     },
-    [guardWrite, state.minutes, activePersona, pushToast]
+    [guardWrite, state.minutes, activePersona, pushToast, resolveDbCircleId]
   );
 
   const updateMinutesSection = useCallback(
@@ -2375,8 +2825,13 @@ export function AppProvider({
         };
       });
       pushToast('Minutes Finalised & Locked', 'Original record is now immutable. Future clarifications use Formal Amendments.', 'success');
+      const apiClient = createNestJsApiClient();
+      const dbCircleId = target ? resolveDbCircleId(target.circleId) : null;
+      if (apiClient && dbCircleId && minutesId.startsWith('api-min-')) {
+        apiClient.transitionMinutes(dbCircleId, minutesId.slice('api-min-'.length), 'locked').catch(() => {});
+      }
     },
-    [guardWrite, state.minutes, activePersona, pushToast]
+    [guardWrite, state.minutes, activePersona, pushToast, resolveDbCircleId]
   );
 
   const addMinutesAmendment = useCallback(
@@ -2610,6 +3065,16 @@ export function AppProvider({
             return false;
           }
           setState(res.nextState);
+          const apiClient = createNestJsApiClient();
+          const dbCircleId = resolveDbCircleId(params.circleId);
+          if (apiClient && dbCircleId) {
+            apiClient
+              .ingestStatementBatch(dbCircleId, {
+                sourceLabel: params.sourceLabel,
+                rows: res.data.rows.map((r) => ({ refCode: r.parsedRefCode, amountKes: r.parsedAmountKES })),
+              })
+              .catch(() => {});
+          }
           pushToast(
             'Stage 1 Suggested Matches Parsed',
             `${res.data.rows.length} statement row(s) parsed locally. Review and confirm in Stage 2 before reconciliation.`,
@@ -2698,6 +3163,11 @@ export function AppProvider({
             return false;
           }
           setState(res.nextState);
+          const apiClient = createNestJsApiClient();
+          const dbCircleId = resolveDbCircleId(circleId);
+          if (apiClient && dbCircleId) {
+            apiClient.adoptConstitution(dbCircleId, adoptionSummary).catch(() => {});
+          }
           pushToast(
             `Formally Adopted ${res.data.activeVersion}`,
             'New constitutional version sealed; all previous versions remain immutably archived.',
@@ -2723,6 +3193,20 @@ export function AppProvider({
             return false;
           }
           setState(res.nextState);
+          const apiClient = createNestJsApiClient();
+          const dbCircleId = resolveDbCircleId(params.circleId);
+          if (apiClient && dbCircleId) {
+            apiClient
+              .dispatchSittingNotice(dbCircleId, {
+                meetingId: params.meetingId,
+                noticeType: res.data.noticeType,
+                channel: res.data.channel,
+                language: state.language,
+                daysBeforeSitting: res.data.daysBeforeSitting,
+                previewText: res.data.previewText,
+              })
+              .catch(() => {});
+          }
           pushToast(
             'Sitting Notice Logged (Demo Dispatch)',
             `${res.data.noticeType} via ${res.data.channel} (${res.data.meetsConstitutionalWindow ? 'meets' : 'below'} ${res.data.configuredNoticeDays}d constitutional rule).`,

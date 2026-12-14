@@ -8,6 +8,14 @@ const MEDIATION_STAGES = ['intake', 'screening', 'mediation', 'agreement', 'clos
 export class DisputeResolutionService {
   constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
 
+  async listDisputes(circleId: string) {
+    return this.prisma.dispute.findMany({ where: { circleId }, orderBy: { createdAt: 'desc' } });
+  }
+
+  async listDossiers(circleId: string) {
+    return this.prisma.mediationDossier.findMany({ where: { circleId }, orderBy: { createdAt: 'desc' } });
+  }
+
   async fileDispute(actorUserId: string, circleId: string, dto: { againstUserId?: string; summary: string }) {
     const dispute = await this.prisma.dispute.create({
       data: { circleId, filedByUserId: actorUserId, againstUserId: dto.againstUserId ?? null, summary: dto.summary, status: 'intake' },

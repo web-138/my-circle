@@ -13,9 +13,21 @@ export class CircleLifecycleController {
   }
 
   @UseGuards(AuthGuard, CircleIsolationGuard)
+  @Get('circles/:circleId/invites')
+  listInvites(@Param('circleId') circleId: string) {
+    return this.service.listInvites(circleId);
+  }
+
+  @UseGuards(AuthGuard, CircleIsolationGuard)
   @Post('circles/:circleId/invites')
   issueInvite(@Req() req: any, @Param('circleId') circleId: string, @Body() dto: IssueInviteDto) {
     return this.service.issueInvite(req.user.id, circleId, dto);
+  }
+
+  @UseGuards(AuthGuard, CircleIsolationGuard)
+  @Post('circles/:circleId/invites/:inviteId/revoke')
+  revokeInvite(@Req() req: any, @Param('circleId') circleId: string, @Param('inviteId') inviteId: string) {
+    return this.service.revokeInvite(req.user.id, circleId, inviteId);
   }
 
   @UseGuards(AuthGuard)

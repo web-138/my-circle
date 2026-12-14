@@ -3,11 +3,13 @@ import { AuthGuard } from '../../core/auth.guard';
 import { PlatformAdminGuard } from '../../core/platform-admin.guard';
 import {
   AssignStaffRoleDto,
+  CreateTicketDto,
   PlatformAdministrationService,
   ReviewVerificationDto,
   TransitionTicketDto,
   UpdateCircleStatusDto,
   UpdateSubscriptionDto,
+  UpdateUserStatusDto,
 } from './platform-administration.service';
 
 @Controller('admin')
@@ -68,6 +70,16 @@ export class PlatformAdministrationController {
   }
 
   @UseGuards(AuthGuard, PlatformAdminGuard)
+  @Post('users/:userId/status')
+  updateUserStatus(
+    @Req() req: any,
+    @Param('userId') userId: string,
+    @Body() dto: UpdateUserStatusDto,
+  ) {
+    return this.service.updateUserStatus(req.user.id, userId, dto);
+  }
+
+  @UseGuards(AuthGuard, PlatformAdminGuard)
   @Get('verifications')
   listVerifications(@Query('status') status?: string) {
     return this.service.listVerifications(status);
@@ -90,6 +102,22 @@ export class PlatformAdministrationController {
   }
 
   @UseGuards(AuthGuard, PlatformAdminGuard)
+  @Post('tickets')
+  createTicket(@Req() req: any, @Body() dto: CreateTicketDto) {
+    return this.service.createTicket(req.user.id, dto);
+  }
+
+  @UseGuards(AuthGuard, PlatformAdminGuard)
+  @Post('tickets/:id/notes')
+  addTicketNote(
+    @Req() req: any,
+    @Param('id') id: string,
+    @Body() body: { note: string },
+  ) {
+    return this.service.addTicketNote(req.user.id, id, body.note);
+  }
+
+  @UseGuards(AuthGuard, PlatformAdminGuard)
   @Post('tickets/:id/transition')
   transitionTicket(
     @Req() req: any,
@@ -109,5 +137,11 @@ export class PlatformAdministrationController {
   @Get('outbox')
   listOutbox(@Query('limit') limit?: string) {
     return this.service.listOutboxEvents(limit ? Number(limit) : 50);
+  }
+
+  @UseGuards(AuthGuard, PlatformAdminGuard)
+  @Post('outbox/:id/retry')
+  retryOutbox(@Req() req: any, @Param('id') id: string) {
+    return this.service.retryOutboxEvent(req.user.id, id);
   }
 }

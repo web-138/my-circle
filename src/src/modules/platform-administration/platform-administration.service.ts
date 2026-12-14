@@ -12,6 +12,7 @@ export interface UpdateSubscriptionDto {
   tier: 'free' | 'plus' | 'pro' | 'enterprise';
   memberLimit: number;
   status: 'active' | 'past_due' | 'cancelled';
+  reason?: string;
 }
 
 export interface AssignStaffRoleDto {
@@ -26,9 +27,23 @@ export interface ReviewVerificationDto {
 }
 
 export interface TransitionTicketDto {
-  status: 'open' | 'in_progress' | 'resolved' | 'closed';
+  status: 'open' | 'in_progress' | 'escalated' | 'resolved' | 'closed';
   priority?: 'low' | 'normal' | 'high' | 'urgent';
+  assignedTo?: string;
   note?: string;
+}
+
+export interface CreateTicketDto {
+  category: string;
+  priority?: 'low' | 'normal' | 'high' | 'urgent';
+  circleId?: string;
+  subject?: string;
+  description?: string;
+}
+
+export interface UpdateUserStatusDto {
+  status: 'active' | 'suspended' | 'locked';
+  reason: string;
 }
 
 @Injectable()
@@ -151,7 +166,7 @@ export class PlatformAdministrationService {
       resourceType: 'subscription',
       resourceId: sub.id,
       eventName: 'admin.policy_enforced',
-      metadata: { tier: dto.tier, memberLimit: dto.memberLimit, status: dto.status },
+      metadata: { tier: dto.tier, memberLimit: dto.memberLimit, status: dto.status, reason: dto.reason ?? null },
     });
 
     return sub;
@@ -284,10 +299,91 @@ export class PlatformAdministrationService {
         previousStatus: existing.status,
         nextStatus: dto.status,
         priority: updated.priority,
+        assignedTo: dto.assignedTo ?? null,
         note: dto.note ?? null,
       },
     });
 
+    return updated;
+  }
+
+  async createTicket(actorUserId: string, dto: CreateTicketDto) {
+    if (!dto.category?.trim()) {
+      throw new BadRequestException('Ticket category is required');
+    }
+    const created = await this.prisma.supportTicket.create({
+      data: {
+        userId: actorUserId,
+        circleId: dto.circleId ?? null,
+        category: dto.category.trim(),
+        priority: dto.priority ?? 'normal',
+        status: 'open',
+      },
+    });
+    await this.audit.logAndEmit({
+      actorUserId,
+      circleId: dto.circleId,
+      action: 'admin.support_ticket_created',
+      resourceType: 'support_ticket',
+      resourceId: created.id,
+      eventName: 'admin.policy_enforced',
+      metadata: { subject: dto.subject ?? dto.category, description: dto.description ?? null, priority: created.priority },
+    });
+    return created;
+  }
+
+  async addTicketNote(actorUserId: string, ticketId: string, note: string) {
+    if (!note?.trim()) throw new BadRequestException('Triage note is required');
+    const existing = await this.prisma.supportTicket.findUnique({ where: { id: ticketId } });
+    if (!existing) throw new NotFoundException('Support ticket not found');
+
+    await this.audit.logAndEmit({
+      actorUserId,
+      circleId: existing.circleId ?? undefined,
+      action: 'admin.support_ticket_noted',
+      resourceType: 'support_ticket',
+      resourceId: ticketId,
+      eventName: 'admin.policy_enforced',
+      metadata: { note: note.trim() },
+    });
+    return { id: ticketId, noted: true };
+  }
+
+  async updateUserStatus(actorUserId: string, targetUserId: string, dto: UpdateUserStatusDto) {
+    if (!dto.reason?.trim()) throw new BadRequestException('Moderation reason is required (DEC-47)');
+    if (actorUserId === targetUserId && dto.status !== 'active') {
+      throw new ForbiddenException('Staff cannot suspend or lock their own account');
+    }
+    const target = await this.prisma.user.findUnique({ where: { id: targetUserId } });
+    if (!target) throw new NotFoundException('User not found');
+
+    await this.audit.logAndEmit({
+      actorUserId,
+      action: 'admin.user_status_updated',
+      resourceType: 'user',
+      resourceId: targetUserId,
+      eventName: 'admin.policy_enforced',
+      metadata: { status: dto.status, reason: dto.reason.trim() },
+    });
+    return { id: targetUserId, status: dto.status };
+  }
+
+  async retryOutboxEvent(actorUserId: string, eventId: string) {
+    const ev = await this.prisma.outboxEvent.findUnique({ where: { id: eventId } });
+    if (!ev) throw new NotFoundException('Outbox event not found');
+
+    const updated = await this.prisma.outboxEvent.update({
+      where: { id: eventId },
+      data: { status: 'dispatched' },
+    });
+    await this.audit.logAndEmit({
+      actorUserId,
+      action: 'admin.outbox_retried',
+      resourceType: 'outbox_event',
+      resourceId: eventId,
+      eventName: 'admin.policy_enforced',
+      metadata: { eventName: ev.eventName },
+    });
     return updated;
   }
 

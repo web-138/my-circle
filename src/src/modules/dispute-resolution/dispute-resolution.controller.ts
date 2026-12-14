@@ -11,6 +11,18 @@ export class DisputeResolutionController {
   health() { return { module: 'dispute-resolution', status: 'ok' }; }
 
   @UseGuards(AuthGuard, CircleIsolationGuard)
+  @Get()
+  list(@Param('circleId') circleId: string) {
+    return this.service.listDisputes(circleId);
+  }
+
+  @UseGuards(AuthGuard, CircleIsolationGuard)
+  @Get('dossiers')
+  listDossiers(@Param('circleId') circleId: string) {
+    return this.service.listDossiers(circleId);
+  }
+
+  @UseGuards(AuthGuard, CircleIsolationGuard)
   @Post()
   file(@Req() req: any, @Param('circleId') circleId: string, @Body() body: { againstUserId?: string; summary: string }) {
     return this.service.fileDispute(req.user.id, circleId, body);

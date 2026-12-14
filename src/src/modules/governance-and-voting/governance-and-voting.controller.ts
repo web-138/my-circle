@@ -17,7 +17,45 @@ export class GovernanceAndVotingController {
   @UseGuards(AuthGuard, CircleIsolationGuard)
   @Get('votes')
   listVotes(@Param('circleId') circleId: string) {
-    return this.prisma.vote.findMany({ where: { circleId } });
+    return this.prisma.vote.findMany({ where: { circleId }, orderBy: { createdAt: 'desc' } });
+  }
+
+  @UseGuards(AuthGuard, CircleIsolationGuard)
+  @Post('votes')
+  createVote(
+    @Param('circleId') circleId: string,
+    @Body() body: { title: string; ballotType?: 'open' | 'secret'; quorumPct?: number },
+  ) {
+    return this.prisma.vote.create({
+      data: {
+        circleId,
+        title: body.title,
+        ballotType: body.ballotType ?? 'secret',
+        quorumPct: body.quorumPct ?? 51,
+        status: 'open',
+      },
+    });
+  }
+
+  @UseGuards(AuthGuard, CircleIsolationGuard)
+  @Post('votes/:id/close')
+  closeVote(@Param('circleId') circleId: string, @Param('id') id: string) {
+    return this.prisma.vote.updateMany({
+      where: { id, circleId },
+      data: { status: 'closed' },
+    });
+  }
+
+  @UseGuards(AuthGuard, CircleIsolationGuard)
+  @Get('constitution')
+  listConstitution(@Param('circleId') circleId: string) {
+    return this.prisma.constitutionVersion.findMany({ where: { circleId }, orderBy: { version: 'desc' } });
+  }
+
+  @UseGuards(AuthGuard, CircleIsolationGuard)
+  @Get('elections')
+  listElections(@Param('circleId') circleId: string) {
+    return this.prisma.election.findMany({ where: { circleId }, orderBy: { createdAt: 'desc' } });
   }
 
   @UseGuards(AuthGuard, CircleIsolationGuard)

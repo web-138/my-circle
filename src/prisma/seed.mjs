@@ -437,6 +437,194 @@ async function main() {
     });
   }
 
+  // Seed Loans, Welfare, Disputes/Dossiers, Elections, Minutes, Constitution, Projects, Goals, Invites
+  if (kbc && (await prisma.loanRecord.count({ where: { circleId: kbc.id } })) === 0) {
+    await prisma.loanRecord.createMany({
+      data: [
+        {
+          circleId: kbc.id,
+          borrowerUserId: userByKey.brian.id,
+          principalKes: 150000,
+          guarantorUserIds: [userByKey.david.id, userByKey.amina.id],
+          status: 'active',
+        },
+        {
+          circleId: kbc.id,
+          borrowerUserId: userByKey.grace.id,
+          principalKes: 80000,
+          guarantorUserIds: [userByKey.sarah.id],
+          status: 'repaid',
+        },
+      ],
+    });
+  }
+
+  if (uwg && (await prisma.welfareCase.count({ where: { circleId: uwg.id } })) === 0) {
+    await prisma.welfareCase.createMany({
+      data: [
+        {
+          circleId: uwg.id,
+          subjectUserId: userByKey.brian.id,
+          title: 'Medical Support — Inpatient Hospitalisation Assistance (KES 45,000)',
+          confidentialityTier: 'restricted',
+          status: 'open',
+        },
+        {
+          circleId: uwg.id,
+          subjectUserId: userByKey.amina.id,
+          title: 'Bereavement Solidarity — Family Support Grant (KES 35,000)',
+          confidentialityTier: 'restricted',
+          status: 'approved',
+        },
+      ],
+    });
+  }
+
+  if (kbc && (await prisma.dispute.count({ where: { circleId: kbc.id } })) === 0) {
+    const disp = await prisma.dispute.create({
+      data: {
+        circleId: kbc.id,
+        filedByUserId: userByKey.brian.id,
+        reviewerUserId: userByKey.sarah.id,
+        summary: 'Clarification on Parcel B fencing milestone retention release schedule',
+        status: 'mediation',
+      },
+    });
+    await prisma.mediationDossier.create({
+      data: {
+        circleId: kbc.id,
+        disputeId: disp.id,
+        stage: 'mediation',
+        checklistJson: [
+          { id: 'chk-1', label: 'Confirm neutral reviewer recusal check', completed: true },
+          { id: 'chk-2', label: 'Inspect signed contractor milestone certificate', completed: true },
+          { id: 'chk-3', label: 'Record mutual settlement addendum', completed: false },
+        ],
+        notesJson: [
+          {
+            id: 'note-1',
+            body: 'Both parties confirmed surveyor certificate date; retention release aligned to final beacon sign-off.',
+            createdAt: new Date().toISOString(),
+          },
+        ],
+      },
+    });
+  }
+
+  if (kbc && (await prisma.election.count({ where: { circleId: kbc.id } })) === 0) {
+    await prisma.election.create({
+      data: {
+        circleId: kbc.id,
+        title: '2027 Term Office Bearer Election — Treasurer & Secretary',
+        stage: 'open',
+        quorumPct: 60,
+        candidatesJson: [
+          { id: 'cand-amina', name: 'Amina Ochieng', role: 'Treasurer', eligible: true, votes: 16 },
+          { id: 'cand-grace', name: 'Grace Mwangi', role: 'Secretary', eligible: true, votes: 18 },
+        ],
+      },
+    });
+  }
+
+  if (kbc && (await prisma.constitutionVersion.count({ where: { circleId: kbc.id } })) === 0) {
+    await prisma.constitutionVersion.create({
+      data: {
+        circleId: kbc.id,
+        version: 2,
+        status: 'adopted',
+        noticeDays: 14,
+        frameworkLabel: 'Kenyan Investment Syndicate Standard (GOV-RULE-KBC-v2.1)',
+        adoptionSummary: 'Adopted 60% quorum and mandatory secret ballot above KES 500,000.',
+        adoptedAt: new Date(Date.now() - 60 * 86400000),
+        clausesJson: [
+          { id: 'cl-1', number: '1.1', title: 'Non-Custodial Fund Sovereignty', body: 'All funds remain in the Circle external Paybill and Bank account.' },
+          { id: 'cl-2', number: '2.1', title: 'Quorum & Secret Ballots', body: '60% quorum required; capital commitments above KES 500,000 require secret ballot.' },
+        ],
+      },
+    });
+  }
+
+  if (kbc && (await prisma.meetingMinutes.count({ where: { circleId: kbc.id } })) === 0) {
+    const completedMtg = await prisma.meeting.findFirst({ where: { circleId: kbc.id, status: 'completed' } });
+    if (completedMtg) {
+      await prisma.meetingMinutes.create({
+        data: {
+          circleId: kbc.id,
+          meetingId: completedMtg.id,
+          stage: 'locked',
+          lockedAt: new Date(Date.now() - 20 * 86400000),
+          sectionsJson: [
+            { num: 1, title: 'Call to Order & Quorum Verification', content: '24 of 28 eligible voting members present (85.7% — Quorum Met).' },
+            { num: 2, title: 'Treasurer Reconciliation Report', content: 'KES 700,000 monthly equity batch verified against external bank statement.' },
+            { num: 3, title: 'Resolutions Adopted', content: 'Parcel B Geotechnical & Beacon Survey approved unanimously.' },
+          ],
+          amendments: [],
+        },
+      });
+    }
+  }
+
+  if (kbc && (await prisma.project.count({ where: { circleId: kbc.id } })) === 0) {
+    await prisma.project.createMany({
+      data: [
+        { circleId: kbc.id, title: 'Parcel B Perimeter Wall & Solar Borehole Phase I', status: 'active' },
+        { circleId: kbc.id, title: 'Ruiru Infill Residential Title Subdivision', status: 'active' },
+      ],
+    });
+  }
+  if (uwg && (await prisma.goal.count({ where: { circleId: uwg.id } })) === 0) {
+    await prisma.goal.create({
+      data: { circleId: uwg.id, title: 'Emergency Medical Solidarity Reserve — KES 500,000 Target', status: 'active' },
+    });
+  }
+
+  if (kbc && (await prisma.invitation.count({ where: { circleId: kbc.id } })) === 0) {
+    await prisma.invitation.create({
+      data: {
+        circleId: kbc.id,
+        code: 'INV-KBC2026A',
+        assignedRole: 'Voting Member',
+        issuedByUserId: userByKey.david.id,
+        status: 'active',
+        expiresAt: new Date(Date.now() + 14 * 86400000),
+      },
+    });
+  }
+
+  // Seed Ecosystem Opportunities, Skills, and Passport Shares
+  if ((await prisma.opportunity.count()) === 0) {
+    await prisma.opportunity.createMany({
+      data: [
+        { circleId: kbc?.id ?? null, audience: 'ecosystem', title: 'Quantity Surveying & Bill of Quantities Audit — 12-Unit Kilimani Infill', status: 'published' },
+        { circleId: null, audience: 'ecosystem', title: 'Bulk Bamburi Cement & Steel Rebar Cooperative Procurement Window (Q1)', status: 'published' },
+        { circleId: uwg?.id ?? null, audience: 'connected', title: 'Panel Hospital Family Medical Cover Group Rate Negotiation', status: 'published' },
+      ],
+    });
+  }
+
+  if ((await prisma.skillProfile.count()) === 0) {
+    await prisma.skillProfile.createMany({
+      data: [
+        { userId: userByKey.amina.id, skills: ['Quantity Surveying', 'Construction Cost Audit', 'Syndicate Treasury'], mentoring: true },
+        { userId: userByKey.brian.id, skills: ['Civil Engineering', 'Materials Procurement', 'Site Supervision'], mentoring: false },
+        { userId: userByKey.grace.id, skills: ['Chama Governance', 'Confidential Welfare Mediation', 'AGM Minutes'], mentoring: true },
+      ],
+    });
+  }
+
+  if ((await prisma.passportShare.count({ where: { userId: userByKey.amina.id } })) === 0) {
+    await prisma.passportShare.create({
+      data: {
+        userId: userByKey.amina.id,
+        scopeJson: {
+          recipient: 'Stima SACCO — Collective Housing Facility Desk',
+          purpose: '36-Month Verified Contribution Consistency Attestation (Zero Raw Balances)',
+        },
+        status: 'active',
+      },
+    });
+  }
+
   // Seed sample verification requests & support tickets for Platform Administration
   if ((await prisma.verificationRequest.count()) === 0) {
     await prisma.verificationRequest.createMany({

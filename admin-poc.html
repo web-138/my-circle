@@ -36,717 +36,1735 @@
       --font-serif: 'Newsreader', Georgia, serif;
     }
     *, *::before, *::after { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: var(--font-sans);
-      background: var(--ivory);
-      color: var(--ink);
-      line-height: 1.5;
-    }
-    h1, h2, h3, .serif {
-      font-family: var(--font-serif);
-      font-weight: 500;
-      letter-spacing: -0.02em;
-      margin: 0;
-    }
+    body { margin: 0; font-family: var(--font-sans); background: var(--ivory); color: var(--ink); line-height: 1.5; }
+    h1, h2, h3, .serif { font-family: var(--font-serif); font-weight: 500; letter-spacing: -0.02em; margin: 0; }
+    :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
+
     .topbar {
-      background: var(--forest-deep);
-      color: var(--paper);
-      border-bottom: 1px solid rgba(199, 154, 82, 0.35);
-      padding: 12px 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
+      position: sticky; top: 0; z-index: 40; background: var(--forest-deep); color: var(--paper);
+      border-bottom: 1px solid rgba(199, 154, 82, 0.35); padding: 12px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
+    .brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .brand-mark {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      background: var(--ivory);
-      color: var(--forest);
-      display: grid;
-      place-items: center;
-      font-weight: 800;
-      font-size: 14px;
+      width: 34px; height: 34px; border-radius: 9px; background: var(--ivory); color: var(--forest);
+      display: grid; place-items: center; font-weight: 800; font-size: 14px; flex-shrink: 0;
     }
+    .topbar-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .persona-select {
+      background: rgba(252, 251, 248, 0.12); color: var(--paper);
+      border: 1px solid rgba(252, 251, 248, 0.25); border-radius: 9px;
+      padding: 6px 10px; font-size: 12.5px; font-weight: 600;
+    }
+    .persona-select:disabled { opacity: 0.7; cursor: not-allowed; }
+    .persona-select option { color: var(--ink); background: var(--paper); }
+
     .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap;
     }
-    .pill-amber { background: rgba(199, 154, 82, 0.2); color: var(--amber-light); border: 1px solid rgba(199, 154, 82, 0.45); }
+    .pill-amber { background: rgba(199, 154, 82, 0.22); color: var(--amber-light); border: 1px solid rgba(199, 154, 82, 0.45); }
+    .pill-amber-solid { background: var(--warn-bg); color: var(--amber-dark); border: 1px solid rgba(199, 154, 82, 0.4); }
     .pill-ok { background: var(--ok-bg); color: var(--ok-fg); }
     .pill-warn { background: var(--warn-bg); color: var(--warn-fg); }
     .pill-danger { background: var(--danger-bg); color: var(--danger-fg); }
     .pill-info { background: var(--info-bg); color: var(--info-fg); }
     .pill-neutral { background: var(--ivory-warm); color: var(--ink-muted); }
 
-    .layout {
-      display: grid;
-      grid-template-columns: 260px 1fr;
-      min-height: calc(100vh - 61px);
-    }
-    @media (max-width: 900px) {
-      .layout { grid-template-columns: 1fr; }
-      .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
-    }
+    .layout { display: grid; grid-template-columns: 268px 1fr; min-height: calc(100vh - 60px); }
     .sidebar {
-      background: var(--paper);
-      border-right: 1px solid var(--border);
-      padding: 20px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+      background: var(--paper); border-right: 1px solid var(--border); padding: 20px 14px;
+      display: flex; flex-direction: column; gap: 5px;
     }
     .nav-label {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      color: var(--ink-muted);
-      padding: 8px 12px 4px;
+      font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.1em; color: var(--ink-muted); padding: 10px 12px 4px;
     }
     .nav-btn {
-      width: 100%;
-      text-align: left;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid transparent;
-      background: transparent;
-      font: inherit;
-      font-size: 13.5px;
-      font-weight: 600;
-      color: var(--ink);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+      width: 100%; text-align: left; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid transparent; background: transparent; font: inherit;
+      font-size: 13.5px; font-weight: 600; color: var(--ink); cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      transition: background 150ms ease;
     }
     .nav-btn:hover { background: var(--ivory-warm); }
-    .nav-btn.active {
-      background: var(--forest);
-      color: var(--paper);
-    }
+    .nav-btn.active { background: var(--forest); color: var(--paper); }
     .nav-count {
-      font-size: 11px;
-      padding: 1px 7px;
-      border-radius: 999px;
-      background: rgba(23, 76, 60, 0.1);
-      color: var(--forest);
+      font-size: 11px; padding: 1px 7px; border-radius: 999px;
+      background: rgba(23, 76, 60, 0.1); color: var(--forest); font-weight: 700;
     }
-    .nav-btn.active .nav-count {
-      background: rgba(252, 251, 248, 0.2);
-      color: var(--paper);
+    .nav-btn.active .nav-count { background: rgba(252, 251, 248, 0.2); color: var(--paper); }
+    .sidebar-foot {
+      margin-top: auto; padding: 12px; border-radius: 12px;
+      background: var(--ivory); border: 1px solid var(--border); font-size: 11.5px; color: var(--ink-muted);
     }
-    .main {
-      padding: 24px 28px 48px;
-      max-width: 1280px;
+
+    @media (max-width: 899px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar {
+        border-right: none; border-bottom: 1px solid var(--border);
+        flex-direction: row; overflow-x: auto; padding: 10px 14px; gap: 8px; align-items: center;
+      }
+      .nav-label, .sidebar-foot { display: none; }
+      .nav-btn { width: auto; white-space: nowrap; padding: 8px 12px; }
     }
+
+    .main { padding: 24px 28px 56px; max-width: 1320px; width: 100%; }
     .safeguard-bar {
-      background: var(--amber-tint);
-      border: 1px solid rgba(199, 154, 82, 0.45);
-      border-radius: 12px;
-      padding: 12px 16px;
-      font-size: 12.5px;
-      margin-bottom: 20px;
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
+      background: var(--amber-tint); border: 1px solid rgba(199, 154, 82, 0.45);
+      border-radius: 12px; padding: 12px 16px; font-size: 12.5px; margin-bottom: 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
     }
-    .page-head {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 20px;
-      flex-wrap: wrap;
+    .rbac-notice {
+      background: var(--info-bg); color: var(--info-fg);
+      border: 1px solid rgba(7, 89, 133, 0.22); border-radius: 10px;
+      padding: 10px 14px; font-size: 12.5px; font-weight: 600; margin-bottom: 16px;
     }
-    .kicker {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: var(--amber-dark);
-      margin-bottom: 4px;
-    }
+    .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
+    .kicker { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: var(--amber-dark); margin-bottom: 4px; }
     .page-title { font-size: 32px; color: var(--forest-ink); }
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 14px;
-      margin-bottom: 22px;
-    }
-    .card {
-      background: var(--paper);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px;
-      box-shadow: 0 2px 8px rgba(15, 53, 41, 0.04);
-    }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .card { background: var(--paper); border: 1px solid var(--border); border-radius: 14px; padding: 18px; box-shadow: 0 2px 8px rgba(15, 53, 41, 0.04); }
     .kpi-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-muted); }
     .kpi-val { font-family: var(--font-serif); font-size: 34px; font-weight: 500; color: var(--forest-ink); margin: 4px 0; }
     .kpi-sub { font-size: 12px; color: var(--ink-muted); }
 
-    .toolbar {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 14px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-    input, select, textarea {
-      font: inherit;
-      font-size: 13px;
-      padding: 8px 12px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--ivory);
-      color: var(--ink);
+    .toolbar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
+    .field-group { display: flex; flex-direction: column; gap: 4px; }
+    .field-label { font-size: 11.5px; font-weight: 700; color: var(--ink-muted); }
+    input[type="text"], input[type="number"], input[type="password"], select, textarea {
+      font: inherit; font-size: 13px; padding: 8px 11px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--ivory); color: var(--ink);
     }
     .btn {
-      font: inherit;
-      font-size: 12.5px;
-      font-weight: 700;
-      padding: 8px 13px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--paper);
-      color: var(--forest-ink);
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+      font: inherit; font-size: 12.5px; font-weight: 700; padding: 8px 13px;
+      border-radius: 9px; border: 1px solid var(--border); background: var(--paper);
+      color: var(--forest-ink); cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: background 140ms ease, opacity 140ms ease;
     }
-    .btn:hover { background: var(--ivory-warm); }
+    .btn:hover:not(:disabled) { background: var(--ivory-warm); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-primary { background: var(--forest); color: var(--paper); border-color: var(--forest); }
-    .btn-primary:hover { background: var(--forest-mid); }
+    .btn-primary:hover:not(:disabled) { background: var(--forest-mid); }
+    .btn-amber { background: var(--amber); color: var(--forest-ink); border-color: var(--amber); }
     .btn-danger { background: var(--danger-bg); color: var(--danger-fg); border-color: rgba(153, 27, 27, 0.25); }
     .btn-sm { padding: 5px 10px; font-size: 11.5px; }
+    .btn-ghost-dark { background: rgba(255,255,255,0.1); color: var(--paper); border-color: rgba(255,255,255,0.22); }
+    .btn-ghost-dark:hover:not(:disabled) { background: rgba(255,255,255,0.18); }
 
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th {
-      text-align: left;
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--ink-muted);
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--border);
-      background: var(--ivory);
+      text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--ink-muted); padding: 10px 12px;
+      border-bottom: 1px solid var(--border); background: var(--ivory);
     }
-    td {
-      padding: 12px;
-      border-bottom: 1px solid var(--border);
-      vertical-align: middle;
-    }
+    td { padding: 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     tr:last-child td { border-bottom: none; }
     .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 14px; background: var(--paper); }
 
+    .empty-state { text-align: center; padding: 40px 20px; color: var(--ink-muted); }
+    .restricted-banner {
+      background: var(--danger-bg); color: var(--danger-fg);
+      border: 1px solid rgba(153, 27, 27, 0.25); border-radius: 14px; padding: 24px; text-align: center;
+    }
+    .redacted-box {
+      background: repeating-linear-gradient(-45deg, var(--ivory), var(--ivory) 8px, var(--ivory-warm) 8px, var(--ivory-warm) 16px);
+      border: 1px dashed rgba(23, 76, 60, 0.3); border-radius: 10px; padding: 12px 14px;
+      font-size: 12.5px; color: var(--ink-muted); display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .form-error { background: var(--danger-bg); color: var(--danger-fg); border-radius: 8px; padding: 8px 11px; font-size: 12px; font-weight: 600; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+
     .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(11, 38, 30, 0.45);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 100;
+      position: fixed; inset: 0; background: rgba(11, 38, 30, 0.48);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 120;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      background: var(--paper);
-      border-radius: 16px;
-      border: 1px solid var(--border);
-      max-width: 480px;
-      width: 100%;
-      padding: 22px;
-      box-shadow: 0 24px 56px rgba(11, 38, 30, 0.25);
+      background: var(--paper); border-radius: 16px; border: 1px solid var(--border);
+      max-width: 520px; width: 100%; max-height: 90vh; overflow-y: auto;
+      padding: 22px; box-shadow: 0 24px 56px rgba(11, 38, 30, 0.28);
     }
+
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(11, 38, 30, 0.42);
+      display: none; justify-content: flex-end; z-index: 100;
+    }
+    .drawer-backdrop.open { display: flex; }
+    .drawer {
+      background: var(--paper); width: 100%; max-width: 540px; height: 100%;
+      border-left: 1px solid var(--border); box-shadow: -16px 0 48px rgba(11, 38, 30, 0.22);
+      display: flex; flex-direction: column;
+    }
+    .drawer-head {
+      padding: 18px 22px; border-bottom: 1px solid var(--border); background: var(--ivory);
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    }
+    .drawer-body { padding: 20px 22px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 16px; }
+
     .toast {
-      position: fixed;
-      bottom: 20px;
-      right: 20px;
-      background: var(--forest-deep);
-      color: var(--paper);
-      border: 1px solid rgba(199, 154, 82, 0.45);
-      padding: 12px 16px;
-      border-radius: 12px;
-      font-size: 13px;
-      display: none;
-      z-index: 200;
-      max-width: 360px;
+      position: fixed; bottom: 20px; right: 20px; padding: 12px 16px; border-radius: 12px;
+      font-size: 13px; font-weight: 600; display: none; z-index: 200; max-width: 400px;
+      box-shadow: 0 12px 32px rgba(11, 38, 30, 0.25);
     }
     .toast.show { display: block; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .toast-success { background: var(--forest-deep); color: var(--paper); border: 1px solid rgba(199, 154, 82, 0.45); }
+    .toast-error { background: var(--danger-fg); color: #fff; }
+    .toast-warn { background: var(--warn-fg); color: #fff; }
+    .toast-info { background: var(--info-fg); color: #fff; }
+
+    .gate-btn {
+      width: 100%; text-align: left; background: transparent; border: none;
+      border-bottom: 1px solid var(--border); padding: 10px 4px; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center; font: inherit; font-size: 13px;
+    }
+    .gate-btn:last-child { border-bottom: none; }
+    .gate-btn:hover { background: var(--ivory); }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <div class="brand-mark">MC</div>
+      <div class="brand-mark" aria-hidden="true">MC</div>
       <div>
         <div style="font-weight:800; font-size:15px; letter-spacing:-0.01em;">MyCircle Platform Administration</div>
-        <div style="font-size:11px; opacity:0.75;">DOM-023 · DEC-47 Staff RBAC · UI/UX Audit POC</div>
+        <div style="font-size:11px; opacity:0.75;">DOM-023 · DEC-47 Staff RBAC · Security-Hardened POC</div>
       </div>
       <span class="pill pill-amber" id="mode-badge">Offline POC Mode</span>
     </div>
-    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-      <input id="api-url" type="text" value="http://localhost:3011/api/v1" style="width:220px; background:rgba(255,255,255,0.1); color:#fff; border-color:rgba(255,255,255,0.22); font-size:12px;" title="NestJS API Base URL" />
-      <input id="staff-id" type="text" placeholder="Staff User ID (x-user-id)" style="width:190px; background:rgba(255,255,255,0.1); color:#fff; border-color:rgba(255,255,255,0.22); font-size:12px;" />
-      <button class="btn btn-sm" style="background:var(--amber); color:var(--forest-ink); border:none;" onclick="connectLiveApi()">Connect Live API</button>
+
+    <div class="topbar-controls" id="topbar-actions">
+      <div style="display:flex; align-items:center; gap:6px;">
+        <label for="persona-switcher" class="sr-only">Simulated Staff Persona</label>
+        <select id="persona-switcher" class="persona-select" aria-label="Simulated Staff Persona">
+          <option value="super_admin">Staff: super_admin</option>
+          <option value="trust_safety_officer">Staff: trust_safety_officer</option>
+          <option value="support_agent">Staff: support_agent</option>
+          <option value="compliance_auditor">Staff: compliance_auditor (Read-Only)</option>
+          <option value="unauthorized">Test: Unauthorized (Member Only)</option>
+        </select>
+      </div>
+      <button type="button" class="btn btn-sm btn-ghost-dark" data-action="open-api-settings">API Settings</button>
+      <button type="button" class="btn btn-sm btn-ghost-dark" id="disconnect-btn" data-action="disconnect-api" style="display:none;">Disconnect API</button>
+      <button type="button" class="btn btn-sm btn-ghost-dark" data-action="reset-poc">Reset POC</button>
     </div>
   </header>
 
   <div class="layout">
-    <aside class="sidebar">
+    <nav class="sidebar" id="sidebar-nav" aria-label="Admin sections">
       <div class="nav-label">Operations</div>
-      <button class="nav-btn active" data-view="overview" onclick="switchView('overview')">Overview &amp; Health</button>
-      <button class="nav-btn" data-view="circles" onclick="switchView('circles')">Circles &amp; Subscriptions <span class="nav-count" id="cnt-circles">0</span></button>
-      <button class="nav-btn" data-view="users" onclick="switchView('users')">Users &amp; Staff RBAC <span class="nav-count" id="cnt-users">0</span></button>
-      <div class="nav-label" style="margin-top:8px;">Trust &amp; Triage</div>
-      <button class="nav-btn" data-view="verifications" onclick="switchView('verifications')">KYC &amp; Verifications <span class="nav-count" id="cnt-verif">0</span></button>
-      <button class="nav-btn" data-view="support" onclick="switchView('support')">Support Desk <span class="nav-count" id="cnt-tickets">0</span></button>
-      <div class="nav-label" style="margin-top:8px;">Governance &amp; Audit</div>
-      <button class="nav-btn" data-view="audit" onclick="switchView('audit')">Audit Log &amp; Outbox</button>
+      <button type="button" class="nav-btn active" data-view="overview" aria-current="page">Overview &amp; Health</button>
+      <button type="button" class="nav-btn" data-view="circles">Circles &amp; Plans <span class="nav-count" id="cnt-circles">0</span></button>
+      <button type="button" class="nav-btn" data-view="users">Users &amp; Staff RBAC <span class="nav-count" id="cnt-users">0</span></button>
+      <div class="nav-label">Trust &amp; Triage</div>
+      <button type="button" class="nav-btn" data-view="verifications">KYC Queue <span class="nav-count" id="cnt-verif">0</span></button>
+      <button type="button" class="nav-btn" data-view="support">Support Desk <span class="nav-count" id="cnt-tickets">0</span></button>
+      <div class="nav-label">Governance &amp; Audit</div>
+      <button type="button" class="nav-btn" data-view="audit">Audit Log &amp; Outbox <span class="nav-count" id="cnt-outbox">0</span></button>
 
-      <div style="margin-top:auto; padding:12px; border-radius:12px; background:var(--ivory); border:1px solid var(--border); font-size:11.5px; color:var(--ink-muted);">
-        <strong style="color:var(--forest-ink); display:block; margin-bottom:4px;">Boundary Guarantee</strong>
-        Staff cannot access Circle member rosters, financial ledgers, welfare cases, or secret ballots (REQ-005).
+      <div class="sidebar-foot">
+        <strong style="color:var(--forest-ink); display:block; margin-bottom:4px;">REQ-005 Boundary</strong>
+        Staff cannot access Circle member rosters, financial ledgers, welfare cases, or secret ballots.
       </div>
-    </aside>
+    </nav>
 
     <main class="main">
       <div class="safeguard-bar">
         <div>
-          <strong>DEC-47 &amp; REQ-005 Compliance Boundary:</strong> Platform Staff privileges are strictly separated from Circle governance authority. Every moderation, KYC, ticket, or role action writes an immutable <span class="mono">AuditLog</span> + <span class="mono">OutboxEvent</span>.
+          <strong>DEC-47 &amp; REQ-005 Safeguards:</strong> Staff privileges are separated from Circle governance. Every state-changing action requires justification and writes to both <span class="mono">AuditLog</span> and <span class="mono">OutboxEvent</span>.
         </div>
-        <span class="pill pill-info">Audit Ready</span>
+        <span class="pill pill-info" id="active-role-pill">Role: super_admin</span>
       </div>
 
+      <div id="rbac-notice" class="rbac-notice" style="display:none;" role="note"></div>
+      <div id="api-error-banner" class="form-error" style="display:none; margin-bottom:16px;" role="alert"></div>
       <div id="view-root"></div>
     </main>
   </div>
 
-  <div class="modal-backdrop" id="modal-backdrop">
+  <!-- Slide-Over Detail Drawer -->
+  <div class="drawer-backdrop" id="drawer-backdrop" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <aside class="drawer">
+      <div class="drawer-head">
+        <div>
+          <div class="kicker" id="drawer-kicker">Detail Inspector</div>
+          <h2 id="drawer-title" style="font-size:22px; color:var(--forest-ink);">Details</h2>
+        </div>
+        <button type="button" class="btn btn-sm" id="drawer-close" aria-label="Close detail drawer">Close ✕</button>
+      </div>
+      <div class="drawer-body" id="drawer-body"></div>
+    </aside>
+  </div>
+
+  <!-- Confirmation / Action Modal -->
+  <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal">
-      <h2 id="modal-title" style="font-size:22px; margin-bottom:6px;">Action</h2>
+      <h2 id="modal-title" style="font-size:22px; margin-bottom:4px;">Action</h2>
       <p id="modal-sub" style="font-size:13px; color:var(--ink-muted); margin-top:0;"></p>
-      <div id="modal-body" style="display:flex; flex-direction:column; gap:10px; margin:14px 0;"></div>
+      <div id="modal-error" class="form-error" style="display:none; margin-bottom:10px;" role="alert"></div>
+      <div id="modal-body" style="display:flex; flex-direction:column; gap:10px; margin:12px 0;"></div>
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
-        <button class="btn" onclick="closeModal()">Cancel</button>
-        <button class="btn btn-primary" id="modal-confirm">Confirm &amp; Log Audit</button>
+        <button type="button" class="btn" id="modal-cancel">Cancel</button>
+        <button type="button" class="btn btn-primary" id="modal-confirm">Confirm &amp; Log Audit</button>
       </div>
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
+    const STORAGE_KEY = 'mycircle_admin_poc_v2';
+
+    const ROLE_PERMISSIONS = {
+      super_admin: ['*'],
+      trust_safety_officer: ['circle.moderate', 'user.moderate', 'kyc.review', 'audit.read'],
+      support_agent: ['ticket.manage', 'ticket.create', 'circle.read_meta', 'user.read_meta'],
+      compliance_auditor: ['audit.read', 'audit.export'],
+      unauthorized: [],
+    };
+
+    const ALL_STAFF_PERMS = [
+      'circle.moderate',
+      'circle.subscription',
+      'user.moderate',
+      'staff.rbac',
+      'kyc.review',
+      'ticket.manage',
+      'ticket.create',
+      'audit.read',
+      'audit.export',
+      'outbox.retry',
+    ];
+
+    function escapeHtml(val) {
+      if (val === null || val === undefined) return '';
+      return String(val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function createInitialData() {
+      return {
+        circles: [
+          { id: 'c1', name: 'Kilimani Builders Collective', slug: 'kilimani-builders-collective', type: 'investment', visibility: 'discoverable', status: 'active', createdAt: '2026-11-10T09:00:00Z', _count: { memberships: 28 }, subscription: { tier: 'plus', memberLimit: 60, status: 'active' } },
+          { id: 'c2', name: 'Umoja Welfare Group', slug: 'umoja-welfare-group', type: 'welfare', visibility: 'discoverable', status: 'active', createdAt: '2026-11-18T11:30:00Z', _count: { memberships: 42 }, subscription: { tier: 'free', memberLimit: 50, status: 'active' } },
+          { id: 'c3', name: 'Karen Equity Partners', slug: 'karen-equity-partners', type: 'investment', visibility: 'private', status: 'active', createdAt: '2026-11-24T14:15:00Z', _count: { memberships: 16 }, subscription: { tier: 'pro', memberLimit: 100, status: 'active' } },
+          { id: 'c4', name: 'Rift Valley Agri Cooperative', slug: 'rift-valley-agri-cooperative', type: 'professional', visibility: 'discoverable', status: 'active', createdAt: '2026-12-01T08:00:00Z', _count: { memberships: 48 }, subscription: { tier: 'enterprise', memberLimit: 250, status: 'trialing' } },
+          { id: 'c5', name: 'Nairobi Tech Founders (Archived)', slug: 'nairobi-tech-founders', type: 'professional', visibility: 'private', status: 'archived', createdAt: '2026-10-02T10:00:00Z', _count: { memberships: 18 }, subscription: { tier: 'free', memberLimit: 25, status: 'canceled' } },
+        ],
+        users: [
+          { id: 'u-admin', displayName: 'Platform Operations Lead', email: 'admin@mycircle.ke', status: 'active', platformRole: 'super_admin', staffPermissions: ['*'], discoverable: false, passkeyEnrolled: true, _count: { memberships: 0 } },
+          { id: 'u-trust', displayName: 'Wanjiku Mutua (T&S)', email: 'trust@mycircle.ke', status: 'active', platformRole: 'trust_safety_officer', staffPermissions: ROLE_PERMISSIONS.trust_safety_officer, discoverable: false, passkeyEnrolled: true, _count: { memberships: 0 } },
+          { id: 'u-support', displayName: 'Kevin Otieno (Support)', email: 'support@mycircle.ke', status: 'active', platformRole: 'support_agent', staffPermissions: ROLE_PERMISSIONS.support_agent, discoverable: false, passkeyEnrolled: false, _count: { memberships: 0 } },
+          { id: 'u-amina', displayName: 'Amina Ochieng', email: 'amina.ochieng@mycircle.ke', status: 'active', platformRole: null, staffPermissions: [], discoverable: false, passkeyEnrolled: false, _count: { memberships: 3 } },
+          { id: 'u-brian', displayName: 'Brian Kamau', email: 'brian.kamau@mycircle.ke', status: 'active', platformRole: null, staffPermissions: [], discoverable: false, passkeyEnrolled: false, _count: { memberships: 3 } },
+          { id: 'u-grace', displayName: 'Grace Mwangi', email: 'grace.mwangi@mycircle.ke', status: 'active', platformRole: null, staffPermissions: [], discoverable: false, passkeyEnrolled: false, _count: { memberships: 3 } },
+          { id: 'u-david', displayName: 'David Njoroge', email: 'david.njoroge@mycircle.ke', status: 'active', platformRole: null, staffPermissions: [], discoverable: false, passkeyEnrolled: false, _count: { memberships: 3 } },
+        ],
+        verifications: [
+          { id: 'vr-1', userId: 'u-brian', tier: 'tier_2_officer', status: 'pending', evidenceRef: 'SYNTH-ID-BRIAN-2026', county: 'Kiambu', ward: 'Ruiru', standing: 'Good Standing — KBC', reviewerNote: '', user: { displayName: 'Brian Kamau', email: 'brian.kamau@mycircle.ke' }, createdAt: '2026-12-14T10:15:00Z' },
+          { id: 'vr-2', userId: 'u-grace', tier: 'tier_1_identity', status: 'pending', evidenceRef: 'SYNTH-ID-GRACE-2026', county: 'Nairobi', ward: 'Umoja II', standing: 'Secretary — UWG', reviewerNote: '', user: { displayName: 'Grace Mwangi', email: 'grace.mwangi@mycircle.ke' }, createdAt: '2026-12-14T09:40:00Z' },
+          { id: 'vr-3', userId: 'u-amina', tier: 'tier_2_officer', status: 'approved', evidenceRef: 'SYNTH-ID-AMINA-2026', county: 'Nairobi', ward: 'Kilimani', standing: 'Verified Treasurer — KBC', reviewerNote: 'Synthetic ref matched.', user: { displayName: 'Amina Ochieng', email: 'amina.ochieng@mycircle.ke' }, createdAt: '2026-12-13T16:40:00Z' },
+        ],
+        tickets: [
+          {
+            id: 'tk-1', subject: 'M-Pesa Paybill CSV batch mismatch on row 14',
+            description: 'Treasurer reports external Paybill reference KBC-88412 failed automatic matching during Q4 statement upload.',
+            category: 'Statement Reconciliation', priority: 'high', status: 'open', circleId: 'c1', userId: 'u-amina',
+            assignedTo: 'Kevin Otieno (Support)', slaDueAt: '2026-12-15T12:00:00Z', createdAt: '2026-12-14T09:10:00Z',
+            notes: [{ author: 'System', time: '2026-12-14 09:10', body: 'Ticket created by Amina Ochieng (KBC).' }],
+          },
+          {
+            id: 'tk-2', subject: 'Clarification on 13-section AGM minutes lock',
+            description: 'Secretary needs confirmation on how to append a Formal Amendment after Chair & Secretary finalisation.',
+            category: 'Minutes Lock Inquiry', priority: 'normal', status: 'in_progress', circleId: 'c2', userId: 'u-grace',
+            assignedTo: 'Kevin Otieno (Support)', slaDueAt: '2026-12-16T17:00:00Z', createdAt: '2026-12-13T18:20:00Z',
+            notes: [{ author: 'Kevin Otieno (Support)', time: '2026-12-14 08:30', body: 'Shared Spec 04 Formal Amendment workflow.' }],
+          },
+        ],
+        auditLogs: [
+          { id: 'aud-1', actorUserId: 'u-admin', action: 'admin.verification_reviewed', resourceType: 'verification_request', resourceId: 'vr-3', metadataJson: { decision: 'approved', tier: 'tier_2_officer' }, createdAt: '2026-12-14T08:00:00Z' },
+        ],
+        outbox: [
+          { id: 'out-1', eventName: 'admin.verification_reviewed', payload: { requestId: 'vr-3', decision: 'approved' }, status: 'dispatched', createdAt: '2026-12-14T08:00:00Z' },
+          { id: 'out-2', eventName: 'admin.notification_webhook', payload: { ticketId: 'tk-1', channel: 'email' }, status: 'failed', createdAt: '2026-12-14T09:11:00Z' },
+          { id: 'out-3', eventName: 'admin.policy_sync', payload: { gate: 'OQ-013' }, status: 'pending', createdAt: '2026-12-14T10:05:00Z' },
+        ],
+      };
+    }
+
+    function loadPersistedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch {}
+      return createInitialData();
+    }
+
+    const INITIAL = loadPersistedState();
     const STATE = {
       view: 'overview',
       liveMode: false,
-      overview: {
-        users: { total: 6, staff: 1 },
-        circles: { total: 6, active: 5, suspended: 0, archived: 1 },
-        queues: { pendingVerifications: 1, openTickets: 2, pendingOutbox: 0, failedOutbox: 0 },
-        subscriptionsByTier: [{ tier: 'free', count: 5 }, { tier: 'plus', count: 1 }],
-        complianceGates: { dpa2019Boundary: 'non_custodial_verified', cbkPaymentGate: 'OQ-013_pending_legal_signoff' },
+      apiBaseUrl: 'http://localhost:3011/api/v1',
+      staffUserId: '',
+      bearerToken: '',
+      staffPersona: 'super_admin',
+      livePermissions: null,
+      restrictedViews: {},
+      filters: {
+        circles: { q: '', status: 'all', type: 'all', visibility: 'all', tier: 'all', sort: 'newest' },
+        users: { q: '', scope: 'all' },
+        verifications: { q: '', status: 'all', tier: 'all', county: 'all' },
+        tickets: { q: '', status: 'all', priority: 'all', category: 'all' },
+        audit: { action: 'all', resourceType: 'all', actor: '', outboxStatus: 'all' },
       },
-      circles: [
-        { id: 'c1', name: 'Kilimani Builders Collective', slug: 'kilimani-builders-collective', type: 'investment', visibility: 'discoverable', status: 'active', _count: { memberships: 5 }, subscription: { tier: 'plus', memberLimit: 60, status: 'active' } },
-        { id: 'c2', name: 'Umoja Welfare Group', slug: 'umoja-welfare-group', type: 'welfare', visibility: 'discoverable', status: 'active', _count: { memberships: 5 }, subscription: { tier: 'free', memberLimit: 50, status: 'active' } },
-        { id: 'c3', name: 'Karen Equity Partners', slug: 'karen-equity-partners', type: 'investment', visibility: 'private', status: 'active', _count: { memberships: 1 }, subscription: { tier: 'free', memberLimit: 25, status: 'active' } },
-        { id: 'c4', name: 'Nairobi Tech Founders (Archived)', slug: 'nairobi-tech-founders', type: 'professional', visibility: 'private', status: 'archived', _count: { memberships: 5 }, subscription: { tier: 'free', memberLimit: 25, status: 'active' } },
-      ],
-      users: [
-        { id: 'u-admin', displayName: 'Platform Operations Lead', email: 'admin@mycircle.ke', platformRole: 'super_admin', staffPermissions: ['*'], discoverable: false, passkeyEnrolled: true, _count: { memberships: 0 } },
-        { id: 'u-amina', displayName: 'Amina Ochieng', email: 'amina.ochieng@mycircle.ke', platformRole: null, staffPermissions: [], discoverable: false, passkeyEnrolled: false, _count: { memberships: 3 } },
-        { id: 'u-brian', displayName: 'Brian Kamau', email: 'brian.kamau@mycircle.ke', platformRole: null, staffPermissions: [], discoverable: false, passkeyEnrolled: false, _count: { memberships: 3 } },
-        { id: 'u-grace', displayName: 'Grace Mwangi', email: 'grace.mwangi@mycircle.ke', platformRole: null, staffPermissions: [], discoverable: false, passkeyEnrolled: false, _count: { memberships: 3 } },
-        { id: 'u-david', displayName: 'David Njoroge', email: 'david.njoroge@mycircle.ke', platformRole: null, staffPermissions: [], discoverable: false, passkeyEnrolled: false, _count: { memberships: 3 } },
-        { id: 'u-sarah', displayName: 'Sarah Wanjiku', email: 'sarah.wanjiku@mycircle.ke', platformRole: null, staffPermissions: [], discoverable: false, passkeyEnrolled: false, _count: { memberships: 3 } },
-      ],
-      verifications: [
-        { id: 'vr-1', tier: 'tier_2_officer', status: 'pending', evidenceRef: 'SYNTH-ID-BRIAN-2026', county: 'Kiambu', ward: 'Ruiru', standing: 'Good Standing — KBC', user: { displayName: 'Brian Kamau', email: 'brian.kamau@mycircle.ke' }, createdAt: '2026-12-14T10:15:00Z' },
-        { id: 'vr-2', tier: 'tier_2_officer', status: 'approved', evidenceRef: 'SYNTH-ID-AMINA-2026', county: 'Nairobi', ward: 'Kilimani', standing: 'Verified Treasurer — KBC', user: { displayName: 'Amina Ochieng', email: 'amina.ochieng@mycircle.ke' }, createdAt: '2026-12-13T16:40:00Z' },
-      ],
-      tickets: [
-        { id: 'tk-1', category: 'Statement Reconciliation', priority: 'high', status: 'open', circleId: 'c1', userId: 'u-amina', createdAt: '2026-12-14T09:10:00Z' },
-        { id: 'tk-2', category: 'Minutes Lock Inquiry', priority: 'normal', status: 'in_progress', circleId: 'c2', userId: 'u-grace', createdAt: '2026-12-13T18:20:00Z' },
-      ],
-      auditLogs: [
-        { id: 'aud-1', actorUserId: 'u-admin', action: 'admin.verification_reviewed', resourceType: 'verification_request', resourceId: 'vr-2', metadataJson: { decision: 'approved', tier: 'tier_2_officer' }, createdAt: '2026-12-14T08:00:00Z' },
-      ],
-      outbox: [
-        { id: 'out-1', eventName: 'admin.policy_enforced', status: 'dispatched', createdAt: '2026-12-14T08:00:00Z' },
-      ],
+      overview: null,
+      ...INITIAL,
     };
 
-    function showToast(msg) {
+    function saveOfflineState() {
+      if (STATE.liveMode) return;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          circles: STATE.circles, users: STATE.users, verifications: STATE.verifications,
+          tickets: STATE.tickets, auditLogs: STATE.auditLogs, outbox: STATE.outbox,
+        }));
+      } catch {}
+    }
+
+    function getOverviewData() {
+      if (STATE.liveMode && STATE.overview) return STATE.overview;
+      const tierMap = {};
+      STATE.circles.forEach((c) => {
+        const t = c.subscription?.tier || 'free';
+        tierMap[t] = (tierMap[t] || 0) + 1;
+      });
+      return {
+        users: { total: STATE.users.length, staff: STATE.users.filter((u) => Boolean(u.platformRole)).length },
+        circles: {
+          total: STATE.circles.length,
+          active: STATE.circles.filter((c) => c.status === 'active').length,
+          suspended: STATE.circles.filter((c) => c.status === 'suspended').length,
+          archived: STATE.circles.filter((c) => c.status === 'archived').length,
+        },
+        queues: {
+          pendingVerifications: STATE.verifications.filter((v) => v.status === 'pending').length,
+          openTickets: STATE.tickets.filter((t) => ['open', 'in_progress', 'escalated'].includes(t.status)).length,
+          pendingOutbox: STATE.outbox.filter((o) => o.status === 'pending').length,
+          failedOutbox: STATE.outbox.filter((o) => o.status === 'failed').length,
+        },
+        subscriptionsByTier: Object.entries(tierMap).map(([tier, count]) => ({ tier, count })),
+        complianceGates: { dpa2019Boundary: 'non_custodial_verified', cbkPaymentGate: 'OQ-013_pending_legal_signoff' },
+      };
+    }
+
+    // Unified RBAC Check using ROLE_PERMISSIONS + Live Staff Permissions
+    function getEffectivePermissions() {
+      if (STATE.liveMode && Array.isArray(STATE.livePermissions) && STATE.livePermissions.length > 0) {
+        return STATE.livePermissions;
+      }
+      return ROLE_PERMISSIONS[STATE.staffPersona] || [];
+    }
+
+    function can(action) {
+      if (STATE.staffPersona === 'unauthorized' || STATE.staffPersona === 'compliance_auditor') return false;
+      const perms = getEffectivePermissions();
+      return perms.includes('*') || perms.includes(action);
+    }
+
+    function permTooltip(action) {
+      if (can(action)) return '';
+      if (STATE.staffPersona === 'compliance_auditor') return 'Read-only: compliance_auditor cannot mutate records';
+      if (STATE.staffPersona === 'unauthorized') return '403 Forbidden: Member Only accounts lack staff access';
+      return `Restricted: ${STATE.staffPersona} lacks '${action}' permission`;
+    }
+
+    // Toast with clearTimeout
+    let toastTimer = null;
+    function showToast(msg, variant = 'success') {
       const el = document.getElementById('toast');
       el.textContent = msg;
-      el.classList.add('show');
-      setTimeout(() => el.classList.remove('show'), 3500);
+      el.className = `toast show toast-${variant}`;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.classList.remove('show'); }, 3800);
+    }
+
+    function setApiErrorBanner(msg) {
+      const el = document.getElementById('api-error-banner');
+      if (!msg) { el.style.display = 'none'; el.textContent = ''; }
+      else { el.textContent = msg; el.style.display = 'block'; }
+    }
+
+    function dualWriteOffline(action, resourceType, resourceId, eventName, metadataJson) {
+      const now = new Date().toISOString();
+      STATE.auditLogs.unshift({
+        id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        actorUserId: `staff:${STATE.staffPersona}`,
+        action, resourceType, resourceId, metadataJson, createdAt: now,
+      });
+      STATE.outbox.unshift({
+        id: `out-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        eventName, payload: { resourceType, resourceId, ...metadataJson }, status: 'pending', createdAt: now,
+      });
+      saveOfflineState();
     }
 
     async function apiFetch(path, opts = {}) {
-      const base = document.getElementById('api-url').value.replace(/\/$/, '');
-      const staffId = document.getElementById('staff-id').value.trim();
+      const base = STATE.apiBaseUrl.replace(/\/$/, '');
       const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
-      if (staffId) headers['x-user-id'] = staffId;
+      if (STATE.bearerToken) headers['Authorization'] = `Bearer ${STATE.bearerToken}`;
+      else if (STATE.staffUserId) headers['x-user-id'] = STATE.staffUserId;
+
       const res = await fetch(`${base}${path}`, { ...opts, headers });
-      if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+      if (!res.ok) {
+        const text = await res.text();
+        const err = new Error(`HTTP ${res.status}: ${text || res.statusText}`);
+        err.status = res.status;
+        throw err;
+      }
       return res.json();
     }
 
     async function connectLiveApi() {
-      try {
-        const [overview, circles, users, verifications, tickets, auditLogs, outbox] = await Promise.all([
-          apiFetch('/admin/overview'),
-          apiFetch('/admin/circles'),
-          apiFetch('/admin/users'),
-          apiFetch('/admin/verifications'),
-          apiFetch('/admin/tickets'),
-          apiFetch('/admin/audit-logs'),
-          apiFetch('/admin/outbox'),
-        ]);
-        Object.assign(STATE, { liveMode: true, overview, circles, users, verifications, tickets, auditLogs, outbox });
-        document.getElementById('mode-badge').textContent = 'Live PostgreSQL API';
-        document.getElementById('mode-badge').className = 'pill pill-ok';
-        render();
-        showToast('Connected to live NestJS /api/v1/admin backend.');
-      } catch (err) {
-        showToast(`API connection failed: ${err.message}`);
+      setApiErrorBanner('');
+      const endpoints = [
+        ['overview', '/admin/overview'],
+        ['circles', '/admin/circles'],
+        ['users', '/admin/users'],
+        ['verifications', '/admin/verifications'],
+        ['tickets', '/admin/tickets'],
+        ['auditLogs', '/admin/audit-logs'],
+        ['outbox', '/admin/outbox'],
+      ];
+      const settled = await Promise.allSettled(endpoints.map(([, path]) => apiFetch(path)));
+      let anySuccess = false;
+      const restricted = {};
+      const errors = [];
+
+      settled.forEach((res, idx) => {
+        const [key] = endpoints[idx];
+        if (res.status === 'fulfilled') {
+          STATE[key] = res.value;
+          anySuccess = true;
+        } else {
+          // Clear stale offline seed data when endpoint is restricted or failed
+          STATE[key] = key === 'overview' ? null : [];
+          if (res.reason?.status === 403) restricted[key] = true;
+          else errors.push(`${key}: ${res.reason?.message || 'failed'}`);
+        }
+      });
+
+      if (!anySuccess && errors.length > 0) {
+        setApiErrorBanner(`Could not connect to Live API (${errors[0]})`);
+        showToast('Live API connection failed', 'error');
+        return;
       }
+
+      STATE.liveMode = true;
+      STATE.restrictedViews = restricted;
+
+      // Sync persona switcher from authenticated live user
+      const liveStaff = STATE.users.find((u) => u.id === STATE.staffUserId) || STATE.users.find((u) => u.platformRole);
+      if (liveStaff && liveStaff.platformRole) {
+        STATE.staffPersona = liveStaff.platformRole;
+        STATE.livePermissions = Array.isArray(liveStaff.staffPermissions) && liveStaff.staffPermissions.length > 0
+          ? liveStaff.staffPermissions
+          : ROLE_PERMISSIONS[liveStaff.platformRole] || [];
+      } else if (restricted.overview) {
+        STATE.staffPersona = 'unauthorized';
+        STATE.livePermissions = [];
+      }
+
+      const switcher = document.getElementById('persona-switcher');
+      switcher.value = STATE.staffPersona;
+      switcher.disabled = true;
+
+      document.getElementById('mode-badge').textContent = 'Live PostgreSQL API';
+      document.getElementById('mode-badge').className = 'pill pill-ok';
+      document.getElementById('disconnect-btn').style.display = 'inline-flex';
+      render();
+      showToast('Connected to Live NestJS API', 'success');
     }
 
-    function switchView(view) {
-      STATE.view = view;
-      document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+    async function refreshActiveViewAndOverview() {
+      if (!STATE.liveMode) return;
+      const viewPathMap = {
+        circles: ['circles', '/admin/circles'],
+        users: ['users', '/admin/users'],
+        verifications: ['verifications', '/admin/verifications'],
+        support: ['tickets', '/admin/tickets'],
+        audit: ['auditLogs', '/admin/audit-logs'],
+      };
+      const tasks = [apiFetch('/admin/overview').then((d) => { STATE.overview = d; }).catch(() => {})];
+      const entry = viewPathMap[STATE.view];
+      if (entry) {
+        tasks.push(apiFetch(entry[1]).then((d) => { STATE[entry[0]] = d; }).catch(() => {}));
+      }
+      if (STATE.view === 'audit') {
+        tasks.push(apiFetch('/admin/outbox').then((d) => { STATE.outbox = d; }).catch(() => {}));
+      }
+      await Promise.allSettled(tasks);
+    }
+
+    function disconnectLiveApi() {
+      const fresh = loadPersistedState();
+      Object.assign(STATE, { liveMode: false, livePermissions: null, restrictedViews: {}, overview: null, ...fresh });
+      const switcher = document.getElementById('persona-switcher');
+      switcher.disabled = false;
+      switcher.value = 'super_admin';
+      STATE.staffPersona = 'super_admin';
+      document.getElementById('mode-badge').textContent = 'Offline POC Mode';
+      document.getElementById('mode-badge').className = 'pill pill-amber';
+      document.getElementById('disconnect-btn').style.display = 'none';
+      setApiErrorBanner('');
       render();
+      showToast('Returned to Offline POC Mode', 'info');
+    }
+
+    // Accessible Focus Trap & Restoration
+    let lastFocusedBeforeOverlay = null;
+
+    function trapFocusIn(container, e) {
+      if (e.key !== 'Tab') return;
+      const focusable = Array.from(container.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href]'))
+        .filter((el) => el.offsetParent !== null);
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }
 
     function openModal(title, sub, bodyHtml, onConfirm) {
+      lastFocusedBeforeOverlay = document.activeElement;
       document.getElementById('modal-title').textContent = title;
       document.getElementById('modal-sub').textContent = sub;
+      document.getElementById('modal-error').style.display = 'none';
+      document.getElementById('modal-error').textContent = '';
       document.getElementById('modal-body').innerHTML = bodyHtml;
-      document.getElementById('modal-confirm').onclick = onConfirm;
+      const confirmBtn = document.getElementById('modal-confirm');
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = 'Confirm & Log Audit';
+      confirmBtn.onclick = async () => {
+        const errEl = document.getElementById('modal-error');
+        errEl.style.display = 'none';
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = 'Processing...';
+        try {
+          const ok = await onConfirm((msg) => { errEl.textContent = msg; errEl.style.display = 'block'; });
+          if (ok !== false) closeModal();
+        } catch (err) {
+          errEl.textContent = err.message || 'Operation failed';
+          errEl.style.display = 'block';
+        } finally {
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = 'Confirm & Log Audit';
+        }
+      };
       document.getElementById('modal-backdrop').classList.add('open');
+      const firstInput = document.querySelector('#modal-body input, #modal-body select, #modal-body textarea');
+      (firstInput || confirmBtn).focus();
     }
 
     function closeModal() {
-      document.getElementById('modal-backdrop').classList.remove('open');
+      const mb = document.getElementById('modal-backdrop');
+      if (!mb.classList.contains('open')) return;
+      mb.classList.remove('open');
+      if (lastFocusedBeforeOverlay && typeof lastFocusedBeforeOverlay.focus === 'function') {
+        lastFocusedBeforeOverlay.focus();
+      }
+    }
+
+    function openDrawer(kicker, title, bodyHtml) {
+      lastFocusedBeforeOverlay = document.activeElement;
+      document.getElementById('drawer-kicker').textContent = kicker;
+      document.getElementById('drawer-title').textContent = title;
+      document.getElementById('drawer-body').innerHTML = bodyHtml;
+      document.getElementById('drawer-backdrop').classList.add('open');
+      document.getElementById('drawer-close').focus();
+    }
+
+    function closeDrawer() {
+      const db = document.getElementById('drawer-backdrop');
+      if (!db.classList.contains('open')) return;
+      db.classList.remove('open');
+      if (lastFocusedBeforeOverlay && typeof lastFocusedBeforeOverlay.focus === 'function') {
+        lastFocusedBeforeOverlay.focus();
+      }
     }
 
     function badgeForStatus(s) {
-      if (s === 'active' || s === 'approved' || s === 'resolved' || s === 'dispatched') return 'pill-ok';
-      if (s === 'pending' || s === 'open' || s === 'in_progress') return 'pill-warn';
-      if (s === 'suspended' || s === 'rejected' || s === 'failed') return 'pill-danger';
+      if (['active', 'approved', 'resolved', 'dispatched'].includes(s)) return 'pill-ok';
+      if (['pending', 'open', 'in_progress', 'trialing', 'resubmission_requested'].includes(s)) return 'pill-warn';
+      if (['suspended', 'rejected', 'failed', 'locked', 'escalated', 'past_due', 'canceled'].includes(s)) return 'pill-danger';
       return 'pill-neutral';
     }
 
     function updateCounts() {
+      if (STATE.liveMode && STATE.overview) {
+        document.getElementById('cnt-circles').textContent = STATE.overview.circles?.total ?? 0;
+        document.getElementById('cnt-users').textContent = STATE.overview.users?.total ?? 0;
+        document.getElementById('cnt-verif').textContent = STATE.overview.queues?.pendingVerifications ?? 0;
+        document.getElementById('cnt-tickets').textContent = STATE.overview.queues?.openTickets ?? 0;
+        document.getElementById('cnt-outbox').textContent = (STATE.overview.queues?.pendingOutbox ?? 0) + (STATE.overview.queues?.failedOutbox ?? 0);
+        return;
+      }
       document.getElementById('cnt-circles').textContent = STATE.circles.length;
       document.getElementById('cnt-users').textContent = STATE.users.length;
       document.getElementById('cnt-verif').textContent = STATE.verifications.filter((v) => v.status === 'pending').length;
-      document.getElementById('cnt-tickets').textContent = STATE.tickets.filter((t) => t.status === 'open' || t.status === 'in_progress').length;
+      document.getElementById('cnt-tickets').textContent = STATE.tickets.filter((t) => ['open', 'in_progress', 'escalated'].includes(t.status)).length;
+      document.getElementById('cnt-outbox').textContent = STATE.outbox.filter((o) => o.status === 'failed' || o.status === 'pending').length;
+    }
+
+    function switchView(view) {
+      STATE.view = view;
+      document.querySelectorAll('#sidebar-nav .nav-btn').forEach((b) => {
+        const active = b.dataset.view === view;
+        b.classList.toggle('active', active);
+        if (active) b.setAttribute('aria-current', 'page');
+        else b.removeAttribute('aria-current');
+      });
+      render();
+    }
+
+    function getFilteredAuditLogs() {
+      const f = STATE.filters.audit;
+      return STATE.auditLogs.filter((a) => {
+        const matchAct = f.action === 'all' || a.action === f.action;
+        const matchType = f.resourceType === 'all' || a.resourceType === f.resourceType;
+        const matchActor = !f.actor || (a.actorUserId || '').toLowerCase().includes(f.actor.toLowerCase());
+        return matchAct && matchType && matchActor;
+      });
+    }
+
+    function exportAuditData(format) {
+      const data = getFilteredAuditLogs();
+      let content = '';
+      let mime = 'application/json';
+      let ext = 'json';
+      if (format === 'csv') {
+        const header = ['id', 'actorUserId', 'action', 'resourceType', 'resourceId', 'metadataJson', 'createdAt'];
+        const rows = data.map((r) => [
+          r.id, r.actorUserId, r.action, r.resourceType, r.resourceId, JSON.stringify(r.metadataJson || {}), r.createdAt,
+        ].map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(','));
+        content = [header.join(','), ...rows].join('\n');
+        mime = 'text/csv';
+        ext = 'csv';
+      } else {
+        content = JSON.stringify(data, null, 2);
+      }
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `mycircle-audit-logs.${ext}`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${data.length} filtered audit entries as ${ext.toUpperCase()}`, 'success');
+    }
+
+    function updateRbacNotice() {
+      const el = document.getElementById('rbac-notice');
+      if (STATE.staffPersona === 'compliance_auditor') {
+        el.textContent = 'Read-Only Mode (compliance_auditor): Mutating controls are disabled. Audit & Outbox export remains enabled.';
+        el.style.display = 'block';
+      } else if (STATE.staffPersona === 'support_agent') {
+        el.textContent = 'Scoped Staff Role (support_agent): Ticket triage & creation enabled. Circle suspension, Tier 2 KYC, and Staff RBAC are restricted.';
+        el.style.display = 'block';
+      } else if (STATE.staffPersona === 'trust_safety_officer') {
+        el.textContent = 'Scoped Staff Role (trust_safety_officer): KYC review, Circle moderation, and User moderation enabled. Billing plans & Staff RBAC are restricted.';
+        el.style.display = 'block';
+      } else {
+        el.style.display = 'none';
+      }
     }
 
     function render() {
       updateCounts();
+      document.getElementById('active-role-pill').textContent = `Role: ${STATE.staffPersona}`;
+      updateRbacNotice();
       const root = document.getElementById('view-root');
+
+      if (STATE.staffPersona === 'unauthorized') {
+        root.innerHTML = `
+          <div class="restricted-banner">
+            <h2 style="font-size:24px; margin-bottom:8px;">403 Forbidden — Platform Staff Authorization Required (DEC-47)</h2>
+            <p style="margin:0;">Member-only accounts cannot access Platform Administration views.</p>
+          </div>`;
+        return;
+      }
+
       const v = STATE.view;
-
-      if (v === 'overview') {
-        const o = STATE.overview;
+      if (STATE.liveMode && STATE.restrictedViews[v === 'support' ? 'tickets' : v === 'audit' ? 'auditLogs' : v]) {
         root.innerHTML = `
-          <div class="page-head">
-            <div><div class="kicker">Platform Operations</div><h1 class="page-title">Overview &amp; System Health</h1></div>
-            <span class="pill pill-info">Non-Custodial Boundary Verified</span>
-          </div>
-          <div class="kpi-grid">
-            <div class="card"><div class="kpi-label">Registered Users</div><div class="kpi-val">${o.users.total}</div><div class="kpi-sub">${o.users.staff} platform staff assigned</div></div>
-            <div class="card"><div class="kpi-label">Circles (Metadata Only)</div><div class="kpi-val">${o.circles.total}</div><div class="kpi-sub">${o.circles.active} active · ${o.circles.suspended} suspended · ${o.circles.archived} archived</div></div>
-            <div class="card"><div class="kpi-label">Pending Verifications</div><div class="kpi-val">${o.queues.pendingVerifications}</div><div class="kpi-sub">Tier 1 / Tier 2 KYC queue</div></div>
-            <div class="card"><div class="kpi-label">Open Support Tickets</div><div class="kpi-val">${o.queues.openTickets}</div><div class="kpi-sub">Outbox pending: ${o.queues.pendingOutbox} · failed: ${o.queues.failedOutbox}</div></div>
-          </div>
-          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:16px;">
-            <div class="card">
-              <h2 style="font-size:20px; margin-bottom:10px;">Subscriptions by Tier</h2>
-              ${o.subscriptionsByTier.map((s) => `<div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border);"><span style="text-transform:capitalize; font-weight:600;">${s.tier}</span><strong>${s.count} circles</strong></div>`).join('')}
-            </div>
-            <div class="card">
-              <h2 style="font-size:20px; margin-bottom:10px;">Regulatory &amp; Legal Gates</h2>
-              <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border);"><span>Kenya DPA 2019 Non-Custodial</span><span class="pill pill-ok">${o.complianceGates.dpa2019Boundary}</span></div>
-              <div style="display:flex; justify-content:space-between; padding:8px 0;"><span>CBK / Payment Provider Gate</span><span class="pill pill-warn">${o.complianceGates.cbkPaymentGate}</span></div>
-            </div>
+          <div class="restricted-banner">
+            <h2 style="font-size:22px; margin-bottom:6px;">Restricted by Staff RBAC (403 Forbidden)</h2>
+            <p style="margin:0;">Your authenticated staff account does not hold permission to view this section.</p>
           </div>`;
-      } else if (v === 'circles') {
-        root.innerHTML = `
-          <div class="page-head">
-            <div><div class="kicker">Circle Isolation Preserved (BR-002)</div><h1 class="page-title">Circles &amp; Subscriptions</h1></div>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Circle</th><th>Type</th><th>Visibility</th><th>Members</th><th>Subscription</th><th>Status</th><th>Staff Actions</th></tr></thead>
-              <tbody>
-                ${STATE.circles.map((c) => `
-                  <tr>
-                    <td><strong>${c.name}</strong><div class="mono" style="color:var(--ink-muted);">${c.slug}</div></td>
-                    <td>${c.type}</td>
-                    <td><span class="pill ${c.visibility === 'discoverable' ? 'pill-info' : 'pill-neutral'}">${c.visibility}</span></td>
-                    <td>${c._count?.memberships ?? 0}</td>
-                    <td>${c.subscription ? `${c.subscription.tier} (max ${c.subscription.memberLimit})` : 'free'}</td>
-                    <td><span class="pill ${badgeForStatus(c.status)}">${c.status}</span></td>
-                    <td>
-                      <button class="btn btn-sm" onclick="promptCircleStatus('${c.id}', '${c.name}', '${c.status}')">Status</button>
-                      <button class="btn btn-sm" onclick="promptSubscription('${c.id}', '${c.name}')">Plan</button>
-                    </td>
-                  </tr>`).join('')}
-              </tbody>
-            </table>
-          </div>`;
-      } else if (v === 'users') {
-        root.innerHTML = `
-          <div class="page-head">
-            <div><div class="kicker">Least-Privilege Staff RBAC (DEC-47)</div><h1 class="page-title">Users &amp; Staff Roles</h1></div>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>User</th><th>Email</th><th>Platform Staff Role</th><th>Circles</th><th>Passkey</th><th>Actions</th></tr></thead>
-              <tbody>
-                ${STATE.users.map((u) => `
-                  <tr>
-                    <td><strong>${u.displayName}</strong></td>
-                    <td class="mono">${u.email || '—'}</td>
-                    <td>${u.platformRole ? `<span class="pill pill-amber">${u.platformRole}</span>` : '<span class="pill pill-neutral">Member Only</span>'}</td>
-                    <td>${u._count?.memberships ?? 0}</td>
-                    <td>${u.passkeyEnrolled ? 'Enrolled' : 'No'}</td>
-                    <td><button class="btn btn-sm" onclick="promptStaffRole('${u.id}', '${u.displayName}', '${u.platformRole || ''}')">Assign Staff Role</button></td>
-                  </tr>`).join('')}
-              </tbody>
-            </table>
-          </div>`;
-      } else if (v === 'verifications') {
-        root.innerHTML = `
-          <div class="page-head">
-            <div><div class="kicker">Identity &amp; Officer Vetting</div><h1 class="page-title">KYC &amp; Verification Queue</h1></div>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Applicant</th><th>Tier</th><th>Evidence Ref</th><th>County / Ward</th><th>Status</th><th>Review</th></tr></thead>
-              <tbody>
-                ${STATE.verifications.map((vr) => `
-                  <tr>
-                    <td><strong>${vr.user?.displayName || vr.userId}</strong><div class="mono">${vr.user?.email || ''}</div></td>
-                    <td>${vr.tier}</td>
-                    <td class="mono">${vr.evidenceRef}</td>
-                    <td>${vr.county || '—'} / ${vr.ward || '—'}</td>
-                    <td><span class="pill ${badgeForStatus(vr.status)}">${vr.status}</span></td>
-                    <td>
-                      ${vr.status === 'pending' ? `
-                        <button class="btn btn-primary btn-sm" onclick="reviewVerification('${vr.id}', 'approved')">Approve</button>
-                        <button class="btn btn-danger btn-sm" onclick="reviewVerification('${vr.id}', 'resubmission_requested')">Request Resubmission</button>
-                      ` : '<span style="font-size:12px; color:var(--ink-muted);">Reviewed</span>'}
-                    </td>
-                  </tr>`).join('')}
-              </tbody>
-            </table>
-          </div>`;
-      } else if (v === 'support') {
-        root.innerHTML = `
-          <div class="page-head">
-            <div><div class="kicker">Operational Triage</div><h1 class="page-title">Support &amp; Incident Desk</h1></div>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Ticket ID</th><th>Category</th><th>Priority</th><th>Status</th><th>Created</th><th>Transition</th></tr></thead>
-              <tbody>
-                ${STATE.tickets.map((t) => `
-                  <tr>
-                    <td class="mono">${t.id}</td>
-                    <td><strong>${t.category}</strong></td>
-                    <td><span class="pill ${t.priority === 'high' || t.priority === 'urgent' ? 'pill-danger' : 'pill-neutral'}">${t.priority}</span></td>
-                    <td><span class="pill ${badgeForStatus(t.status)}">${t.status}</span></td>
-                    <td>${(t.createdAt || '').slice(0, 10)}</td>
-                    <td>
-                      ${t.status === 'open' ? `<button class="btn btn-sm" onclick="transitionTicket('${t.id}', 'in_progress')">Start Progress</button>` : ''}
-                      ${t.status !== 'resolved' && t.status !== 'closed' ? `<button class="btn btn-primary btn-sm" onclick="transitionTicket('${t.id}', 'resolved')">Resolve</button>` : ''}
-                    </td>
-                  </tr>`).join('')}
-              </tbody>
-            </table>
-          </div>`;
-      } else if (v === 'audit') {
-        root.innerHTML = `
-          <div class="page-head">
-            <div><div class="kicker">Immutable Accountability</div><h1 class="page-title">Audit Log &amp; Outbox Events</h1></div>
-          </div>
-          <h2 style="font-size:20px; margin-bottom:10px;">Recent Platform Audit Log</h2>
-          <div class="table-wrap" style="margin-bottom:22px;">
-            <table>
-              <thead><tr><th>Action</th><th>Resource</th><th>Actor</th><th>Metadata</th><th>Timestamp</th></tr></thead>
-              <tbody>
-                ${STATE.auditLogs.map((a) => `
-                  <tr>
-                    <td class="mono"><strong>${a.action}</strong></td>
-                    <td class="mono">${a.resourceType}:${a.resourceId}</td>
-                    <td class="mono">${a.actorUserId}</td>
-                    <td class="mono">${JSON.stringify(a.metadataJson)}</td>
-                    <td class="mono">${(a.createdAt || '').slice(0, 19).replace('T', ' ')}</td>
-                  </tr>`).join('')}
-              </tbody>
-            </table>
-          </div>
-          <h2 style="font-size:20px; margin-bottom:10px;">Outbox Event Queue</h2>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Event Name</th><th>Status</th><th>Timestamp</th></tr></thead>
-              <tbody>
-                ${STATE.outbox.map((e) => `
-                  <tr>
-                    <td class="mono"><strong>${e.eventName}</strong></td>
-                    <td><span class="pill ${badgeForStatus(e.status)}">${e.status}</span></td>
-                    <td class="mono">${(e.createdAt || '').slice(0, 19).replace('T', ' ')}</td>
-                  </tr>`).join('')}
-              </tbody>
-            </table>
-          </div>`;
+        return;
       }
+
+      if (v === 'overview') renderOverview(root);
+      else if (v === 'circles') renderCirclesShell(root);
+      else if (v === 'users') renderUsersShell(root);
+      else if (v === 'verifications') renderVerificationsShell(root);
+      else if (v === 'support') renderSupportShell(root);
+      else if (v === 'audit') renderAuditShell(root);
     }
 
-    function recordLocalAudit(action, resourceType, resourceId, metadataJson) {
-      STATE.auditLogs.unshift({
-        id: `aud-${Date.now()}`,
-        actorUserId: 'u-admin',
-        action,
-        resourceType,
-        resourceId,
-        metadataJson,
-        createdAt: new Date().toISOString(),
+    function renderOverview(root) {
+      const o = getOverviewData();
+      root.innerHTML = `
+        <div class="page-head">
+          <div><div class="kicker">Platform Operations</div><h1 class="page-title">Overview &amp; System Health</h1></div>
+          <span class="pill pill-info">Non-Custodial Boundary Verified</span>
+        </div>
+        <div class="kpi-grid">
+          <div class="card"><div class="kpi-label">Registered Users</div><div class="kpi-val">${escapeHtml(o.users.total)}</div><div class="kpi-sub">${escapeHtml(o.users.staff)} platform staff assigned</div></div>
+          <div class="card"><div class="kpi-label">Circles (Metadata Only)</div><div class="kpi-val">${escapeHtml(o.circles.total)}</div><div class="kpi-sub">${escapeHtml(o.circles.active)} active · ${escapeHtml(o.circles.suspended)} suspended · ${escapeHtml(o.circles.archived)} archived</div></div>
+          <div class="card"><div class="kpi-label">Pending KYC Queue</div><div class="kpi-val">${escapeHtml(o.queues.pendingVerifications)}</div><div class="kpi-sub">Tier 1 &amp; Tier 2 vetting</div></div>
+          <div class="card"><div class="kpi-label">Open Support Tickets</div><div class="kpi-val">${escapeHtml(o.queues.openTickets)}</div><div class="kpi-sub">Outbox pending: ${escapeHtml(o.queues.pendingOutbox)} · failed: ${escapeHtml(o.queues.failedOutbox)}</div></div>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:16px;">
+          <div class="card">
+            <h2 style="font-size:20px; margin-bottom:10px;">Subscriptions by Tier</h2>
+            ${o.subscriptionsByTier.map((s) => `
+              <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border);">
+                <span style="text-transform:capitalize; font-weight:600;">${escapeHtml(s.tier)}</span>
+                <strong>${escapeHtml(s.count)} circles</strong>
+              </div>`).join('')}
+          </div>
+          <div class="card">
+            <h2 style="font-size:20px; margin-bottom:4px;">Regulatory &amp; Compliance Gates</h2>
+            <p style="font-size:12px; color:var(--ink-muted); margin:0 0 8px;">Click a gate to inspect criteria and legal sign-off status.</p>
+            <button type="button" class="gate-btn" data-action="inspect-gate" data-id="dpa2019">
+              <span>Kenya DPA 2019 Non-Custodial</span>
+              <span class="pill pill-ok">${escapeHtml(o.complianceGates.dpa2019Boundary)}</span>
+            </button>
+            <button type="button" class="gate-btn" data-action="inspect-gate" data-id="oq013">
+              <span>CBK / Payment Provider Gate</span>
+              <span class="pill pill-warn">${escapeHtml(o.complianceGates.cbkPaymentGate)}</span>
+            </button>
+          </div>
+        </div>`;
+    }
+
+    function renderCirclesShell(root) {
+      const f = STATE.filters.circles;
+      root.innerHTML = `
+        <div class="page-head">
+          <div><div class="kicker">Circle Isolation Preserved (BR-002)</div><h1 class="page-title">Circles &amp; Subscriptions</h1></div>
+        </div>
+        <div class="toolbar">
+          <input type="text" id="f-circle-q" value="${escapeHtml(f.q)}" placeholder="Search circle name or slug..." aria-label="Search circles" style="min-width:220px;" />
+          <select id="f-circle-status" aria-label="Filter by status">
+            <option value="all" ${f.status==='all'?'selected':''}>All Statuses</option>
+            <option value="active" ${f.status==='active'?'selected':''}>active</option>
+            <option value="suspended" ${f.status==='suspended'?'selected':''}>suspended</option>
+            <option value="archived" ${f.status==='archived'?'selected':''}>archived</option>
+          </select>
+          <select id="f-circle-type" aria-label="Filter by type">
+            <option value="all" ${f.type==='all'?'selected':''}>All Types</option>
+            <option value="investment" ${f.type==='investment'?'selected':''}>investment</option>
+            <option value="welfare" ${f.type==='welfare'?'selected':''}>welfare</option>
+            <option value="professional" ${f.type==='professional'?'selected':''}>professional</option>
+            <option value="chama" ${f.type==='chama'?'selected':''}>chama</option>
+          </select>
+          <select id="f-circle-vis" aria-label="Filter by visibility">
+            <option value="all" ${f.visibility==='all'?'selected':''}>All Visibility</option>
+            <option value="discoverable" ${f.visibility==='discoverable'?'selected':''}>discoverable</option>
+            <option value="private" ${f.visibility==='private'?'selected':''}>private</option>
+          </select>
+          <select id="f-circle-tier" aria-label="Filter by subscription tier">
+            <option value="all" ${f.tier==='all'?'selected':''}>All Tiers</option>
+            <option value="free" ${f.tier==='free'?'selected':''}>free</option>
+            <option value="plus" ${f.tier==='plus'?'selected':''}>plus</option>
+            <option value="pro" ${f.tier==='pro'?'selected':''}>pro</option>
+            <option value="enterprise" ${f.tier==='enterprise'?'selected':''}>enterprise</option>
+          </select>
+          <select id="f-circle-sort" aria-label="Sort circles">
+            <option value="newest" ${f.sort==='newest'?'selected':''}>Sort: Newest</option>
+            <option value="name" ${f.sort==='name'?'selected':''}>Sort: Name</option>
+            <option value="members" ${f.sort==='members'?'selected':''}>Sort: Members</option>
+          </select>
+        </div>
+        <div id="table-container"></div>`;
+      renderCirclesTable();
+    }
+
+    function renderCirclesTable() {
+      const container = document.getElementById('table-container');
+      if (!container) return;
+      const f = STATE.filters.circles;
+      let list = STATE.circles.filter((c) => {
+        const q = f.q.toLowerCase();
+        const matchQ = !q || c.name.toLowerCase().includes(q) || c.slug.toLowerCase().includes(q);
+        const matchStatus = f.status === 'all' || c.status === f.status;
+        const matchType = f.type === 'all' || c.type === f.type;
+        const matchVis = f.visibility === 'all' || c.visibility === f.visibility;
+        const matchTier = f.tier === 'all' || (c.subscription?.tier || 'free') === f.tier;
+        return matchQ && matchStatus && matchType && matchVis && matchTier;
       });
+      list = [...list].sort((a, b) => {
+        if (f.sort === 'name') return a.name.localeCompare(b.name);
+        if (f.sort === 'members') return (b._count?.memberships || 0) - (a._count?.memberships || 0);
+        return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+      });
+      const canMod = can('circle.moderate');
+      const canSub = can('circle.subscription');
+
+      container.innerHTML = `<div class="table-wrap">
+        ${list.length === 0 ? `<div class="empty-state"><p>No matching circles found.</p><button type="button" class="btn btn-sm" data-action="reset-filters" data-id="circles">Reset Filters</button></div>` : `
+        <table>
+          <thead><tr><th>Circle</th><th>Type</th><th>Visibility</th><th>Members</th><th>Subscription</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${list.map((c) => `
+              <tr>
+                <td><strong>${escapeHtml(c.name)}</strong><div class="mono" style="color:var(--ink-muted);">${escapeHtml(c.slug)}</div></td>
+                <td>${escapeHtml(c.type)}</td>
+                <td><span class="pill ${c.visibility === 'discoverable' ? 'pill-info' : 'pill-neutral'}">${escapeHtml(c.visibility)}</span></td>
+                <td>${escapeHtml(c._count?.memberships ?? 0)}</td>
+                <td><span class="pill pill-neutral">${escapeHtml(c.subscription?.tier || 'free')} · ${escapeHtml(c.subscription?.status || 'active')}</span></td>
+                <td><span class="pill ${badgeForStatus(c.status)}">${escapeHtml(c.status)}</span></td>
+                <td style="white-space:nowrap;">
+                  <button type="button" class="btn btn-sm" data-action="inspect-circle" data-id="${escapeHtml(c.id)}" aria-label="Inspect ${escapeHtml(c.name)}">Inspect</button>
+                  <button type="button" class="btn btn-sm" data-action="circle-status" data-id="${escapeHtml(c.id)}" aria-label="Update status for ${escapeHtml(c.name)}" ${canMod ? '' : `disabled title="${escapeHtml(permTooltip('circle.moderate'))}"`}>Status</button>
+                  <button type="button" class="btn btn-sm" data-action="circle-sub" data-id="${escapeHtml(c.id)}" aria-label="Manage subscription for ${escapeHtml(c.name)}" ${canSub ? '' : `disabled title="${escapeHtml(permTooltip('circle.subscription'))}"`}>Plan</button>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`}
+      </div>`;
     }
 
-    function promptCircleStatus(id, name, current) {
-      openModal(
-        `Update Status: ${name}`,
-        'Requires a documented policy reason (DEC-47).',
-        `<select id="m-status"><option value="active" ${current==='active'?'selected':''}>active</option><option value="suspended" ${current==='suspended'?'selected':''}>suspended</option><option value="archived" ${current==='archived'?'selected':''}>archived</option></select>
-         <textarea id="m-reason" rows="3" placeholder="Policy enforcement reason..."></textarea>`,
-        async () => {
-          const status = document.getElementById('m-status').value;
-          const reason = document.getElementById('m-reason').value.trim();
-          if (!reason) return showToast('Reason is required.');
-          if (STATE.liveMode) {
-            await apiFetch(`/admin/circles/${id}/status`, { method: 'POST', body: JSON.stringify({ status, reason }) });
-            await connectLiveApi();
-          } else {
-            const c = STATE.circles.find((x) => x.id === id);
-            if (c) c.status = status;
-            recordLocalAudit('admin.circle_status_updated', 'circle', id, { status, reason });
-            render();
-          }
-          closeModal();
-          showToast(`Circle status updated to ${status}.`);
-        }
-      );
+    function renderUsersShell(root) {
+      const f = STATE.filters.users;
+      root.innerHTML = `
+        <div class="page-head">
+          <div><div class="kicker">Least-Privilege Staff RBAC (DEC-47)</div><h1 class="page-title">Users &amp; Staff Roles</h1></div>
+        </div>
+        <div class="toolbar">
+          <input type="text" id="f-user-q" value="${escapeHtml(f.q)}" placeholder="Search name or email..." aria-label="Search users" style="min-width:240px;" />
+          <select id="f-user-scope" aria-label="Filter users by scope">
+            <option value="all" ${f.scope==='all'?'selected':''}>All Accounts</option>
+            <option value="staff" ${f.scope==='staff'?'selected':''}>Platform Staff Only</option>
+            <option value="member" ${f.scope==='member'?'selected':''}>Member Only</option>
+            <option value="restricted" ${f.scope==='restricted'?'selected':''}>Suspended / Locked</option>
+          </select>
+        </div>
+        <div id="table-container"></div>`;
+      renderUsersTable();
     }
 
-    function promptSubscription(id, name) {
-      openModal(
-        `Update Subscription: ${name}`,
-        'Entitlement limits never override security/safeguard permissions (REQ-005).',
-        `<select id="m-tier"><option value="free">free</option><option value="plus">plus</option><option value="pro">pro</option><option value="enterprise">enterprise</option></select>
-         <input id="m-limit" type="number" value="60" min="1" />`,
-        async () => {
-          const tier = document.getElementById('m-tier').value;
-          const memberLimit = Number(document.getElementById('m-limit').value) || 25;
-          if (STATE.liveMode) {
-            await apiFetch(`/admin/circles/${id}/subscription`, { method: 'POST', body: JSON.stringify({ tier, memberLimit, status: 'active' }) });
-            await connectLiveApi();
-          } else {
-            const c = STATE.circles.find((x) => x.id === id);
-            if (c) c.subscription = { tier, memberLimit, status: 'active' };
-            recordLocalAudit('admin.subscription_updated', 'subscription', id, { tier, memberLimit });
-            render();
-          }
-          closeModal();
-          showToast(`Subscription updated to ${tier}.`);
-        }
-      );
+    function renderUsersTable() {
+      const container = document.getElementById('table-container');
+      if (!container) return;
+      const f = STATE.filters.users;
+      const list = STATE.users.filter((u) => {
+        const q = f.q.toLowerCase();
+        const matchQ = !q || u.displayName.toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q);
+        const matchScope =
+          f.scope === 'all' ||
+          (f.scope === 'staff' && Boolean(u.platformRole)) ||
+          (f.scope === 'member' && !u.platformRole) ||
+          (f.scope === 'restricted' && (u.status === 'suspended' || u.status === 'locked'));
+        return matchQ && matchScope;
+      });
+      const canRbac = can('staff.rbac');
+      const canMod = can('user.moderate');
+
+      container.innerHTML = `<div class="table-wrap">
+        ${list.length === 0 ? `<div class="empty-state"><p>No matching user accounts.</p><button type="button" class="btn btn-sm" data-action="reset-filters" data-id="users">Reset Filters</button></div>` : `
+        <table>
+          <thead><tr><th>User</th><th>Account Status</th><th>Platform Role &amp; Scoped Permissions</th><th>Circles</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${list.map((u) => `
+              <tr>
+                <td><strong>${escapeHtml(u.displayName)}</strong><div class="mono" style="color:var(--ink-muted);">${escapeHtml(u.email || '—')}</div></td>
+                <td><span class="pill ${badgeForStatus(u.status || 'active')}">${escapeHtml(u.status || 'active')}</span></td>
+                <td>
+                  ${u.platformRole
+                    ? `<span class="pill pill-amber-solid">${escapeHtml(u.platformRole)}</span><div class="mono" style="margin-top:4px; color:var(--ink-muted);">${escapeHtml((u.staffPermissions || []).join(', ') || 'none')}</div>`
+                    : '<span class="pill pill-neutral">Member Only</span>'}
+                </td>
+                <td>${escapeHtml(u._count?.memberships ?? 0)}</td>
+                <td style="white-space:nowrap;">
+                  <button type="button" class="btn btn-sm" data-action="inspect-user" data-id="${escapeHtml(u.id)}" aria-label="Inspect ${escapeHtml(u.displayName)}">Inspect</button>
+                  <button type="button" class="btn btn-sm" data-action="user-staff-role" data-id="${escapeHtml(u.id)}" aria-label="Assign staff role for ${escapeHtml(u.displayName)}" ${canRbac ? '' : `disabled title="${escapeHtml(permTooltip('staff.rbac'))}"`}>Staff Role</button>
+                  <button type="button" class="btn btn-sm" data-action="user-status" data-id="${escapeHtml(u.id)}" aria-label="Update account status for ${escapeHtml(u.displayName)}" ${canMod ? '' : `disabled title="${escapeHtml(permTooltip('user.moderate'))}"`}>Account Status</button>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`}
+      </div>`;
     }
 
-    function promptStaffRole(id, name, current) {
-      openModal(
-        `Staff RBAC: ${name}`,
-        'Assign or revoke scoped Platform Staff role (DEC-47).',
-        `<select id="m-role">
-          <option value="">Member Only (Revoke Staff)</option>
-          <option value="super_admin" ${current==='super_admin'?'selected':''}>super_admin</option>
-          <option value="trust_safety_officer" ${current==='trust_safety_officer'?'selected':''}>trust_safety_officer</option>
-          <option value="support_agent" ${current==='support_agent'?'selected':''}>support_agent</option>
-          <option value="compliance_auditor" ${current==='compliance_auditor'?'selected':''}>compliance_auditor</option>
-        </select>
-        <input id="m-role-reason" type="text" placeholder="Justification..." />`,
-        async () => {
-          const val = document.getElementById('m-role').value || null;
-          const reason = document.getElementById('m-role-reason').value.trim();
-          if (STATE.liveMode) {
-            await apiFetch(`/admin/users/${id}/staff-role`, { method: 'POST', body: JSON.stringify({ platformRole: val, reason }) });
-            await connectLiveApi();
-          } else {
-            const u = STATE.users.find((x) => x.id === id);
-            if (u) u.platformRole = val;
-            recordLocalAudit(val ? 'admin.staff_role_granted' : 'admin.staff_role_revoked', 'user', id, { nextRole: val, reason });
-            render();
-          }
-          closeModal();
-          showToast(`Updated staff role for ${name}.`);
-        }
-      );
+    function renderVerificationsShell(root) {
+      const f = STATE.filters.verifications;
+      const counties = [...new Set(STATE.verifications.map((v) => v.county).filter(Boolean))];
+      root.innerHTML = `
+        <div class="page-head">
+          <div><div class="kicker">Identity &amp; Officer Vetting</div><h1 class="page-title">KYC &amp; Verification Queue</h1></div>
+        </div>
+        <div class="toolbar">
+          <input type="text" id="f-verif-q" value="${escapeHtml(f.q)}" placeholder="Search applicant or ref..." aria-label="Search verifications" style="min-width:220px;" />
+          <select id="f-verif-status" aria-label="Filter by verification status">
+            <option value="all" ${f.status==='all'?'selected':''}>All Statuses</option>
+            <option value="pending" ${f.status==='pending'?'selected':''}>pending</option>
+            <option value="approved" ${f.status==='approved'?'selected':''}>approved</option>
+            <option value="resubmission_requested" ${f.status==='resubmission_requested'?'selected':''}>resubmission_requested</option>
+            <option value="rejected" ${f.status==='rejected'?'selected':''}>rejected</option>
+          </select>
+          <select id="f-verif-tier" aria-label="Filter by tier">
+            <option value="all" ${f.tier==='all'?'selected':''}>All Tiers</option>
+            <option value="tier_1_identity" ${f.tier==='tier_1_identity'?'selected':''}>tier_1_identity</option>
+            <option value="tier_2_officer" ${f.tier==='tier_2_officer'?'selected':''}>tier_2_officer</option>
+          </select>
+          <select id="f-verif-county" aria-label="Filter by county">
+            <option value="all" ${f.county==='all'?'selected':''}>All Counties</option>
+            ${counties.map((ct) => `<option value="${escapeHtml(ct)}" ${f.county===ct?'selected':''}>${escapeHtml(ct)}</option>`).join('')}
+          </select>
+        </div>
+        <div id="table-container"></div>`;
+      renderVerificationsTable();
     }
 
-    async function reviewVerification(id, decision) {
-      if (STATE.liveMode) {
-        await apiFetch(`/admin/verifications/${id}/review`, { method: 'POST', body: JSON.stringify({ decision }) });
-        await connectLiveApi();
-      } else {
-        const vr = STATE.verifications.find((x) => x.id === id);
-        if (vr) vr.status = decision;
-        recordLocalAudit('admin.verification_reviewed', 'verification_request', id, { decision });
-        render();
+    function renderVerificationsTable() {
+      const container = document.getElementById('table-container');
+      if (!container) return;
+      const f = STATE.filters.verifications;
+      const list = STATE.verifications.filter((vr) => {
+        const q = f.q.toLowerCase();
+        const matchQ = !q || (vr.user?.displayName || '').toLowerCase().includes(q) || (vr.evidenceRef || '').toLowerCase().includes(q);
+        const matchStatus = f.status === 'all' || vr.status === f.status;
+        const matchTier = f.tier === 'all' || vr.tier === f.tier;
+        const matchCounty = f.county === 'all' || vr.county === f.county;
+        return matchQ && matchStatus && matchTier && matchCounty;
+      });
+      container.innerHTML = `<div class="table-wrap">
+        ${list.length === 0 ? `<div class="empty-state"><p>No matching verification requests.</p><button type="button" class="btn btn-sm" data-action="reset-filters" data-id="verifications">Reset Filters</button></div>` : `
+        <table>
+          <thead><tr><th>Applicant</th><th>Tier</th><th>Evidence Ref</th><th>County / Ward</th><th>Status</th><th>Inspect</th></tr></thead>
+          <tbody>
+            ${list.map((vr) => `
+              <tr>
+                <td><strong>${escapeHtml(vr.user?.displayName || vr.userId)}</strong><div class="mono" style="color:var(--ink-muted);">${escapeHtml(vr.user?.email || '')}</div></td>
+                <td>${escapeHtml(vr.tier)}</td>
+                <td class="mono">${escapeHtml(vr.evidenceRef)}</td>
+                <td>${escapeHtml(vr.county || '—')} / ${escapeHtml(vr.ward || '—')}</td>
+                <td><span class="pill ${badgeForStatus(vr.status)}">${escapeHtml(vr.status)}</span></td>
+                <td><button type="button" class="btn btn-primary btn-sm" data-action="inspect-kyc" data-id="${escapeHtml(vr.id)}" aria-label="Inspect KYC for ${escapeHtml(vr.user?.displayName || vr.userId)}">Inspect &amp; Review</button></td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`}
+      </div>`;
+    }
+
+    function renderSupportShell(root) {
+      const f = STATE.filters.tickets;
+      const categories = [...new Set(STATE.tickets.map((t) => t.category).filter(Boolean))];
+      const canTicket = can('ticket.manage');
+      root.innerHTML = `
+        <div class="page-head">
+          <div><div class="kicker">Operational Triage</div><h1 class="page-title">Support &amp; Incident Desk</h1></div>
+          <button type="button" class="btn btn-primary" data-action="new-ticket" ${canTicket ? '' : `disabled title="${escapeHtml(permTooltip('ticket.manage'))}"`}>+ New Staff Incident</button>
+        </div>
+        <div class="toolbar">
+          <input type="text" id="f-ticket-q" value="${escapeHtml(f.q)}" placeholder="Search subject, ID, or category..." aria-label="Search tickets" style="min-width:220px;" />
+          <select id="f-ticket-status" aria-label="Filter by ticket status">
+            <option value="all" ${f.status==='all'?'selected':''}>All Statuses</option>
+            <option value="open" ${f.status==='open'?'selected':''}>open</option>
+            <option value="in_progress" ${f.status==='in_progress'?'selected':''}>in_progress</option>
+            <option value="escalated" ${f.status==='escalated'?'selected':''}>escalated</option>
+            <option value="resolved" ${f.status==='resolved'?'selected':''}>resolved</option>
+            <option value="closed" ${f.status==='closed'?'selected':''}>closed</option>
+          </select>
+          <select id="f-ticket-prio" aria-label="Filter by priority">
+            <option value="all" ${f.priority==='all'?'selected':''}>All Priorities</option>
+            <option value="low" ${f.priority==='low'?'selected':''}>low</option>
+            <option value="normal" ${f.priority==='normal'?'selected':''}>normal</option>
+            <option value="high" ${f.priority==='high'?'selected':''}>high</option>
+            <option value="urgent" ${f.priority==='urgent'?'selected':''}>urgent</option>
+          </select>
+          <select id="f-ticket-cat" aria-label="Filter by category">
+            <option value="all" ${f.category==='all'?'selected':''}>All Categories</option>
+            ${categories.map((cat) => `<option value="${escapeHtml(cat)}" ${f.category===cat?'selected':''}>${escapeHtml(cat)}</option>`).join('')}
+          </select>
+        </div>
+        <div id="table-container"></div>`;
+      renderSupportTable();
+    }
+
+    function renderSupportTable() {
+      const container = document.getElementById('table-container');
+      if (!container) return;
+      const f = STATE.filters.tickets;
+      const list = STATE.tickets.filter((t) => {
+        const q = f.q.toLowerCase();
+        const matchQ = !q || (t.subject || '').toLowerCase().includes(q) || t.category.toLowerCase().includes(q) || t.id.toLowerCase().includes(q);
+        const matchStatus = f.status === 'all' || t.status === f.status;
+        const matchPrio = f.priority === 'all' || t.priority === f.priority;
+        const matchCat = f.category === 'all' || t.category === f.category;
+        return matchQ && matchStatus && matchPrio && matchCat;
+      });
+      container.innerHTML = `<div class="table-wrap">
+        ${list.length === 0 ? `<div class="empty-state"><p>No matching support tickets.</p><button type="button" class="btn btn-sm" data-action="reset-filters" data-id="tickets">Reset Filters</button></div>` : `
+        <table>
+          <thead><tr><th>Ticket</th><th>Category</th><th>Assigned</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${list.map((t) => `
+              <tr>
+                <td><strong>${escapeHtml(t.subject || t.category)}</strong><div class="mono" style="color:var(--ink-muted);">${escapeHtml(t.id)} · SLA ${escapeHtml((t.slaDueAt || t.createdAt || '').slice(0, 10))}</div></td>
+                <td>${escapeHtml(t.category)}</td>
+                <td>${escapeHtml(t.assignedTo || 'Unassigned')}</td>
+                <td><span class="pill ${t.priority === 'high' || t.priority === 'urgent' ? 'pill-danger' : 'pill-neutral'}">${escapeHtml(t.priority)}</span></td>
+                <td><span class="pill ${badgeForStatus(t.status)}">${escapeHtml(t.status)}</span></td>
+                <td><button type="button" class="btn btn-primary btn-sm" data-action="inspect-ticket" data-id="${escapeHtml(t.id)}" aria-label="Open triage for ticket ${escapeHtml(t.id)}">Open Triage</button></td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`}
+      </div>`;
+    }
+
+    function renderAuditShell(root) {
+      const f = STATE.filters.audit;
+      const actions = [...new Set(STATE.auditLogs.map((a) => a.action))];
+      const types = [...new Set(STATE.auditLogs.map((a) => a.resourceType))];
+      root.innerHTML = `
+        <div class="page-head">
+          <div><div class="kicker">Immutable Accountability</div><h1 class="page-title">Audit Log &amp; Outbox Events</h1></div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn btn-sm" data-action="export-audit" data-id="csv">Export Filtered CSV</button>
+            <button type="button" class="btn btn-sm" data-action="export-audit" data-id="json">Export Filtered JSON</button>
+          </div>
+        </div>
+        <div class="toolbar">
+          <select id="f-audit-action" aria-label="Filter by audit action">
+            <option value="all" ${f.action==='all'?'selected':''}>All Actions</option>
+            ${actions.map((a) => `<option value="${escapeHtml(a)}" ${f.action===a?'selected':''}>${escapeHtml(a)}</option>`).join('')}
+          </select>
+          <select id="f-audit-type" aria-label="Filter by resource type">
+            <option value="all" ${f.resourceType==='all'?'selected':''}>All Resource Types</option>
+            ${types.map((t) => `<option value="${escapeHtml(t)}" ${f.resourceType===t?'selected':''}>${escapeHtml(t)}</option>`).join('')}
+          </select>
+          <input type="text" id="f-audit-actor" value="${escapeHtml(f.actor)}" placeholder="Filter by actor ID..." aria-label="Filter by actor ID" />
+          <select id="f-outbox-status" aria-label="Filter outbox by status">
+            <option value="all" ${f.outboxStatus==='all'?'selected':''}>All Outbox Statuses</option>
+            <option value="pending" ${f.outboxStatus==='pending'?'selected':''}>pending</option>
+            <option value="dispatched" ${f.outboxStatus==='dispatched'?'selected':''}>dispatched</option>
+            <option value="failed" ${f.outboxStatus==='failed'?'selected':''}>failed</option>
+          </select>
+        </div>
+        <div id="table-container"></div>`;
+      renderAuditTables();
+    }
+
+    function renderAuditTables() {
+      const container = document.getElementById('table-container');
+      if (!container) return;
+      const f = STATE.filters.audit;
+      const logs = getFilteredAuditLogs();
+      const events = STATE.outbox.filter((e) => f.outboxStatus === 'all' || e.status === f.outboxStatus);
+      const canRetry = can('outbox.retry');
+
+      container.innerHTML = `
+        <div class="table-wrap" style="margin-bottom:22px;">
+          ${logs.length === 0 ? `<div class="empty-state"><p>No matching audit entries.</p><button type="button" class="btn btn-sm" data-action="reset-filters" data-id="audit">Reset Filters</button></div>` : `
+          <table>
+            <thead><tr><th>Action</th><th>Resource</th><th>Actor</th><th>Timestamp</th><th>Inspector</th></tr></thead>
+            <tbody>
+              ${logs.map((a) => `
+                <tr>
+                  <td class="mono"><strong>${escapeHtml(a.action)}</strong></td>
+                  <td class="mono">${escapeHtml(a.resourceType)}:${escapeHtml(a.resourceId)}</td>
+                  <td class="mono">${escapeHtml(a.actorUserId)}</td>
+                  <td class="mono">${escapeHtml((a.createdAt || '').slice(0, 19).replace('T', ' '))}</td>
+                  <td><button type="button" class="btn btn-sm" data-action="inspect-payload" data-id="${escapeHtml(a.id)}" aria-label="Inspect payload for ${escapeHtml(a.action)}">Payload</button></td>
+                </tr>`).join('')}
+            </tbody>
+          </table>`}
+        </div>
+        <h2 style="font-size:20px; margin-bottom:10px;">Outbox Event Queue</h2>
+        <div class="table-wrap">
+          ${events.length === 0 ? `<div class="empty-state"><p>No outbox events match this filter.</p></div>` : `
+          <table>
+            <thead><tr><th>Event Name</th><th>Status</th><th>Timestamp</th><th>Actions</th></tr></thead>
+            <tbody>
+              ${events.map((e) => `
+                <tr>
+                  <td class="mono"><strong>${escapeHtml(e.eventName)}</strong></td>
+                  <td><span class="pill ${badgeForStatus(e.status)}">${escapeHtml(e.status)}</span></td>
+                  <td class="mono">${escapeHtml((e.createdAt || '').slice(0, 19).replace('T', ' '))}</td>
+                  <td>
+                    ${e.status === 'failed'
+                      ? `<button type="button" class="btn btn-sm btn-primary" data-action="retry-outbox" data-id="${escapeHtml(e.id)}" aria-label="Retry dispatch for ${escapeHtml(e.eventName)}" ${canRetry ? '' : `disabled title="${escapeHtml(permTooltip('outbox.retry'))}"`}>Retry Dispatch</button>`
+                      : '<span style="font-size:12px; color:var(--ink-muted);">—</span>'}
+                  </td>
+                </tr>`).join('')}
+            </tbody>
+          </table>`}
+        </div>`;
+    }
+
+    function openCircleDrawer(id) {
+      const c = STATE.circles.find((x) => x.id === id);
+      if (!c) return;
+      const openTicketsCount = STATE.tickets.filter((t) => t.circleId === c.id && ['open', 'in_progress', 'escalated'].includes(t.status)).length;
+      const modHistory = STATE.auditLogs.filter((a) => a.resourceId === c.id);
+
+      openDrawer('Circle Metadata Inspector', c.name, `
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+            <span class="mono">${escapeHtml(c.slug)}</span>
+            <span class="pill ${badgeForStatus(c.status)}">${escapeHtml(c.status)}</span>
+          </div>
+          <div style="font-size:13px; display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div><strong>Type:</strong> ${escapeHtml(c.type)}</div>
+            <div><strong>Visibility:</strong> ${escapeHtml(c.visibility)}</div>
+            <div><strong>Members:</strong> ${escapeHtml(c._count?.memberships ?? 0)}</div>
+            <div><strong>Open Tickets:</strong> ${escapeHtml(openTicketsCount)}</div>
+            <div><strong>Plan Tier:</strong> ${escapeHtml(c.subscription?.tier || 'free')}</div>
+            <div><strong>Limit:</strong> ${escapeHtml(c.subscription?.memberLimit || 25)}</div>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="font-size:16px; margin-bottom:10px;">REQ-005 Boundary Guardrail (Redacted)</h3>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div class="redacted-box"><span>Member Rosters &amp; Profiles</span><span class="pill pill-neutral">Locked (BR-002)</span></div>
+            <div class="redacted-box"><span>Financial Ledgers &amp; Balances</span><span class="pill pill-neutral">Locked (DEC-08)</span></div>
+            <div class="redacted-box"><span>Confidential Welfare Cases</span><span class="pill pill-neutral">Locked (DEC-17)</span></div>
+            <div class="redacted-box"><span>Secret Ballots &amp; Votes</span><span class="pill pill-neutral">Locked (REQ-005)</span></div>
+          </div>
+          <button type="button" class="btn btn-danger btn-sm" style="margin-top:12px;" data-action="test-boundary" data-id="${escapeHtml(c.id)}">Test Boundary Access (403)</button>
+        </div>
+        <div class="card">
+          <h3 style="font-size:16px; margin-bottom:8px;">Moderation History (${modHistory.length})</h3>
+          ${modHistory.length === 0 ? '<p style="font-size:12.5px; color:var(--ink-muted); margin:0;">No moderation actions recorded.</p>' : modHistory.map((m) => `<div class="mono" style="padding:6px 0; border-bottom:1px solid var(--border);">${escapeHtml(m.action)} · ${escapeHtml(JSON.stringify(m.metadataJson))}</div>`).join('')}
+        </div>
+      `);
+    }
+
+    function openUserDrawer(id) {
+      const u = STATE.users.find((x) => x.id === id);
+      if (!u) return;
+      openDrawer('User Account Inspector', u.displayName, `
+        <div class="card" style="font-size:13px; display:flex; flex-direction:column; gap:6px;">
+          <div><strong>Email:</strong> <span class="mono">${escapeHtml(u.email || '—')}</span></div>
+          <div><strong>Account Status:</strong> <span class="pill ${badgeForStatus(u.status || 'active')}">${escapeHtml(u.status || 'active')}</span></div>
+          <div><strong>Platform Role:</strong> ${u.platformRole ? `<span class="pill pill-amber-solid">${escapeHtml(u.platformRole)}</span>` : 'Member Only'}</div>
+          <div><strong>Staff Permissions:</strong> <span class="mono">${escapeHtml((u.staffPermissions || []).join(', ') || 'none')}</span></div>
+          <div><strong>Passkey Enrolled:</strong> ${u.passkeyEnrolled ? 'Yes' : 'No'}</div>
+        </div>
+        <div class="card">
+          <h3 style="font-size:16px; margin-bottom:10px;">REQ-005 Boundary Guardrail</h3>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div class="redacted-box"><span>Personal Circle Balances &amp; Loans</span><span class="pill pill-neutral">Locked (REQ-005)</span></div>
+            <div class="redacted-box"><span>Private Welfare Submissions</span><span class="pill pill-neutral">Locked (DEC-17)</span></div>
+          </div>
+          <button type="button" class="btn btn-danger btn-sm" style="margin-top:12px;" data-action="test-boundary" data-id="${escapeHtml(u.id)}">Test Boundary Access (403)</button>
+        </div>
+      `);
+    }
+
+    function openKycDrawer(id) {
+      const vr = STATE.verifications.find((x) => x.id === id);
+      if (!vr) return;
+      const canKyc = can('kyc.review');
+      openDrawer('KYC Inspection', vr.user?.displayName || vr.userId, `
+        <div class="card" style="font-size:13px; display:flex; flex-direction:column; gap:6px;">
+          <div><strong>Applicant:</strong> ${escapeHtml(vr.user?.displayName || vr.userId)} (${escapeHtml(vr.user?.email || '')})</div>
+          <div><strong>Tier:</strong> ${escapeHtml(vr.tier)}</div>
+          <div><strong>Status:</strong> <span class="pill ${badgeForStatus(vr.status)}">${escapeHtml(vr.status)}</span></div>
+          <div><strong>Evidence Ref:</strong> <span class="mono">${escapeHtml(vr.evidenceRef)}</span></div>
+          <div><strong>County / Ward:</strong> ${escapeHtml(vr.county || '—')} / ${escapeHtml(vr.ward || '—')}</div>
+          <div><strong>Standing:</strong> ${escapeHtml(vr.standing || '—')}</div>
+          <div><strong>Submitted:</strong> <span class="mono">${escapeHtml(vr.createdAt)}</span></div>
+        </div>
+        <div class="card">
+          <h3 style="font-size:16px; margin-bottom:8px;">Simulated Synthetic Evidence Preview</h3>
+          <div class="redacted-box"><span>Synthetic Ref ${escapeHtml(vr.evidenceRef)} · Zero real National IDs stored in POC</span><span class="pill pill-ok">Verified Format</span></div>
+        </div>
+        <div class="card">
+          <h3 style="font-size:16px; margin-bottom:8px;">Reviewer Decision</h3>
+          <div id="kyc-error" class="form-error" style="display:none; margin-bottom:8px;" role="alert"></div>
+          <label for="kyc-note" class="field-label">Reviewer Note (mandatory for non-approval):</label>
+          <textarea id="kyc-note" rows="3" style="width:100%; margin:6px 0 12px;" placeholder="Enter verification notes...">${escapeHtml(vr.reviewerNote || '')}</textarea>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" data-action="kyc-decide" data-id="${escapeHtml(vr.id)}" data-arg="approved" ${canKyc ? '' : `disabled title="${escapeHtml(permTooltip('kyc.review'))}"`}>Approve</button>
+            <button type="button" class="btn btn-amber btn-sm" data-action="kyc-decide" data-id="${escapeHtml(vr.id)}" data-arg="resubmission_requested" ${canKyc ? '' : `disabled title="${escapeHtml(permTooltip('kyc.review'))}"`}>Request Resubmission</button>
+            <button type="button" class="btn btn-danger btn-sm" data-action="kyc-decide" data-id="${escapeHtml(vr.id)}" data-arg="rejected" ${canKyc ? '' : `disabled title="${escapeHtml(permTooltip('kyc.review'))}"`}>Reject</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function openTicketDrawer(id) {
+      const t = STATE.tickets.find((x) => x.id === id);
+      if (!t) return;
+      const canT = can('ticket.manage');
+      const staffUsers = STATE.users.filter((u) => Boolean(u.platformRole));
+      openDrawer('Support & Incident Triage', t.subject || t.category, `
+        <div class="card" style="font-size:13px; display:flex; flex-direction:column; gap:6px;">
+          <div style="display:flex; justify-content:space-between;"><span class="mono">${escapeHtml(t.id)}</span><span class="pill ${badgeForStatus(t.status)}">${escapeHtml(t.status)}</span></div>
+          <div><strong>Category:</strong> ${escapeHtml(t.category)}</div>
+          <div><strong>Description:</strong> ${escapeHtml(t.description || 'No description provided.')}</div>
+          <div><strong>SLA Due:</strong> <span class="mono">${escapeHtml((t.slaDueAt || t.createdAt || '').slice(0, 16).replace('T', ' '))}</span></div>
+        </div>
+        <div class="card">
+          <h3 style="font-size:16px; margin-bottom:10px;">Assignment &amp; Transition</h3>
+          <div id="tk-error" class="form-error" style="display:none; margin-bottom:8px;" role="alert"></div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+            <div class="field-group">
+              <label for="tk-assignee" class="field-label">Assigned Staff</label>
+              <select id="tk-assignee" ${canT ? '' : 'disabled'}>
+                <option value="">Unassigned</option>
+                ${staffUsers.map((su) => `<option value="${escapeHtml(su.displayName)}" ${t.assignedTo===su.displayName?'selected':''}>${escapeHtml(su.displayName)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="tk-prio" class="field-label">Priority</label>
+              <select id="tk-prio" ${canT ? '' : 'disabled'}>
+                <option value="low" ${t.priority==='low'?'selected':''}>low</option>
+                <option value="normal" ${t.priority==='normal'?'selected':''}>normal</option>
+                <option value="high" ${t.priority==='high'?'selected':''}>high</option>
+                <option value="urgent" ${t.priority==='urgent'?'selected':''}>urgent</option>
+              </select>
+            </div>
+          </div>
+          <label for="tk-note" class="field-label">Triage / Resolution Note</label>
+          <textarea id="tk-note" rows="2" style="width:100%; margin:4px 0 10px;" placeholder="Add internal note (required for resolved/closed)..." ${canT ? '' : 'disabled'}></textarea>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm" data-action="tk-note-only" data-id="${escapeHtml(t.id)}" ${canT ? '' : 'disabled'}>Add Note</button>
+            <button type="button" class="btn btn-sm" data-action="tk-transition" data-id="${escapeHtml(t.id)}" data-arg="in_progress" ${canT ? '' : 'disabled'}>In Progress</button>
+            <button type="button" class="btn btn-danger btn-sm" data-action="tk-transition" data-id="${escapeHtml(t.id)}" data-arg="escalated" ${canT ? '' : 'disabled'}>Escalate</button>
+            <button type="button" class="btn btn-primary btn-sm" data-action="tk-transition" data-id="${escapeHtml(t.id)}" data-arg="resolved" ${canT ? '' : 'disabled'}>Resolve</button>
+            <button type="button" class="btn btn-sm" data-action="tk-transition" data-id="${escapeHtml(t.id)}" data-arg="closed" ${canT ? '' : 'disabled'}>Close</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="font-size:16px; margin-bottom:8px;">Triage Thread (${(t.notes || []).length})</h3>
+          ${(t.notes || []).map((n) => `<div style="padding:8px 0; border-bottom:1px solid var(--border); font-size:12.5px;"><strong>${escapeHtml(n.author)}</strong> <span class="mono" style="color:var(--ink-muted);">${escapeHtml(n.time)}</span><div>${escapeHtml(n.body)}</div></div>`).join('')}
+        </div>
+      `);
+    }
+
+    // Event Listeners
+    document.getElementById('persona-switcher').addEventListener('change', (e) => {
+      if (STATE.liveMode) return;
+      STATE.staffPersona = e.target.value;
+      render();
+      showToast(`Switched Staff Persona to ${STATE.staffPersona}`, 'info');
+    });
+
+    document.getElementById('sidebar-nav').addEventListener('click', (e) => {
+      const btn = e.target.closest('.nav-btn');
+      if (btn && btn.dataset.view) switchView(btn.dataset.view);
+    });
+
+    document.getElementById('drawer-close').addEventListener('click', closeDrawer);
+    document.getElementById('drawer-backdrop').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeDrawer(); });
+    document.getElementById('modal-cancel').addEventListener('click', closeModal);
+    document.getElementById('modal-backdrop').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeModal(); });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { closeModal(); closeDrawer(); return; }
+      const modalEl = document.getElementById('modal-backdrop');
+      const drawerEl = document.getElementById('drawer-backdrop');
+      if (modalEl.classList.contains('open')) trapFocusIn(modalEl, e);
+      else if (drawerEl.classList.contains('open')) trapFocusIn(drawerEl, e);
+    });
+
+    document.getElementById('topbar-actions').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const act = btn.dataset.action;
+      if (act === 'disconnect-api') disconnectLiveApi();
+      else if (act === 'reset-poc') {
+        openModal('Reset Offline POC Data', 'This will clear all local changes and restore the initial Kenyan seed dataset.', '<p style="font-size:13px; margin:0;">Are you sure you want to reset?</p>', async () => {
+          localStorage.removeItem(STORAGE_KEY);
+          Object.assign(STATE, createInitialData());
+          render();
+          showToast('POC data reset to clean initial seed', 'info');
+        });
+      } else if (act === 'open-api-settings') {
+        openModal('Live NestJS API Connection', 'Connect to a local or staging NestJS backend using x-user-id or Bearer token.', `
+          <div class="field-group"><label for="api-base-in" class="field-label">API Base URL</label><input id="api-base-in" type="text" value="${escapeHtml(STATE.apiBaseUrl)}" /></div>
+          <div class="field-group"><label for="api-uid-in" class="field-label">Staff User ID (x-user-id Dev Header)</label><input id="api-uid-in" type="text" value="${escapeHtml(STATE.staffUserId)}" placeholder="e.g. 5abd057d-3a41-4db1-9ffb-abd81ea774c7" /></div>
+          <div class="field-group"><label for="api-tok-in" class="field-label">Optional Firebase Bearer Token</label><input id="api-tok-in" type="password" value="${escapeHtml(STATE.bearerToken)}" placeholder="eyJ..." /></div>
+        `, async () => {
+          STATE.apiBaseUrl = document.getElementById('api-base-in').value.trim() || 'http://localhost:3011/api/v1';
+          STATE.staffUserId = document.getElementById('api-uid-in').value.trim();
+          STATE.bearerToken = document.getElementById('api-tok-in').value.trim();
+          await connectLiveApi();
+        });
       }
-      showToast(`Verification marked ${decision}.`);
+    });
+
+    // Search & Filter Listeners (Re-render table-container ONLY, never blur/reset input)
+    function refreshCurrentTable() {
+      if (STATE.view === 'circles') renderCirclesTable();
+      else if (STATE.view === 'users') renderUsersTable();
+      else if (STATE.view === 'verifications') renderVerificationsTable();
+      else if (STATE.view === 'support') renderSupportTable();
+      else if (STATE.view === 'audit') renderAuditTables();
     }
 
-    async function transitionTicket(id, status) {
-      if (STATE.liveMode) {
-        await apiFetch(`/admin/tickets/${id}/transition`, { method: 'POST', body: JSON.stringify({ status }) });
-        await connectLiveApi();
-      } else {
-        const tk = STATE.tickets.find((x) => x.id === id);
-        if (tk) tk.status = status;
-        recordLocalAudit('admin.support_ticket_updated', 'support_ticket', id, { status });
-        render();
+    document.getElementById('view-root').addEventListener('input', (e) => {
+      const id = e.target.id;
+      const v = e.target.value;
+      if (id === 'f-circle-q') STATE.filters.circles.q = v;
+      else if (id === 'f-user-q') STATE.filters.users.q = v;
+      else if (id === 'f-verif-q') STATE.filters.verifications.q = v;
+      else if (id === 'f-ticket-q') STATE.filters.tickets.q = v;
+      else if (id === 'f-audit-actor') STATE.filters.audit.actor = v;
+      else return;
+      refreshCurrentTable();
+    });
+
+    document.getElementById('view-root').addEventListener('change', (e) => {
+      if (e.target.tagName !== 'SELECT') return;
+      const id = e.target.id;
+      const v = e.target.value;
+      if (id === 'f-circle-status') STATE.filters.circles.status = v;
+      else if (id === 'f-circle-type') STATE.filters.circles.type = v;
+      else if (id === 'f-circle-vis') STATE.filters.circles.visibility = v;
+      else if (id === 'f-circle-tier') STATE.filters.circles.tier = v;
+      else if (id === 'f-circle-sort') STATE.filters.circles.sort = v;
+      else if (id === 'f-user-scope') STATE.filters.users.scope = v;
+      else if (id === 'f-verif-status') STATE.filters.verifications.status = v;
+      else if (id === 'f-verif-tier') STATE.filters.verifications.tier = v;
+      else if (id === 'f-verif-county') STATE.filters.verifications.county = v;
+      else if (id === 'f-ticket-status') STATE.filters.tickets.status = v;
+      else if (id === 'f-ticket-prio') STATE.filters.tickets.priority = v;
+      else if (id === 'f-ticket-cat') STATE.filters.tickets.category = v;
+      else if (id === 'f-audit-action') STATE.filters.audit.action = v;
+      else if (id === 'f-audit-type') STATE.filters.audit.resourceType = v;
+      else if (id === 'f-outbox-status') STATE.filters.audit.outboxStatus = v;
+      else return;
+      refreshCurrentTable();
+    });
+
+    // Delegated Click Actions across #view-root and #drawer-body with try/catch/finally
+    async function handleDelegatedClick(e) {
+      const btn = e.target.closest('[data-action]');
+      if (!btn || btn.disabled) return;
+      const act = btn.dataset.action;
+      const id = btn.dataset.id;
+      const arg = btn.dataset.arg;
+
+      const asyncActions = ['test-boundary', 'kyc-decide', 'tk-note-only', 'tk-transition'];
+      const isAsync = asyncActions.includes(act);
+      const prevLabel = btn.textContent;
+      if (isAsync) {
+        btn.disabled = true;
+        btn.textContent = 'Processing...';
       }
-      showToast(`Ticket updated to ${status}.`);
+
+      try {
+        if (act === 'reset-filters') {
+          if (id === 'circles') STATE.filters.circles = { q: '', status: 'all', type: 'all', visibility: 'all', tier: 'all', sort: 'newest' };
+          else if (id === 'users') STATE.filters.users = { q: '', scope: 'all' };
+          else if (id === 'verifications') STATE.filters.verifications = { q: '', status: 'all', tier: 'all', county: 'all' };
+          else if (id === 'tickets') STATE.filters.tickets = { q: '', status: 'all', priority: 'all', category: 'all' };
+          else if (id === 'audit') STATE.filters.audit = { action: 'all', resourceType: 'all', actor: '', outboxStatus: 'all' };
+          render();
+        } else if (act === 'inspect-gate') {
+          const isDpa = id === 'dpa2019';
+          openModal(
+            isDpa ? 'Kenya DPA 2019 Non-Custodial Gate' : 'CBK / Payment Provider Gate (OQ-013)',
+            isDpa ? 'Verified Architecture Boundary' : 'Legal Sign-Off Pending',
+            `<div class="card" style="font-size:13px;">
+              <p style="margin-top:0;"><strong>Status:</strong> ${isDpa ? 'Confirmed & Enforced' : 'Gated on formal Kenyan legal sign-off (LEG-002, LEG-004)'}</p>
+              <p style="margin-bottom:0;">${isDpa ? 'MyCircle never takes custody of member funds; all ledgers reconcile external Paybill/bank statements.' : 'Live M-Pesa / Airtel disbursement credentials remain disabled until OQ-013 is cleared.'}</p>
+            </div>`,
+            async () => true
+          );
+        } else if (act === 'inspect-circle') openCircleDrawer(id);
+        else if (act === 'inspect-user') openUserDrawer(id);
+        else if (act === 'inspect-kyc') openKycDrawer(id);
+        else if (act === 'inspect-ticket') openTicketDrawer(id);
+        else if (act === 'export-audit') exportAuditData(id);
+        else if (act === 'inspect-payload') {
+          const log = STATE.auditLogs.find((a) => a.id === id);
+          if (log) openModal('Audit Payload Inspector', log.action, `<pre class="mono" style="background:var(--ivory); padding:12px; border-radius:8px; overflow:auto;">${escapeHtml(JSON.stringify(log, null, 2))}</pre>`, async () => true);
+        } else if (act === 'test-boundary') {
+          if (STATE.liveMode) {
+            let got403 = false;
+            try {
+              await apiFetch(`/circles/${id}/welfare`);
+              setApiErrorBanner('SECURITY ALARM: Restricted endpoint returned 200 OK instead of 403 Forbidden!');
+              showToast('SECURITY ALARM: Restricted endpoint returned 200 OK!', 'error');
+              return;
+            } catch (err) {
+              if (err.status === 403) {
+                got403 = true;
+              } else {
+                showToast(`Unexpected boundary error: ${err.message}`, 'error');
+                return;
+              }
+            }
+            if (got403) {
+              await refreshActiveViewAndOverview();
+              render();
+              showToast('Verified 403 Forbidden — REQ-005 Policy Blocked', 'warn');
+            }
+          } else {
+            dualWriteOffline('admin.req005_boundary_blocked', 'restricted_scope', id, 'admin.req005_boundary_blocked', { status: 403, reason: 'REQ-005 Policy Blocked' });
+            render();
+            showToast('403 Forbidden — REQ-005 Policy Blocked (logged to Audit)', 'warn');
+          }
+        } else if (act === 'circle-status') {
+          const c = STATE.circles.find((x) => x.id === id);
+          openModal(`Circle Status: ${c.name}`, 'Mandatory policy reason required (DEC-47).', `
+            <div class="field-group"><label for="m-c-status" class="field-label">Status</label>
+              <select id="m-c-status"><option value="active" ${c.status==='active'?'selected':''}>active</option><option value="suspended" ${c.status==='suspended'?'selected':''}>suspended</option><option value="archived" ${c.status==='archived'?'selected':''}>archived</option></select>
+            </div>
+            <div class="field-group"><label for="m-c-reason" class="field-label">Policy Reason *</label><textarea id="m-c-reason" rows="3" placeholder="Document policy justification..."></textarea></div>
+          `, async (setErr) => {
+            const status = document.getElementById('m-c-status').value;
+            const reason = document.getElementById('m-c-reason').value.trim();
+            if (!reason) { setErr('Policy reason is mandatory.'); return false; }
+            if (STATE.liveMode) {
+              await apiFetch(`/admin/circles/${id}/status`, { method: 'POST', body: JSON.stringify({ status, reason }) });
+              await refreshActiveViewAndOverview();
+            } else {
+              c.status = status;
+              dualWriteOffline('admin.circle_status_updated', 'circle', id, 'admin.circle_status_updated', { nextStatus: status, reason });
+            }
+            render();
+            showToast(`Circle updated to ${status}`, 'success');
+          });
+        } else if (act === 'circle-sub') {
+          const c = STATE.circles.find((x) => x.id === id);
+          const sub = c.subscription || { tier: 'free', memberLimit: 25, status: 'active' };
+          openModal(`Subscription Override: ${c.name}`, 'Entitlements never override security permissions (REQ-005).', `
+            <div class="field-group"><label for="m-s-tier" class="field-label">Tier</label>
+              <select id="m-s-tier"><option value="free" ${sub.tier==='free'?'selected':''}>free</option><option value="plus" ${sub.tier==='plus'?'selected':''}>plus</option><option value="pro" ${sub.tier==='pro'?'selected':''}>pro</option><option value="enterprise" ${sub.tier==='enterprise'?'selected':''}>enterprise</option></select>
+            </div>
+            <div class="field-group"><label for="m-s-limit" class="field-label">Member Limit</label><input id="m-s-limit" type="number" min="1" value="${escapeHtml(sub.memberLimit)}" /></div>
+            <div class="field-group"><label for="m-s-status" class="field-label">Billing Status</label>
+              <select id="m-s-status"><option value="active" ${sub.status==='active'?'selected':''}>active</option><option value="trialing" ${sub.status==='trialing'?'selected':''}>trialing</option><option value="past_due" ${sub.status==='past_due'?'selected':''}>past_due</option><option value="canceled" ${sub.status==='canceled'?'selected':''}>canceled</option></select>
+            </div>
+            <div class="field-group"><label for="m-s-reason" class="field-label">Override Justification *</label><input id="m-s-reason" type="text" placeholder="Reason for entitlement change..." /></div>
+          `, async (setErr) => {
+            const tier = document.getElementById('m-s-tier').value;
+            const memberLimit = Number(document.getElementById('m-s-limit').value) || 25;
+            const status = document.getElementById('m-s-status').value;
+            const reason = document.getElementById('m-s-reason').value.trim();
+            if (!reason) { setErr('Justification is mandatory.'); return false; }
+            if (STATE.liveMode) {
+              await apiFetch(`/admin/circles/${id}/subscription`, { method: 'POST', body: JSON.stringify({ tier, memberLimit, status, reason }) });
+              await refreshActiveViewAndOverview();
+            } else {
+              c.subscription = { tier, memberLimit, status };
+              dualWriteOffline('admin.subscription_updated', 'subscription', id, 'admin.subscription_updated', { tier, memberLimit, status, reason });
+            }
+            render();
+            showToast(`Subscription updated to ${tier}`, 'success');
+          });
+        } else if (act === 'user-staff-role') {
+          const u = STATE.users.find((x) => x.id === id);
+          const curPerms = u.staffPermissions || [];
+          openModal(`Staff RBAC: ${u.displayName}`, 'Grant or revoke scoped Platform Staff privileges (DEC-47).', `
+            <div class="field-group"><label for="m-u-role" class="field-label">Platform Role</label>
+              <select id="m-u-role">
+                <option value="" ${!u.platformRole?'selected':''}>Member Only (Revoke Staff)</option>
+                <option value="super_admin" ${u.platformRole==='super_admin'?'selected':''}>super_admin</option>
+                <option value="trust_safety_officer" ${u.platformRole==='trust_safety_officer'?'selected':''}>trust_safety_officer</option>
+                <option value="support_agent" ${u.platformRole==='support_agent'?'selected':''}>support_agent</option>
+                <option value="compliance_auditor" ${u.platformRole==='compliance_auditor'?'selected':''}>compliance_auditor</option>
+              </select>
+            </div>
+            <div class="field-group"><span class="field-label">Scoped Staff Permissions</span>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:12px; background:var(--ivory); padding:10px; border-radius:8px; border:1px solid var(--border);">
+                ${ALL_STAFF_PERMS.map((p) => `<label style="display:flex; align-items:center; gap:6px;"><input type="checkbox" class="m-u-perm" value="${escapeHtml(p)}" ${curPerms.includes('*') || curPerms.includes(p) ? 'checked' : ''} /> ${escapeHtml(p)}</label>`).join('')}
+              </div>
+            </div>
+            <div class="field-group"><label for="m-u-reason" class="field-label">Justification *</label><input id="m-u-reason" type="text" placeholder="Mandatory RBAC audit reason..." /></div>
+          `, async (setErr) => {
+            const platformRole = document.getElementById('m-u-role').value || null;
+            const staffPermissions = platformRole === 'super_admin'
+              ? ['*']
+              : platformRole
+                ? Array.from(document.querySelectorAll('.m-u-perm:checked')).map((el) => el.value)
+                : [];
+            const reason = document.getElementById('m-u-reason').value.trim();
+            if (!reason) { setErr('RBAC justification is mandatory.'); return false; }
+            if (STATE.liveMode) {
+              await apiFetch(`/admin/users/${id}/staff-role`, { method: 'POST', body: JSON.stringify({ platformRole, staffPermissions, reason }) });
+              await refreshActiveViewAndOverview();
+            } else {
+              u.platformRole = platformRole;
+              u.staffPermissions = staffPermissions;
+              dualWriteOffline(platformRole ? 'admin.staff_role_granted' : 'admin.staff_role_revoked', 'user', id, 'admin.staff_role_granted', { nextRole: platformRole, staffPermissions, reason });
+            }
+            render();
+            showToast(`Updated staff role for ${u.displayName}`, 'success');
+          });
+          // Sync permission checkboxes when Platform Role dropdown changes
+          const roleSel = document.getElementById('m-u-role');
+          const syncPerms = () => {
+            const r = roleSel.value;
+            const defaults = ROLE_PERMISSIONS[r] || [];
+            document.querySelectorAll('.m-u-perm').forEach((cb) => {
+              if (!r) { cb.checked = false; cb.disabled = true; }
+              else if (r === 'super_admin') { cb.checked = true; cb.disabled = true; }
+              else { cb.disabled = false; cb.checked = defaults.includes(cb.value); }
+            });
+          };
+          syncPerms();
+          roleSel.addEventListener('change', syncPerms);
+        } else if (act === 'user-status') {
+          const u = STATE.users.find((x) => x.id === id);
+          openModal(`Account Status: ${u.displayName}`, 'Non-destructive moderation control.', `
+            <div class="field-group"><label for="m-us-val" class="field-label">Account Status</label>
+              <select id="m-us-val"><option value="active" ${u.status==='active'?'selected':''}>active</option><option value="suspended" ${u.status==='suspended'?'selected':''}>suspended</option><option value="locked" ${u.status==='locked'?'selected':''}>locked</option></select>
+            </div>
+            <div class="field-group"><label for="m-us-reason" class="field-label">Reason *</label><input id="m-us-reason" type="text" placeholder="Mandatory moderation reason..." /></div>
+          `, async (setErr) => {
+            const status = document.getElementById('m-us-val').value;
+            const reason = document.getElementById('m-us-reason').value.trim();
+            if (!reason) { setErr('Moderation reason is mandatory.'); return false; }
+            if (STATE.liveMode) {
+              await apiFetch(`/admin/users/${id}/status`, { method: 'POST', body: JSON.stringify({ status, reason }) });
+              await refreshActiveViewAndOverview();
+            } else {
+              u.status = status;
+              dualWriteOffline('admin.user_status_updated', 'user', id, 'admin.user_status_updated', { status, reason });
+            }
+            render();
+            showToast(`Account status set to ${status}`, 'success');
+          });
+        } else if (act === 'kyc-decide') {
+          const vr = STATE.verifications.find((x) => x.id === id);
+          const note = document.getElementById('kyc-note').value.trim();
+          const errEl = document.getElementById('kyc-error');
+          if (arg !== 'approved' && !note) {
+            errEl.textContent = 'Reviewer note is mandatory for rejection or resubmission.';
+            errEl.style.display = 'block';
+            return;
+          }
+          errEl.style.display = 'none';
+          if (STATE.liveMode) {
+            await apiFetch(`/admin/verifications/${id}/review`, { method: 'POST', body: JSON.stringify({ decision: arg, note }) });
+            await refreshActiveViewAndOverview();
+          } else {
+            vr.status = arg;
+            vr.reviewerNote = note;
+            dualWriteOffline('admin.verification_reviewed', 'verification_request', id, 'admin.verification_reviewed', { decision: arg, note });
+          }
+          closeDrawer();
+          render();
+          showToast(`KYC marked ${arg}`, 'success');
+        } else if (act === 'new-ticket') {
+          openModal('New Staff Incident', 'Log an operational or compliance support ticket.', `
+            <div class="field-group"><label for="m-nt-subj" class="field-label">Subject *</label><input id="m-nt-subj" type="text" placeholder="Incident summary..." /></div>
+            <div class="field-group"><label for="m-nt-cat" class="field-label">Category</label><input id="m-nt-cat" type="text" value="Operational Incident" /></div>
+            <div class="field-group"><label for="m-nt-prio" class="field-label">Priority</label><select id="m-nt-prio"><option value="normal">normal</option><option value="high">high</option><option value="urgent">urgent</option></select></div>
+            <div class="field-group"><label for="m-nt-desc" class="field-label">Description *</label><textarea id="m-nt-desc" rows="3" placeholder="Details..."></textarea></div>
+          `, async (setErr) => {
+            const subject = document.getElementById('m-nt-subj').value.trim();
+            const category = document.getElementById('m-nt-cat').value.trim() || 'Operational Incident';
+            const priority = document.getElementById('m-nt-prio').value;
+            const description = document.getElementById('m-nt-desc').value.trim();
+            if (!subject || !description) { setErr('Subject and description are required.'); return false; }
+            if (STATE.liveMode) {
+              await apiFetch('/admin/tickets', { method: 'POST', body: JSON.stringify({ subject, category, priority, description }) });
+              await refreshActiveViewAndOverview();
+            } else {
+              const newId = `tk-${Date.now()}`;
+              STATE.tickets.unshift({
+                id: newId, subject, description, category, priority, status: 'open',
+                assignedTo: 'Kevin Otieno (Support)', slaDueAt: new Date(Date.now() + 86400000).toISOString(),
+                createdAt: new Date().toISOString(),
+                notes: [{ author: `staff:${STATE.staffPersona}`, time: new Date().toISOString().slice(0, 16).replace('T', ' '), body: 'Incident opened.' }],
+              });
+              dualWriteOffline('admin.support_ticket_created', 'support_ticket', newId, 'admin.support_ticket_created', { subject, priority });
+            }
+            render();
+            showToast('New staff incident created', 'success');
+          });
+        } else if (act === 'tk-note-only' || act === 'tk-transition') {
+          const t = STATE.tickets.find((x) => x.id === id);
+          const assignee = document.getElementById('tk-assignee').value.trim();
+          const prio = document.getElementById('tk-prio').value;
+          const note = document.getElementById('tk-note').value.trim();
+          const errEl = document.getElementById('tk-error');
+          if (act === 'tk-note-only' && !note) {
+            errEl.textContent = 'Enter a triage note before adding.';
+            errEl.style.display = 'block';
+            return;
+          }
+          if (act === 'tk-transition' && (arg === 'resolved' || arg === 'closed') && !note) {
+            errEl.textContent = 'Resolution note is mandatory when resolving or closing a ticket.';
+            errEl.style.display = 'block';
+            return;
+          }
+          errEl.style.display = 'none';
+          if (act === 'tk-transition') {
+            if (STATE.liveMode) {
+              await apiFetch(`/admin/tickets/${id}/transition`, { method: 'POST', body: JSON.stringify({ status: arg, priority: prio, assignedTo: assignee, note }) });
+              await refreshActiveViewAndOverview();
+            } else {
+              t.assignedTo = assignee;
+              t.priority = prio;
+              t.status = arg;
+              if (note) {
+                t.notes = t.notes || [];
+                t.notes.unshift({ author: `staff:${STATE.staffPersona}`, time: new Date().toISOString().slice(0, 16).replace('T', ' '), body: note });
+              }
+              dualWriteOffline('admin.support_ticket_updated', 'support_ticket', id, 'admin.support_ticket_updated', { status: arg, priority: prio, assignedTo: assignee, note });
+            }
+            showToast(`Ticket transitioned to ${arg}`, 'success');
+          } else {
+            if (STATE.liveMode) {
+              await apiFetch(`/admin/tickets/${id}/notes`, { method: 'POST', body: JSON.stringify({ note }) });
+              await refreshActiveViewAndOverview();
+            } else {
+              t.assignedTo = assignee;
+              t.priority = prio;
+              t.notes = t.notes || [];
+              t.notes.unshift({ author: `staff:${STATE.staffPersona}`, time: new Date().toISOString().slice(0, 16).replace('T', ' '), body: note });
+              dualWriteOffline('admin.support_ticket_noted', 'support_ticket', id, 'admin.support_ticket_noted', { note });
+            }
+            showToast('Triage note added', 'success');
+          }
+          openTicketDrawer(id);
+          render();
+        } else if (act === 'retry-outbox') {
+          const ev = STATE.outbox.find((x) => x.id === id);
+          if (!ev) return;
+          openModal('Confirm Outbox Retry', `Re-dispatch failed event ${ev.eventName}?`, '<p style="font-size:13px; margin:0;">This will re-enqueue the event for immediate worker delivery and log an audit entry.</p>', async () => {
+            if (STATE.liveMode) {
+              await apiFetch(`/admin/outbox/${id}/retry`, { method: 'POST' });
+              await refreshActiveViewAndOverview();
+            } else {
+              ev.status = 'dispatched';
+              dualWriteOffline('admin.outbox_retried', 'outbox_event', id, 'admin.outbox_retried', { eventName: ev.eventName });
+            }
+            render();
+            showToast(`Outbox event ${ev.eventName} re-dispatched`, 'success');
+          });
+        }
+      } catch (err) {
+        const msg = err?.message || 'Action failed';
+        setApiErrorBanner(msg);
+        showToast(msg, 'error');
+      } finally {
+        if (isAsync && document.body.contains(btn)) {
+          btn.disabled = false;
+          btn.textContent = prevLabel;
+        }
+      }
     }
+
+    document.getElementById('view-root').addEventListener('click', handleDelegatedClick);
+    document.getElementById('drawer-body').addEventListener('click', handleDelegatedClick);
 
     render();
   </script>

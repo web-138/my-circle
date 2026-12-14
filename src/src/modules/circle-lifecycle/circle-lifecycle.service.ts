@@ -15,6 +15,31 @@ export class CircleLifecycleService {
     private readonly audit: AuditService,
   ) {}
 
+  async listInvites(circleId: string) {
+    return this.prisma.invitation.findMany({
+      where: { circleId },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async revokeInvite(actorUserId: string, circleId: string, inviteId: string) {
+    const invite = await this.prisma.invitation.findFirst({ where: { id: inviteId, circleId } });
+    if (!invite) throw new NotFoundException('Invitation not found');
+    const updated = await this.prisma.invitation.update({
+      where: { id: inviteId },
+      data: { status: 'revoked' },
+    });
+    await this.audit.logAndEmit({
+      actorUserId,
+      circleId,
+      action: 'membership.invite_revoked',
+      resourceType: 'invitation',
+      resourceId: inviteId,
+      eventName: 'membership.invite_revoked',
+    });
+    return updated;
+  }
+
   async issueInvite(actorUserId: string, circleId: string, dto: IssueInviteDto) {
     const ttlHours = dto.ttlHours ?? 72;
     const expiresAt = new Date(Date.now() + ttlHours * 3600_000);

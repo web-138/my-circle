@@ -26,6 +26,39 @@ export class FinancialManagementService {
     });
   }
 
+  async reconcileContribution(actorUserId: string, circleId: string, contributionId: string) {
+    const existing = await this.prisma.contribution.findFirst({ where: { id: contributionId, circleId } });
+    if (!existing) throw new NotFoundException('Contribution not found');
+    const updated = await this.prisma.contribution.update({
+      where: { id: contributionId },
+      data: { reconciliationType: 'provider_verified', reconciledByUserId: actorUserId },
+    });
+    await this.audit.logAndEmit({
+      actorUserId,
+      circleId,
+      action: 'finance.contribution_reconciled',
+      resourceType: 'contribution',
+      resourceId: contributionId,
+      eventName: 'finance.contribution_reconciled',
+    });
+    return updated;
+  }
+
+  async listReconciliationState(circleId: string) {
+    const [batches, receipts] = await Promise.all([
+      this.prisma.statementBatch.findMany({
+        where: { circleId },
+        include: { rows: true },
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.reconciledReceipt.findMany({
+        where: { circleId },
+        orderBy: { createdAt: 'desc' },
+      }),
+    ]);
+    return { batches, receipts };
+  }
+
   async recordContribution(
     actorUserId: string,
     circleId: string,

@@ -1,8 +1,9 @@
 import { getCurrentFirebaseIdToken } from '../firebase';
 
 /**
- * NestJS Phase 1 HTTP Client for MyCircle Web (`ADR-001`, `API-002`).
- * Connects to the NestJS `/api/v1` backend when `VITE_API_BASE_URL` is configured.
+ * Full NestJS HTTP Client for MyCircle Web (`ADR-001`, `API-002`).
+ * Connects all Circle, Finance, Governance, Welfare, Dispute, and Personal tabs
+ * to the NestJS `/api/v1` + PostgreSQL backend when `VITE_API_BASE_URL` is configured.
  */
 
 export interface DiscoverableCircleApiRecord {
@@ -52,6 +53,134 @@ export interface MeApiResponse {
   memberships: MeMembershipRecord[];
 }
 
+export interface CircleMemberApiRecord {
+  id: string;
+  profileName: string;
+  status: string;
+  joinedAt: string;
+  roles: MeRoleRecord[];
+}
+
+export interface InvitationApiRecord {
+  id: string;
+  circleId: string;
+  code: string;
+  assignedRole: string;
+  issuedByUserId: string;
+  redeemedByUserId: string | null;
+  status: string;
+  expiresAt: string;
+  createdAt: string;
+}
+
+export interface LoanApiRecord {
+  id: string;
+  circleId: string;
+  borrowerUserId: string;
+  principalKes: number;
+  guarantorUserIds: string[];
+  status: string;
+  createdAt: string;
+}
+
+export interface WelfareCaseApiRecord {
+  id: string;
+  circleId: string;
+  subjectUserId: string;
+  title: string;
+  confidentialityTier: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface DisputeApiRecord {
+  id: string;
+  circleId: string;
+  filedByUserId: string;
+  againstUserId: string | null;
+  reviewerUserId: string | null;
+  summary: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface MediationDossierApiRecord {
+  id: string;
+  circleId: string;
+  disputeId: string;
+  stage: string;
+  checklistJson: Array<{ id: string; label: string; completed: boolean }>;
+  notesJson: Array<{ id: string; body: string; createdAt: string }>;
+  createdAt: string;
+}
+
+export interface ElectionApiRecord {
+  id: string;
+  circleId: string;
+  title: string;
+  stage: string;
+  candidatesJson: Array<{ id: string; name: string; role: string; eligible?: boolean; votes?: number }>;
+  quorumPct: number;
+  createdAt: string;
+}
+
+export interface MeetingMinutesApiRecord {
+  id: string;
+  circleId: string;
+  meetingId: string;
+  stage: string;
+  sectionsJson: Array<{ num: number; title: string; content: string }>;
+  amendments: Array<{ sectionNum: number; note: string; createdAt?: string }>;
+  lockedAt: string | null;
+  createdAt: string;
+}
+
+export interface ConstitutionVersionApiRecord {
+  id: string;
+  circleId: string;
+  version: number;
+  status: string;
+  noticeDays: number;
+  frameworkLabel: string;
+  clausesJson: unknown[];
+  adoptionSummary: string | null;
+  adoptedAt: string | null;
+  createdAt: string;
+}
+
+export interface ProjectGoalApiRecord {
+  id: string;
+  circleId: string;
+  title: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface OpportunityApiRecord {
+  id: string;
+  circleId: string | null;
+  audience: string;
+  title: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface SkillProfileApiRecord {
+  id: string;
+  userId: string;
+  skills: string[];
+  mentoring: boolean;
+  updatedAt: string;
+}
+
+export interface PassportShareApiRecord {
+  id: string;
+  userId: string;
+  scopeJson: { recipient?: string; purpose?: string };
+  status: string;
+  createdAt: string;
+}
+
 export interface ApiClientConfig {
   baseUrl: string;
   getAuthToken: () => Promise<string | null> | string | null;
@@ -84,6 +213,7 @@ export class NestJsApiClient {
     return res.json() as Promise<T>;
   }
 
+  // --- Health & Identity ---
   health() {
     return this.request<{ module: string; status: string }>('/circles/health');
   }
@@ -92,6 +222,7 @@ export class NestJsApiClient {
     return this.request<MeApiResponse>('/users/me');
   }
 
+  // --- Circles, Members & Lifecycle Invites ---
   listDiscoverableCircles() {
     return this.request<DiscoverableCircleApiRecord[]>('/circles/discover');
   }
@@ -115,9 +246,38 @@ export class NestJsApiClient {
   }
 
   listCircleMembers(circleId: string) {
-    return this.request(`/circles/${circleId}/members`);
+    return this.request<CircleMemberApiRecord[]>(`/circles/${circleId}/members`);
   }
 
+  assignMemberRole(circleId: string, membershipId: string, roleId: string) {
+    return this.request(`/circles/${circleId}/members/${membershipId}/roles/${roleId}`, { method: 'POST' });
+  }
+
+  listInvites(circleId: string) {
+    return this.request<InvitationApiRecord[]>(`/lifecycle/circles/${circleId}/invites`);
+  }
+
+  issueInvite(circleId: string, body: { assignedRole: string; ttlHours?: number }) {
+    return this.request<InvitationApiRecord>(`/lifecycle/circles/${circleId}/invites`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  revokeInvite(circleId: string, inviteId: string) {
+    return this.request<InvitationApiRecord>(`/lifecycle/circles/${circleId}/invites/${inviteId}/revoke`, {
+      method: 'POST',
+    });
+  }
+
+  redeemInvite(code: string, profileName?: string) {
+    return this.request(`/lifecycle/invites/${encodeURIComponent(code)}/redeem`, {
+      method: 'POST',
+      body: JSON.stringify({ profileName }),
+    });
+  }
+
+  // --- Announcements ---
   listAnnouncements(circleId: string) {
     return this.request<Array<{ id: string; title: string; body: string; authorUserId: string; createdAt: string }>>(
       `/circles/${circleId}/announcements`,
@@ -128,18 +288,7 @@ export class NestJsApiClient {
     return this.request(`/circles/${circleId}/announcements`, { method: 'POST', body: JSON.stringify(body) });
   }
 
-  listMeetings(circleId: string) {
-    return this.request<Array<{ id: string; title: string; scheduledAt: string; status: string }>>(
-      `/circles/${circleId}/meetings`,
-    );
-  }
-
-  listVotes(circleId: string) {
-    return this.request<Array<{ id: string; title: string; ballotType: string; quorumPct: number; status: string }>>(
-      `/circles/${circleId}/governance/votes`,
-    );
-  }
-
+  // --- Finance, Reconciliation & Loans ---
   listContributions(circleId: string) {
     return this.request<
       Array<{
@@ -157,10 +306,282 @@ export class NestJsApiClient {
     circleId: string,
     body: { amountKes: number; reconciliationType?: 'provider_verified' | 'manual'; proofType?: string },
   ) {
-    return this.request(`/circles/${circleId}/finance/contributions`, {
+    return this.request<{ id: string }>(`/circles/${circleId}/finance/contributions`, {
       method: 'POST',
       body: JSON.stringify(body),
     });
+  }
+
+  reconcileContribution(circleId: string, contributionId: string) {
+    return this.request(`/circles/${circleId}/finance/contributions/${contributionId}/reconcile`, {
+      method: 'POST',
+    });
+  }
+
+  listReconciliationState(circleId: string) {
+    return this.request<{
+      batches: Array<{
+        id: string;
+        sourceLabel: string;
+        createdAt: string;
+        rows: Array<{ id: string; refCode: string; amountKes: number; stage: string; approved: boolean; treasurerNote?: string }>;
+      }>;
+      receipts: Array<{ id: string; refCode: string; amountKes: number; createdAt: string }>;
+    }>(`/circles/${circleId}/finance/reconciliation/batches`);
+  }
+
+  ingestStatementBatch(circleId: string, body: { sourceLabel: string; rows: Array<{ refCode: string; amountKes: number }> }) {
+    return this.request(`/circles/${circleId}/finance/reconciliation/batches`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  reviewStatementRow(circleId: string, rowId: string, body: { approve: boolean; treasurerNote?: string }) {
+    return this.request(`/circles/${circleId}/finance/reconciliation/rows/${rowId}/review`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  commitReconciliationMatches(circleId: string, rowIds: string[]) {
+    return this.request(`/circles/${circleId}/finance/reconciliation/commit`, {
+      method: 'POST',
+      body: JSON.stringify({ rowIds }),
+    });
+  }
+
+  listLoans(circleId: string) {
+    return this.request<LoanApiRecord[]>(`/circles/${circleId}/loans`);
+  }
+
+  requestLoan(circleId: string, body: { principalKes: number; guarantorUserIds?: string[] }) {
+    return this.request<LoanApiRecord>(`/circles/${circleId}/loans`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  // --- Welfare & Disputes ---
+  listWelfareCases(circleId: string) {
+    return this.request<WelfareCaseApiRecord[]>(`/circles/${circleId}/welfare`);
+  }
+
+  submitWelfareCase(circleId: string, body: { title: string; confidentialityTier?: string }) {
+    return this.request<WelfareCaseApiRecord>(`/circles/${circleId}/welfare`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  updateWelfareStatus(circleId: string, id: string, status: string) {
+    return this.request<WelfareCaseApiRecord>(`/circles/${circleId}/welfare/${id}/status`, {
+      method: 'POST',
+      body: JSON.stringify({ status }),
+    });
+  }
+
+  listDisputes(circleId: string) {
+    return this.request<DisputeApiRecord[]>(`/circles/${circleId}/disputes`);
+  }
+
+  fileDispute(circleId: string, body: { summary: string; againstUserId?: string }) {
+    return this.request<DisputeApiRecord>(`/circles/${circleId}/disputes`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  listMediationDossiers(circleId: string) {
+    return this.request<MediationDossierApiRecord[]>(`/circles/${circleId}/disputes/dossiers`);
+  }
+
+  advanceMediationStage(circleId: string, dossierId: string, nextStage: string) {
+    return this.request(`/circles/${circleId}/disputes/dossiers/${dossierId}/stage`, {
+      method: 'POST',
+      body: JSON.stringify({ nextStage }),
+    });
+  }
+
+  addMediationNote(circleId: string, dossierId: string, body: string) {
+    return this.request(`/circles/${circleId}/disputes/dossiers/${dossierId}/notes`, {
+      method: 'POST',
+      body: JSON.stringify({ body }),
+    });
+  }
+
+  // --- Meetings, Minutes, Notices & Governance ---
+  listMeetings(circleId: string) {
+    return this.request<Array<{ id: string; title: string; scheduledAt: string; status: string }>>(
+      `/circles/${circleId}/meetings`,
+    );
+  }
+
+  scheduleMeeting(circleId: string, body: { title: string; scheduledAt: string }) {
+    return this.request<{ id: string; title: string; scheduledAt: string; status: string }>(
+      `/circles/${circleId}/meetings`,
+      {
+        method: 'POST',
+        body: JSON.stringify(body),
+      },
+    );
+  }
+
+  updateMeetingStatus(circleId: string, meetingId: string, status: string) {
+    return this.request(`/circles/${circleId}/meetings/${meetingId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    });
+  }
+
+  listMinutes(circleId: string) {
+    return this.request<MeetingMinutesApiRecord[]>(`/circles/${circleId}/meetings/minutes`);
+  }
+
+  createMinutes(circleId: string, meetingId: string, sections: unknown[]) {
+    return this.request<MeetingMinutesApiRecord>(`/circles/${circleId}/meetings/${meetingId}/minutes`, {
+      method: 'POST',
+      body: JSON.stringify({ sections }),
+    });
+  }
+
+  updateMinutesSections(circleId: string, minutesId: string, sections: unknown[]) {
+    return this.request<MeetingMinutesApiRecord>(`/circles/${circleId}/meetings/minutes/${minutesId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ sections }),
+    });
+  }
+
+  transitionMinutes(circleId: string, minutesId: string, nextStage: 'reviewed' | 'locked') {
+    return this.request(`/circles/${circleId}/meetings/minutes/${minutesId}/transition`, {
+      method: 'POST',
+      body: JSON.stringify({ nextStage }),
+    });
+  }
+
+  dispatchSittingNotice(
+    circleId: string,
+    body: {
+      meetingId: string;
+      noticeType: string;
+      channel: string;
+      language?: string;
+      daysBeforeSitting: number;
+      previewText: string;
+    },
+  ) {
+    return this.request(`/circles/${circleId}/meetings/notices/dispatch`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  listVotes(circleId: string) {
+    return this.request<Array<{ id: string; title: string; ballotType: string; quorumPct: number; status: string }>>(
+      `/circles/${circleId}/governance/votes`,
+    );
+  }
+
+  createVote(circleId: string, body: { title: string; ballotType?: 'open' | 'secret'; quorumPct?: number }) {
+    return this.request<{ id: string }>(`/circles/${circleId}/governance/votes`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  closeVote(circleId: string, voteId: string) {
+    return this.request(`/circles/${circleId}/governance/votes/${voteId}/close`, {
+      method: 'POST',
+    });
+  }
+
+  listElections(circleId: string) {
+    return this.request<ElectionApiRecord[]>(`/circles/${circleId}/governance/elections`);
+  }
+
+  createElection(circleId: string, body: { title: string; candidates?: unknown[]; quorumPct?: number }) {
+    return this.request<ElectionApiRecord>(`/circles/${circleId}/governance/elections`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  transitionElection(circleId: string, electionId: string, nextStage: 'vetting' | 'open' | 'closed') {
+    return this.request(`/circles/${circleId}/governance/elections/${electionId}/transition`, {
+      method: 'POST',
+      body: JSON.stringify({ nextStage }),
+    });
+  }
+
+  castElectionBallot(circleId: string, electionId: string, candidateId: string) {
+    return this.request<{ receiptCode: string }>(`/circles/${circleId}/governance/elections/${electionId}/ballots`, {
+      method: 'POST',
+      body: JSON.stringify({ candidateId }),
+    });
+  }
+
+  listConstitution(circleId: string) {
+    return this.request<ConstitutionVersionApiRecord[]>(`/circles/${circleId}/governance/constitution`);
+  }
+
+  saveConstitutionDraft(circleId: string, body: { noticeDays?: number; frameworkLabel?: string; clauses?: unknown[] }) {
+    return this.request(`/circles/${circleId}/governance/constitution/draft`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  adoptConstitution(circleId: string, adoptionSummary: string) {
+    return this.request(`/circles/${circleId}/governance/constitution/adopt`, {
+      method: 'POST',
+      body: JSON.stringify({ adoptionSummary }),
+    });
+  }
+
+  // --- Projects, Goals, Opportunities, Skills & Passport ---
+  listProjects(circleId: string) {
+    return this.request<ProjectGoalApiRecord[]>(`/circles/${circleId}/projects`);
+  }
+
+  createProject(circleId: string, body: { title: string; status?: string }) {
+    return this.request<ProjectGoalApiRecord>(`/circles/${circleId}/projects`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  updateProjectStatus(circleId: string, projectId: string, status: string) {
+    return this.request(`/circles/${circleId}/projects/${projectId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    });
+  }
+
+  listGoals(circleId: string) {
+    return this.request<ProjectGoalApiRecord[]>(`/circles/${circleId}/goals`);
+  }
+
+  listOpportunities() {
+    return this.request<OpportunityApiRecord[]>('/opportunities');
+  }
+
+  listSkills() {
+    return this.request<SkillProfileApiRecord[]>('/skills');
+  }
+
+  listPassportShares() {
+    return this.request<PassportShareApiRecord[]>('/passport');
+  }
+
+  createPassportShare(body: { recipient: string; purpose: string }) {
+    return this.request<PassportShareApiRecord>('/passport', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  revokePassportShare(shareId: string) {
+    return this.request(`/passport/${shareId}/revoke`, { method: 'POST' });
   }
 }
 
