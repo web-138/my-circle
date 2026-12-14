@@ -103,123 +103,109 @@ export function PublicHome() {
   return (
     <div className="overflow-x-clip">
       {/* =====================================================================
-          SECTION 1: HERO & 5-STAGE INTERACTIVE PRODUCT PREVIEW
+          SECTION 1: HERO & 5-STAGE INTERACTIVE PRODUCT PREVIEW (exp.html)
          ===================================================================== */}
-      <section className="relative pt-10 sm:pt-14 pb-16 sm:pb-20 border-b border-forest/10 bg-gradient-to-b from-ivory via-ivory to-ivory-warm/45">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl">
-            <div className="flex flex-wrap items-center gap-2 mb-4">
-              <IntegrityBadge classification="Confirmed Direction" />
-              <span className="text-xs font-semibold text-forest-ink/65">
-                Kenya-First Collective Coordination · Non-Custodial by Design
-              </span>
-            </div>
+      <section className="relative overflow-hidden bg-forest-deep text-paper border-b border-amber/20 pt-24 sm:pt-28 pb-16 sm:pb-24">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-45"
+          style={{
+            background:
+              'radial-gradient(circle at 82% 18%, rgba(199, 154, 82, 0.22), transparent 46%), radial-gradient(circle at 12% 88%, rgba(31, 97, 77, 0.55), transparent 52%)',
+          }}
+        />
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+            {/* Left 6 Cols: Editorial Copy, Primary CTAs & 3-Column Meta Strip */}
+            <div className="lg:col-span-6 flex flex-col justify-between">
+              <div>
+                <p className="mc-kicker mc-kicker-dark mb-4">
+                  Social-Economic Ecosystem for Organised Communities
+                </p>
 
-            <EditorialCurtain>
-              <h1 className="font-serif text-4xl sm:text-5xl lg:text-[3.5rem] font-semibold tracking-tight text-forest-ink leading-[1.06]">
-                Turn collective ambition into{' '}
-                <span className="text-forest">collective progress.</span>
-              </h1>
-            </EditorialCurtain>
+                <EditorialCurtain>
+                  <h1 className="mc-display-xl text-paper">
+                    Turn collective ambition into{' '}
+                    <span className="text-amber italic font-normal">collective progress.</span>
+                  </h1>
+                </EditorialCurtain>
 
-            <p className="mt-5 text-base sm:text-lg text-forest-ink/78 max-w-2xl leading-relaxed">
-              MyCircle unites non-custodial financial clarity, rule-bound governance, dignified welfare care, and shared opportunities for Kenyan chamas, investment clubs, welfare groups, and associations.
-            </p>
+                <p className="mt-5 text-base sm:text-lg text-paper/82 max-w-xl leading-relaxed">
+                  MyCircle brings people, resources, opportunities and shared goals into one organised ecosystem — helping communities build trust, work together and achieve more.
+                </p>
 
-            {/* Primary Hero Actions */}
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <button
-                onClick={() => enterMemberWorkspace('home')}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-forest text-paper text-sm font-semibold hover:bg-forest-mid active:scale-[0.98] transition-all cursor-pointer shadow-sm"
-              >
-                Open Interactive Member Demo
-                <ArrowRight className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => openGovernanceSuite('kbc', 'overview')}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-paper border border-forest/20 text-forest-ink text-sm font-semibold hover:border-forest/45 hover:bg-ivory-warm/60 transition-all cursor-pointer"
-              >
-                <ShieldCheck className="w-4 h-4 text-forest" />
-                Explore Governance Suite
-              </button>
-              <button
-                onClick={() => navigatePublic('/discover')}
-                className="inline-flex items-center gap-1.5 px-4 py-3 text-sm font-semibold text-forest hover:underline underline-offset-4 cursor-pointer"
-              >
-                Discover 6 Demo Circles
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
+                {/* Primary Hero Actions (exp.html btn-ivory + btn-outline-light + workspace links) */}
+                <div className="mt-7 flex flex-wrap items-center gap-3">
+                  <button
+                    onClick={() => navigatePublic('/explore')}
+                    className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-ivory text-forest-ink text-sm font-bold hover:bg-paper active:scale-[0.98] transition-all cursor-pointer shadow-sm"
+                  >
+                    Explore MyCircle
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => navigatePublic('/register')}
+                    className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-transparent border border-paper/30 text-paper text-sm font-semibold hover:bg-paper/10 hover:border-paper/55 transition-all cursor-pointer"
+                  >
+                    Get Started
+                  </button>
+                </div>
 
-          {/* 3-Column Hero Meta Strip */}
-          <div className="mt-9 grid grid-cols-1 sm:grid-cols-3 gap-4 border-y border-forest/10 py-4">
-            {[
-              { title: 'One Unified Identity', desc: 'Single personal workspace across every chama, club, and welfare circle you join.' },
-              { title: 'Non-Custodial Clarity', desc: 'Your money stays in your group’s own M-Pesa Paybill, Bank, or SACCO.' },
-              { title: 'Kenya-First Design', desc: 'Built natively around KES, EAT (UTC+3), chamas, diaspora members, and ODPC principles.' },
-            ].map((meta) => (
-              <div key={meta.title} className="flex items-start gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-forest shrink-0 mt-0.5" />
-                <div>
-                  <p className="text-sm font-bold text-forest-ink">{meta.title}</p>
-                  <p className="text-xs text-forest-ink/70 mt-0.5 leading-relaxed">{meta.desc}</p>
+                <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-paper/75">
+                  <button
+                    onClick={() => enterMemberWorkspace('home')}
+                    className="inline-flex items-center gap-1.5 font-semibold text-amber hover:underline underline-offset-4 cursor-pointer"
+                  >
+                    Open Interactive Member Demo <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={() => openGovernanceSuite('kbc', 'overview')}
+                    className="inline-flex items-center gap-1.5 font-semibold text-paper/85 hover:text-paper hover:underline underline-offset-4 cursor-pointer"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 text-amber" />
+                    Explore Governance Suite
+                  </button>
+                  <button
+                    onClick={() => navigatePublic('/discover')}
+                    className="inline-flex items-center gap-1.5 font-semibold text-paper/85 hover:text-paper hover:underline underline-offset-4 cursor-pointer"
+                  >
+                    Discover Circles
+                  </button>
                 </div>
               </div>
-            ))}
-          </div>
 
-          {/* Hero Interactive 5-Stage Product Preview Frame + Animated Custom SVG Banner */}
-          <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Left 7 Cols: Parallax-Framed Animated SVG + Spotlight Hotspot Bar */}
-            <div className="lg:col-span-7 space-y-4">
-              <ParallaxFrame offset={12}>
+              {/* 3-Column Hero Meta Strip */}
+              <div className="mt-10 pt-6 border-t border-paper/15 grid grid-cols-1 sm:grid-cols-3 gap-5">
+                {[
+                  {
+                    title: 'One Unified Identity',
+                    desc: 'Participate across multiple Circles with separate roles & privacy.',
+                  },
+                  {
+                    title: 'Non-Custodial Clarity',
+                    desc: 'Disciplined records & approvals while communities keep fund custody.',
+                  },
+                  {
+                    title: 'Kenya-First Design',
+                    desc: 'Built for chamas, welfare groups, clubs, associations & organisations.',
+                  },
+                ].map((meta) => (
+                  <div key={meta.title}>
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#E2BA78]">{meta.title}</p>
+                    <p className="text-xs text-paper/75 mt-1 leading-relaxed">{meta.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Right 6 Cols: Layered Editorial Frame + 5-Stage Interactive Product Stage */}
+            <div className="lg:col-span-6 rounded-2xl bg-forest-ink/55 border border-paper/15 p-3 sm:p-4 shadow-2xl space-y-3">
+              <ParallaxFrame offset={10}>
                 <HeroCommunityArtSVG activeStage={heroStageIdx} onSelectStage={setHeroStageIdx} />
               </ParallaxFrame>
 
-              {/* Spotlight Bar with Numbered Interactive Hotspot Dots (1–5) */}
-              <div className="mc-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-start gap-3">
-                  <span className="w-8 h-8 rounded-lg bg-forest text-paper font-mono text-xs font-bold flex items-center justify-center shrink-0">
-                    {activeHeroStage.num}
-                  </span>
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-amber-ink">
-                      Spotlight · {activeHeroStage.tabLabel}
-                    </p>
-                    <p className="text-sm text-forest-ink font-medium mt-0.5 leading-snug">
-                      {activeHeroStage.spotlight}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0" role="tablist" aria-label="Hero preview hotspots">
-                  {EXP_HERO_STAGES.map((stg, idx) => {
-                    const active = idx === heroStageIdx;
-                    return (
-                      <button
-                        key={stg.id}
-                        role="tab"
-                        aria-selected={active}
-                        aria-label={`Stage ${idx + 1}: ${stg.tabLabel}`}
-                        onClick={() => setHeroStageIdx(idx)}
-                        className={`relative w-8 h-8 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                          active
-                            ? 'bg-forest text-paper shadow-sm scale-105'
-                            : 'bg-ivory-warm text-forest-ink/70 border border-forest/15 hover:border-forest/40'
-                        }`}
-                      >
-                        {idx + 1}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            {/* Right 5 Cols: Live 5-Stage Product Switcher Card */}
-            <div className="lg:col-span-5 mc-card rounded-2xl overflow-hidden flex flex-col">
-              {/* Stage Selector Tabs */}
-              <div className="p-2.5 bg-ivory-warm/70 border-b border-forest/10 flex flex-wrap gap-1.5" role="tablist" aria-label="Product preview stages">
+              {/* 5-Stage Story Tabs */}
+              <div className="flex flex-wrap gap-1.5 pt-1" role="tablist" aria-label="Product story stages">
                 {EXP_HERO_STAGES.map((stg, idx) => {
                   const active = idx === heroStageIdx;
                   return (
@@ -230,69 +216,99 @@ export function PublicHome() {
                       onClick={() => setHeroStageIdx(idx)}
                       className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                         active
-                          ? 'bg-forest text-paper shadow-xs'
-                          : 'text-forest-ink/75 hover:bg-paper hover:text-forest-ink'
+                          ? 'bg-amber text-forest-ink shadow-xs'
+                          : 'bg-paper/8 text-paper/80 border border-paper/12 hover:bg-paper/14 hover:text-paper'
                       }`}
                     >
-                      <span className="font-mono opacity-75 mr-1">{stg.num}</span>
+                      <span className="font-mono opacity-80 mr-1">{stg.num}</span>
                       {stg.tabLabel}
                     </button>
                   );
                 })}
               </div>
 
-              {/* Animated Stage Body */}
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={activeHeroStage.id}
-                  initial={reduced ? { opacity: 1 } : { opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
-                  transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                  className="p-5 sm:p-6 space-y-5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-mono font-bold text-amber-ink">
-                      STAGE {activeHeroStage.num} · {activeHeroStage.tabLabel.toUpperCase()}
-                    </span>
-                    <IntegrityBadge classification={activeHeroStage.classification} />
-                  </div>
-
-                  <h2 className="font-serif text-xl sm:text-2xl font-semibold text-forest-ink leading-snug">
-                    {activeHeroStage.title}
-                  </h2>
-
-                  {/* Dual Live Metric Strip inside Preview */}
-                  <div className="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-ivory/90 border border-forest/10">
-                    <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-forest-ink/60">
-                        {activeHeroStage.metricLabel}
-                      </p>
-                      <AnimatedCounter
-                        value={activeHeroStage.metricValue}
-                        className="block mt-1 text-base sm:text-lg font-bold text-forest-ink"
-                      />
-                    </div>
-                    <div className="border-l border-forest/10 pl-3">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-forest-ink/60">
-                        {activeHeroStage.secondaryMetricLabel}
-                      </p>
-                      <span className="block mt-1 text-sm sm:text-base font-bold text-forest">
-                        {activeHeroStage.secondaryMetricValue}
+              {/* Interactive Product Preview Shell */}
+              <div className="mc-card rounded-xl overflow-hidden text-forest-ink">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={activeHeroStage.id}
+                    initial={reduced ? { opacity: 1 } : { opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
+                    transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                    className="p-4 sm:p-5 space-y-4"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-mono font-bold text-amber-ink">
+                        STAGE {activeHeroStage.num} · {activeHeroStage.tabLabel.toUpperCase()}
                       </span>
+                      <IntegrityBadge classification={activeHeroStage.classification} />
                     </div>
-                  </div>
 
-                  <ul className="space-y-2.5">
-                    {activeHeroStage.bullets.map((b) => (
-                      <li key={b} className="flex items-start gap-2.5 text-xs sm:text-sm text-forest-ink/80">
-                        <Check className="w-4 h-4 text-forest shrink-0 mt-0.5" />
-                        <span>{b}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </motion.div>
-              </AnimatePresence>
+                    <h2 className="font-serif text-lg sm:text-xl font-medium text-forest-ink leading-snug">
+                      {activeHeroStage.title}
+                    </h2>
+
+                    <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-ivory/90 border border-forest/10">
+                      <div>
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-forest-ink/60">
+                          {activeHeroStage.metricLabel}
+                        </p>
+                        <AnimatedCounter
+                          value={activeHeroStage.metricValue}
+                          className="block mt-1 text-base font-bold text-forest-ink"
+                        />
+                      </div>
+                      <div className="border-l border-forest/10 pl-3">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-forest-ink/60">
+                          {activeHeroStage.secondaryMetricLabel}
+                        </p>
+                        <span className="block mt-1 text-sm font-bold text-forest">
+                          {activeHeroStage.secondaryMetricValue}
+                        </span>
+                      </div>
+                    </div>
+
+                    <ul className="space-y-1.5">
+                      {activeHeroStage.bullets.map((b) => (
+                        <li key={b} className="flex items-start gap-2 text-xs text-forest-ink/80">
+                          <Check className="w-3.5 h-3.5 text-forest shrink-0 mt-0.5" />
+                          <span>{b}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+
+              {/* Dark Spotlight Hotspot Bar */}
+              <div className="rounded-xl bg-paper/8 border border-paper/12 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-xs text-paper/85 leading-snug">
+                  <strong className="text-[#E2BA78] mr-1.5">Spotlight:</strong>
+                  {activeHeroStage.spotlight}
+                </p>
+                <div className="flex items-center gap-1.5 shrink-0" role="tablist" aria-label="Hero preview hotspots">
+                  {EXP_HERO_STAGES.map((stg, idx) => {
+                    const active = idx === heroStageIdx;
+                    return (
+                      <button
+                        key={stg.id}
+                        role="tab"
+                        aria-selected={active}
+                        aria-label={`Stage ${idx + 1}: ${stg.tabLabel}`}
+                        onClick={() => setHeroStageIdx(idx)}
+                        className={`w-7 h-7 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                          active
+                            ? 'bg-amber text-forest-ink scale-105'
+                            : 'bg-paper/10 text-paper/75 border border-paper/15 hover:bg-paper/20'
+                        }`}
+                      >
+                        {idx + 1}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           </div>
         </div>

@@ -23,8 +23,16 @@ export class IdentityAndMembershipService {
       where: { id: userId },
       include: {
         memberships: {
-          where: { status: 'active' },
-          include: { circle: { select: { id: true, name: true, slug: true, type: true, visibility: true } } },
+          include: {
+            circle: {
+              select: { id: true, name: true, slug: true, type: true, visibility: true, configJson: true },
+            },
+            roles: {
+              include: {
+                role: { select: { id: true, name: true, permissionsJson: true } },
+              },
+            },
+          },
         },
       },
     });

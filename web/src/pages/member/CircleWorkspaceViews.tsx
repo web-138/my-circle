@@ -116,6 +116,47 @@ export function CircleOverviewView() {
         </SpotlightTiltCard>
       </div>
 
+      {circle.memberCount === 1 && circle.treasurySampleKES === 0 && (
+        <div className="mc-card rounded-2xl p-5 border-l-4 border-l-amber bg-amber-tint/40 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-amber-ink">
+                Inaugural Circle Setup · {circle.ruleVersion}
+              </p>
+              <h3 className="font-serif text-xl font-semibold text-forest-ink mt-0.5">
+                Your circle is live — complete these 3 founding steps
+              </h3>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button
+              type="button"
+              onClick={() => openCircleWorkspace(circle.id, 'members')}
+              className="px-3.5 py-2.5 rounded-xl bg-paper border border-forest/20 text-left hover:border-forest/45 cursor-pointer"
+            >
+              <span className="text-xs font-bold text-forest block">1. Invite Founding Members →</span>
+              <span className="text-[11px] text-forest-ink/70">Issue single-use role-capped invite codes</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openGovernanceSuite(circle.id, 'meetings')}
+              className="px-3.5 py-2.5 rounded-xl bg-paper border border-forest/20 text-left hover:border-forest/45 cursor-pointer"
+            >
+              <span className="text-xs font-bold text-forest block">2. Schedule Inaugural Sitting →</span>
+              <span className="text-[11px] text-forest-ink/70">Set agenda &amp; notice period in Governance</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openCircleWorkspace(circle.id, 'money')}
+              className="px-3.5 py-2.5 rounded-xl bg-paper border border-forest/20 text-left hover:border-forest/45 cursor-pointer"
+            >
+              <span className="text-xs font-bold text-forest block">3. Log First Contribution →</span>
+              <span className="text-[11px] text-forest-ink/70">Declare external Paybill/Bank reference</span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {circleVotes.length > 0 && (
         <div className="mc-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-l-4 border-l-forest">
           <div>

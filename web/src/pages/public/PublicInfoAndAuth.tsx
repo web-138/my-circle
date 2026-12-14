@@ -31,25 +31,30 @@ import {
   StaggerCascade,
   useReducedMotionState,
 } from '../../components/ui/MotionPrimitives';
-import { DemoBoundaryNotice, IntegrityBadge, StatusBadge } from '../../components/ui/Primitives';
+import { DemoBoundaryNotice, IntegrityBadge, PublicPageHero, StatusBadge } from '../../components/ui/Primitives';
 import { CeremonialBackdropSVG } from '../../components/ui/EditorialArt';
+import {
+  firebaseRegisterEmail,
+  firebaseSendPasswordReset,
+  firebaseSignInEmail,
+  firebaseSignInGoogle,
+  isFirebaseConfigured,
+} from '../../services/firebase';
 
 export function PublicAbout() {
   const { navigatePublic } = useApp();
   return (
-    <PageMotionShell motionKey="about" combo="rise" className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <IntegrityBadge classification="Confirmed Direction" />
-          <span className="text-xs font-bold uppercase tracking-[0.14em] text-amber-ink">About MyCircle</span>
-        </div>
-        <h1 className="font-serif text-3xl sm:text-5xl font-semibold text-forest-ink">
-          Dignified digital infrastructure for Kenya’s oldest financial engine: collective trust.
-        </h1>
-        <p className="text-base sm:text-lg text-forest-ink/80 leading-relaxed">
-          Across Nairobi, Kiambu, Nakuru, Mombasa, and Kisumu, millions of Kenyans build homes, educate children, and weather family emergencies through chamas, welfare groups, and investment syndicates. MyCircle exists to give these groups calm, lasting institutional memory without ever taking custody of their funds.
-        </p>
-      </div>
+    <PageMotionShell motionKey="about" combo="rise">
+      <PublicPageHero
+        tone="dark"
+        breadcrumb="About"
+        kicker="Vision, Purpose & Philosophy"
+        title="Dignified digital infrastructure for Kenya’s oldest financial engine: collective trust."
+        lead="Across Nairobi, Kiambu, Nakuru, Mombasa, and Kisumu, millions of Kenyans build homes, educate children, and weather family emergencies through chamas, welfare groups, and investment syndicates. MyCircle exists to give these groups calm, lasting institutional memory without ever taking custody of their funds."
+        badges={<IntegrityBadge classification="Confirmed Direction" />}
+        maxWidth="5xl"
+      />
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         {[
@@ -79,26 +84,30 @@ export function PublicAbout() {
       >
         Explore Trust &amp; Safeguards <ArrowRight className="w-4 h-4" />
       </button>
+      </div>
     </PageMotionShell>
   );
 }
 
 export function PublicTrust() {
   return (
-    <PageMotionShell motionKey="trust" combo="scaleSoft" className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
-      <div className="max-w-3xl space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <IntegrityBadge classification="Confirmed Direction" />
-          <IntegrityBadge classification="Planned Architecture" />
-          <IntegrityBadge classification="Policy Approval Pending" />
-        </div>
-        <h1 className="font-serif text-3xl sm:text-5xl font-semibold text-forest-ink">
-          Eight structural safeguards—classified with radical honesty.
-        </h1>
-        <p className="text-base text-forest-ink/75 leading-relaxed">
-          Every safeguard below distinguishes confirmed product design from demonstrated client prototypes, planned server-side architecture, and pending legal/regulatory approvals.
-        </p>
-      </div>
+    <PageMotionShell motionKey="trust" combo="scaleSoft">
+      <PublicPageHero
+        tone="dark"
+        breadcrumb="Trust & Safety"
+        kicker="Governance, Privacy & Accountability"
+        title="Eight structural safeguards—classified with radical honesty."
+        lead="Every safeguard below distinguishes confirmed product design from demonstrated client prototypes, planned server-side architecture, and pending legal/regulatory approvals."
+        badges={
+          <>
+            <IntegrityBadge classification="Confirmed Direction" />
+            <IntegrityBadge classification="Planned Architecture" />
+            <IntegrityBadge classification="Policy Approval Pending" />
+          </>
+        }
+        maxWidth="6xl"
+      />
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
 
       <DemoBoundaryNotice scope="governance" />
 
@@ -130,6 +139,7 @@ export function PublicTrust() {
             </div>
           ))}
         </div>
+      </div>
       </div>
     </PageMotionShell>
   );
@@ -185,39 +195,37 @@ export function PublicPricing() {
   ];
 
   return (
-    <PageMotionShell motionKey="pricing" combo="deckLift" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <div className="max-w-2xl space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <IntegrityBadge classification="Policy Approval Pending" label="Illustrative Pricing · Subject to Pilot Review" />
+    <PageMotionShell motionKey="pricing" combo="deckLift">
+      <PublicPageHero
+        tone="dark"
+        breadcrumb="Pricing"
+        kicker="Transparent Commercial Alignment"
+        title="Flat circle pricing. Zero transaction percentages."
+        lead="Because MyCircle is non-custodial, we never take a cut of your members’ savings, levies, or capital calls. Final pilot pricing awaits formal commercial approval."
+        badges={<IntegrityBadge classification="Policy Approval Pending" label="Illustrative Pricing · Subject to Pilot Review" />}
+        aside={
+          <div className="inline-flex items-center gap-2 p-1 rounded-xl bg-paper/10 border border-paper/20">
+            <button
+              onClick={() => setAnnual(true)}
+              className={`px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${
+                annual ? 'bg-amber text-forest-ink' : 'text-paper/80 hover:text-paper'
+              }`}
+            >
+              Annual (Save 20%)
+            </button>
+            <button
+              onClick={() => setAnnual(false)}
+              className={`px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${
+                !annual ? 'bg-amber text-forest-ink' : 'text-paper/80 hover:text-paper'
+              }`}
+            >
+              Monthly
+            </button>
           </div>
-          <h1 className="font-serif text-3xl sm:text-5xl font-semibold text-forest-ink">
-            Flat circle pricing. Zero transaction percentages.
-          </h1>
-          <p className="text-base text-forest-ink/75">
-            Because MyCircle is non-custodial, we never take a cut of your members’ savings, levies, or capital calls. Final pilot pricing awaits formal commercial approval.
-          </p>
-        </div>
-
-        <div className="inline-flex items-center gap-2 p-1 rounded-xl bg-ivory-warm border border-forest/15 self-start">
-          <button
-            onClick={() => setAnnual(true)}
-            className={`px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${
-              annual ? 'bg-forest text-paper' : 'text-forest-ink/70'
-            }`}
-          >
-            Annual (Save 20%)
-          </button>
-          <button
-            onClick={() => setAnnual(false)}
-            className={`px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${
-              !annual ? 'bg-forest text-paper' : 'text-forest-ink/70'
-            }`}
-          >
-            Monthly
-          </button>
-        </div>
-      </div>
+        }
+        maxWidth="7xl"
+      />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {plans.map((plan) => (
@@ -269,6 +277,7 @@ export function PublicPricing() {
           </div>
         ))}
       </div>
+      </div>
     </PageMotionShell>
   );
 }
@@ -300,16 +309,17 @@ export function PublicHelp() {
   );
 
   return (
-    <PageMotionShell motionKey="help" combo="rise" className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <IntegrityBadge classification="Demonstrated Concept" label="7 Prototype Guides + FAQs" />
-          <span className="text-xs font-bold uppercase tracking-[0.14em] text-amber-ink">Help Center</span>
-        </div>
-        <h1 className="font-serif text-3xl sm:text-5xl font-semibold text-forest-ink">
-          Prototype guides &amp; clear answers on custody, ballots, and privacy.
-        </h1>
-      </div>
+    <PageMotionShell motionKey="help" combo="rise">
+      <PublicPageHero
+        tone="dark"
+        breadcrumb="Help Centre"
+        kicker="Help Centre"
+        title="Prototype guides & clear answers on custody, ballots, and privacy."
+        lead="Search 7 practical guides and frequently asked questions covering non-custodial M-Pesa reconciliation, secret ballots, minutes locking, and welfare confidentiality."
+        badges={<IntegrityBadge classification="Demonstrated Concept" label="7 Prototype Guides + FAQs" />}
+        maxWidth="5xl"
+      />
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
 
       {/* Unified Search Input */}
       <div className="relative">
@@ -432,6 +442,7 @@ export function PublicHelp() {
           })}
         </div>
       </section>
+      </div>
     </PageMotionShell>
   );
 }
@@ -452,16 +463,19 @@ export function PublicContact() {
   };
 
   return (
-    <PageMotionShell motionKey="contact" combo="slideLeft" className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <PageMotionShell motionKey="contact" combo="slideLeft">
+      <PublicPageHero
+        tone="dark"
+        breadcrumb="Contact"
+        kicker="Contact Nairobi Desk"
+        title="Talk with our circle onboarding specialists."
+        lead="Need help importing historical balances, configuring GOV-RULE templates, or training your Secretary and Treasurer? Reach out below."
+        maxWidth="5xl"
+      />
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-5 space-y-5">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-amber-ink">Contact Nairobi Desk</p>
-          <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-forest-ink">
-            Talk with our circle onboarding specialists.
-          </h1>
-          <p className="text-sm text-forest-ink/75 leading-relaxed">
-            Need help importing historical balances, configuring GOV-RULE templates, or training your Secretary and Treasurer? Reach out below.
-          </p>
+          <h2 className="font-serif text-2xl font-semibold text-forest-ink">Direct Channels</h2>
           <div className="space-y-3 pt-2 text-sm">
             <div className="flex items-center gap-3">
               <Mail className="w-4 h-4 text-forest" />
@@ -548,12 +562,13 @@ export function PublicContact() {
           )}
         </div>
       </div>
+      </div>
     </PageMotionShell>
   );
 }
 
 export function PublicAuthPage({ mode }: { mode: 'login' | 'register' | 'forgot-password' }) {
-  const { navigatePublic, enterMemberWorkspace, simulateSignIn, pushToast, state } = useApp();
+  const { navigatePublic, enterMemberWorkspace, simulateSignIn, syncFromBackend, pushToast, state } = useApp();
   const [selectedPersona, setSelectedPersona] = useState<PersonaId>(state.activePersonaId);
   const [email, setEmail] = useState(PERSONAS[state.activePersonaId].email);
   const [password, setPassword] = useState('••••••••••••');
@@ -561,6 +576,8 @@ export function PublicAuthPage({ mode }: { mode: 'login' | 'register' | 'forgot-
   const [enrollPasskey, setEnrollPasskey] = useState(false);
   const [resetSent, setResetSent] = useState(false);
   const [busyMethod, setBusyMethod] = useState<string | null>(null);
+  const firebaseEnabled = isFirebaseConfigured();
+  const [useFirebaseAuth, setUseFirebaseAuth] = useState(firebaseEnabled);
 
   const handleSimulatedMethod = async (method: 'email' | 'google' | 'passkey-preview') => {
     setBusyMethod(method);
@@ -576,11 +593,70 @@ export function PublicAuthPage({ mode }: { mode: 'login' | 'register' | 'forgot-
     }
   };
 
+  const handleFirebaseMethod = async (method: 'email' | 'google') => {
+    setBusyMethod(method);
+    try {
+      const user =
+        method === 'google'
+          ? await firebaseSignInGoogle()
+          : mode === 'register'
+            ? await firebaseRegisterEmail(email, password, fullName)
+            : await firebaseSignInEmail(email, password);
+
+      const idToken = await user.getIdToken();
+      if (typeof window !== 'undefined') {
+        window.sessionStorage.setItem('mycircle_firebase_token', idToken);
+        window.sessionStorage.setItem('mycircle_firebase_uid', user.uid);
+      }
+
+      const ok = await simulateSignIn({
+        method,
+        email: user.email || email,
+        personaId: selectedPersona,
+        enrollPasskeyPreview: enrollPasskey,
+      });
+      if (ok) {
+        await syncFromBackend();
+        pushToast(
+          'Firebase Auth Connected',
+          `Signed in via Firebase (${user.email || user.uid}).`,
+          'success',
+        );
+        enterMemberWorkspace('home');
+      }
+    } catch (err) {
+      pushToast(
+        'Firebase Auth Error',
+        (err as Error).message || 'Could not complete Firebase authentication.',
+        'warning',
+      );
+    } finally {
+      setBusyMethod(null);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (mode === 'forgot-password') {
+      if (firebaseEnabled && useFirebaseAuth) {
+        setBusyMethod('email');
+        try {
+          await firebaseSendPasswordReset(email);
+          setResetSent(true);
+          pushToast('Password Reset Sent', `Firebase sent a password reset link to ${email}.`, 'success');
+        } catch (err) {
+          pushToast('Reset Error', (err as Error).message, 'warning');
+        } finally {
+          setBusyMethod(null);
+        }
+        return;
+      }
       setResetSent(true);
       pushToast('Reset Link Logged (Simulated)', `Simulated email recovery flow recorded for ${email}.`, 'info');
+      return;
+    }
+    if (firebaseEnabled && useFirebaseAuth) {
+      await handleFirebaseMethod('email');
       return;
     }
     await handleSimulatedMethod('email');
@@ -617,12 +693,32 @@ export function PublicAuthPage({ mode }: { mode: 'login' | 'register' | 'forgot-
         </div>
 
         <div className="lg:col-span-7 p-6 sm:p-10 bg-paper space-y-5">
-          {/* Explicit Simulated Auth Boundary Banner */}
-          <div className="rounded-xl bg-amber-tint/75 border border-amber/35 px-4 py-3 text-xs text-forest-ink flex items-start gap-2.5">
-            <ShieldAlert className="w-4 h-4 text-amber-ink shrink-0 mt-0.5" />
-            <div>
-              <strong>Simulated Authentication Preview:</strong> No passwords, tokens, or real WebAuthn credentials are sent to any server. Choose any demonstration persona below to test role-gated workflows locally.
+          {/* Auth Mode Banner */}
+          <div className="rounded-xl bg-amber-tint/75 border border-amber/35 px-4 py-3 text-xs text-forest-ink flex items-start justify-between gap-2.5">
+            <div className="flex items-start gap-2.5">
+              <ShieldAlert className="w-4 h-4 text-amber-ink shrink-0 mt-0.5" />
+              <div>
+                {firebaseEnabled && useFirebaseAuth ? (
+                  <>
+                    <strong>Live Firebase Auth Active:</strong> Authenticating against Firebase project{' '}
+                    <code className="font-mono">mycircle-2p</code>. Select a demo persona below for local workspace role context.
+                  </>
+                ) : (
+                  <>
+                    <strong>Simulated Authentication Preview:</strong> No passwords, tokens, or real WebAuthn credentials are sent to any server. Choose any demonstration persona below to test role-gated workflows locally.
+                  </>
+                )}
+              </div>
             </div>
+            {firebaseEnabled && (
+              <button
+                type="button"
+                onClick={() => setUseFirebaseAuth((v) => !v)}
+                className="shrink-0 px-2.5 py-1 rounded-lg bg-paper border border-forest/20 text-[11px] font-semibold text-forest cursor-pointer"
+              >
+                {useFirebaseAuth ? 'Switch to Demo' : 'Use Firebase'}
+              </button>
+            )}
           </div>
 
           {mode === 'forgot-password' && resetSent ? (
@@ -736,12 +832,20 @@ export function PublicAuthPage({ mode }: { mode: 'login' | 'register' | 'forgot-
                 className="w-full py-3 rounded-xl bg-forest text-paper font-semibold text-sm hover:bg-forest-mid transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {busyMethod === 'email'
-                  ? 'Simulating Sign-In...'
+                  ? useFirebaseAuth
+                    ? 'Authenticating with Firebase...'
+                    : 'Simulating Sign-In...'
                   : mode === 'login'
-                    ? 'Simulate Email Sign-In'
+                    ? useFirebaseAuth
+                      ? 'Sign In with Email'
+                      : 'Simulate Email Sign-In'
                     : mode === 'register'
-                      ? 'Create Demo Session & Enter Workspace'
-                      : 'Log Simulated Recovery Link'}
+                      ? useFirebaseAuth
+                        ? 'Create Account & Enter Workspace'
+                        : 'Create Demo Session & Enter Workspace'
+                      : useFirebaseAuth
+                        ? 'Send Password Reset Email'
+                        : 'Log Simulated Recovery Link'}
               </button>
 
               {mode !== 'forgot-password' && (
@@ -749,11 +853,15 @@ export function PublicAuthPage({ mode }: { mode: 'login' | 'register' | 'forgot-
                   <button
                     type="button"
                     disabled={busyMethod !== null}
-                    onClick={() => handleSimulatedMethod('google')}
+                    onClick={() =>
+                      firebaseEnabled && useFirebaseAuth
+                        ? handleFirebaseMethod('google')
+                        : handleSimulatedMethod('google')
+                    }
                     className="inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-ivory border border-forest/20 text-forest-ink font-semibold text-xs hover:bg-ivory-warm disabled:opacity-50 cursor-pointer whitespace-nowrap"
                   >
                     <KeyRound className="w-3.5 h-3.5 text-forest" />
-                    Google Sign-In (Simulated)
+                    {useFirebaseAuth ? 'Continue with Google' : 'Google Sign-In (Simulated)'}
                   </button>
                   <button
                     type="button"
@@ -847,12 +955,17 @@ export function PublicLegalPage({ page }: { page: string }) {
   const doc = content[page] ?? content.privacy;
 
   return (
-    <PageMotionShell motionKey={`legal-${page}`} combo="rise" className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
-      <div>
-        <IntegrityBadge classification="Policy Approval Pending" label="Documentation" />
-        <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-forest-ink mt-3">{doc.title}</h1>
-        <p className="text-xs text-forest-ink/60 mt-1">{doc.updated}</p>
-      </div>
+    <PageMotionShell motionKey={`legal-${page}`} combo="rise">
+      <PublicPageHero
+        tone="ivory"
+        breadcrumb={doc.title}
+        kicker="Legal & Policy Documentation"
+        title={doc.title}
+        lead={doc.updated}
+        badges={<IntegrityBadge classification="Policy Approval Pending" label="Documentation" />}
+        maxWidth="5xl"
+      />
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
       <div className="mc-card rounded-2xl p-6 sm:p-8 space-y-6">
         {doc.sections.map((s) => (
           <div key={s.heading} className="space-y-1.5">
@@ -867,6 +980,7 @@ export function PublicLegalPage({ page }: { page: string }) {
       >
         ← Browse Help Center &amp; Guides
       </button>
+      </div>
     </PageMotionShell>
   );
 }

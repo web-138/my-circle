@@ -107,6 +107,54 @@
   border: 1.5px dashed rgba(122, 86, 24, 0.36);
 }
 
+/* exp.html Editorial Typography Scale (Newsreader 500 + Manrope) */
+.mc-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-amber-deep);
+}
+
+.mc-kicker::before {
+  content: "";
+  width: 22px;
+  height: 1.5px;
+  background: var(--color-amber);
+  flex-shrink: 0;
+}
+
+.mc-kicker-dark {
+  color: #E2BA78;
+}
+
+.mc-display-xl {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(2.45rem, 4.8vw, 4.1rem);
+  line-height: 1.07;
+  letter-spacing: -0.025em;
+}
+
+.mc-display-lg {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(1.95rem, 3.4vw, 2.95rem);
+  line-height: 1.13;
+  letter-spacing: -0.02em;
+}
+
+.mc-display-md {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(1.45rem, 2.2vw, 1.95rem);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
 /* Reduced motion utility */
 .reduce-motion *,
 .reduce-motion *::before,

@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { AuditService } from '../../core/audit.service';
 import { PrismaService } from '../../core/prisma.service';
 import { SafeguardService } from '../../core/safeguard.service';
@@ -9,6 +10,7 @@ export interface CreateCircleDto {
   type: 'chama' | 'welfare' | 'investment' | 'professional' | 'custom';
   visibility?: 'private' | 'discoverable';
   profileName?: string;
+  configJson?: Record<string, unknown>;
 }
 
 export interface ProposeConnectionDto {
@@ -29,14 +31,21 @@ export class CircleAndCommunityService {
       throw new BadRequestException('Circle name and slug are required');
     }
 
+    const normalizedSlug = dto.slug.trim().toLowerCase();
+    const existing = await this.prisma.circle.findUnique({ where: { slug: normalizedSlug }, select: { id: true } });
+    if (existing) {
+      throw new ConflictException(`A circle with slug "${normalizedSlug}" already exists`);
+    }
+
     const visibility = this.safeguards.resolveDefaultVisibility(dto.visibility);
 
     const circle = await this.prisma.circle.create({
       data: {
         name: dto.name.trim(),
-        slug: dto.slug.trim().toLowerCase(),
+        slug: normalizedSlug,
         type: dto.type,
         visibility,
+        configJson: (dto.configJson ?? {}) as Prisma.InputJsonValue,
         subscription: { create: { tier: 'free', memberLimit: 25, status: 'active' } },
         roles: {
           create: [
@@ -76,8 +85,39 @@ export class CircleAndCommunityService {
     // BR-001 / DEC-05: Only discoverable Circles appear; private Circles and internal records stay hidden.
     return this.prisma.circle.findMany({
       where: { visibility: 'discoverable', status: 'active' },
-      select: { id: true, name: true, slug: true, type: true, visibility: true, createdAt: true },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        type: true,
+        visibility: true,
+        configJson: true,
+        createdAt: true,
+        _count: { select: { memberships: true } },
+      },
+      orderBy: { createdAt: 'asc' },
     });
+  }
+
+  async getDiscoverableCircleBySlug(slug: string) {
+    // BR-001 / DEC-05: Never expose private Circles on public discover endpoint.
+    const circle = await this.prisma.circle.findFirst({
+      where: { slug, visibility: 'discoverable', status: 'active' },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        type: true,
+        visibility: true,
+        configJson: true,
+        createdAt: true,
+        _count: { select: { memberships: true } },
+      },
+    });
+    if (!circle) {
+      throw new NotFoundException('Discoverable Circle not found');
+    }
+    return circle;
   }
 
   async getCircleForMember(circleId: string) {

@@ -424,3 +424,103 @@ export function ToastViewport() {
     </div>
   );
 }
+
+/**
+ * Full-bleed architectural hero band matching the exp.html POC `.page-hero` rhythm.
+ * Supports `dark` (deep forest) and `ivory` (editorial light) tones plus optional aside/badges.
+ */
+export function PublicPageHero({
+  tone = 'dark',
+  breadcrumb,
+  kicker,
+  title,
+  lead,
+  badges,
+  aside,
+  maxWidth = '6xl',
+}: {
+  tone?: 'dark' | 'ivory';
+  breadcrumb: string;
+  kicker?: string;
+  title: string;
+  lead?: string;
+  badges?: React.ReactNode;
+  aside?: React.ReactNode;
+  maxWidth?: '5xl' | '6xl' | '7xl';
+}) {
+  const { navigatePublic } = useApp();
+  const isDark = tone === 'dark';
+  const widthCls =
+    maxWidth === '5xl' ? 'max-w-5xl' : maxWidth === '7xl' ? 'max-w-7xl' : 'max-w-6xl';
+
+  return (
+    <section
+      className={
+        isDark
+          ? 'relative overflow-hidden bg-forest-deep text-paper border-b border-amber/20'
+          : 'relative overflow-hidden bg-paper/70 text-forest-ink border-b border-forest/12'
+      }
+    >
+      {isDark && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-35"
+          style={{
+            background:
+              'radial-gradient(circle at 85% 20%, rgba(217, 164, 65, 0.22), transparent 48%), radial-gradient(circle at 10% 90%, rgba(44, 110, 73, 0.45), transparent 52%)',
+          }}
+        />
+      )}
+      <div
+        className={`relative z-10 ${widthCls} mx-auto px-4 sm:px-6 lg:px-8 ${
+          isDark ? 'pt-24 sm:pt-28 pb-12 sm:pb-16' : 'py-12 sm:py-16'
+        }`}
+      >
+        <nav
+          aria-label="Breadcrumb"
+          className={`text-xs font-medium mb-4 flex items-center gap-2 ${
+            isDark ? 'text-paper/65' : 'text-forest-ink/60'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => navigatePublic('/')}
+            className={`hover:underline cursor-pointer ${isDark ? 'text-paper/80' : 'text-forest'}`}
+          >
+            Home
+          </button>
+          <span aria-hidden="true">/</span>
+          <span className={isDark ? 'text-amber' : 'text-forest-ink font-semibold'}>{breadcrumb}</span>
+        </nav>
+
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="max-w-3xl space-y-3">
+            {badges && <div className="flex flex-wrap items-center gap-2">{badges}</div>}
+            {kicker && (
+              <p className={`mc-kicker ${isDark ? 'mc-kicker-dark' : ''}`}>
+                {kicker}
+              </p>
+            )}
+            <h1
+              className={`mc-display-xl ${
+                isDark ? 'text-paper' : 'text-forest-ink'
+              }`}
+            >
+              {title}
+            </h1>
+            {lead && (
+              <p
+                className={`text-base sm:text-lg leading-relaxed max-w-2xl ${
+                  isDark ? 'text-paper/80' : 'text-forest-ink/75'
+                }`}
+              >
+                {lead}
+              </p>
+            )}
+          </div>
+          {aside && <div className="shrink-0 self-start lg:self-end">{aside}</div>}
+        </div>
+      </div>
+    </section>
+  );
+}

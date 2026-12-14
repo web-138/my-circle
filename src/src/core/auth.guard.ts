@@ -1,19 +1,81 @@
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import * as fs from 'fs';
+import * as path from 'path';
+import {
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  Logger,
+  Optional,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { applicationDefault, cert, getApps, initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { PrismaService } from './prisma.service';
 
 export interface AuthenticatedUser {
   id: string;
   firebaseUid: string;
+  email?: string;
   isMinor?: boolean;
 }
 
 /**
  * Verifies caller identity (`ARC-008`).
- * In `AUTH_DEV_MODE=true` (local dev/tests), accepts `x-user-id` header or Bearer token.
- * Production deployments must verify Firebase/JWT signatures here.
+ * - In `AUTH_DEV_MODE=true` (local dev/tests), accepts `x-user-id` header.
+ * - For `Authorization: Bearer <token>`, verifies Firebase ID tokens via `firebase-admin`
+ *   when initialized, and resolves/provisions the corresponding `User` record in PostgreSQL.
  */
 @Injectable()
 export class AuthGuard implements CanActivate {
-  canActivate(context: ExecutionContext): boolean {
+  private readonly logger = new Logger(AuthGuard.name);
+
+  constructor(@Optional() private readonly prisma?: PrismaService) {}
+
+  private ensureFirebaseAdmin(): boolean {
+    if (getApps().length > 0) {
+      return true;
+    }
+
+    const credEnv = process.env.GOOGLE_APPLICATION_CREDENTIALS || process.env.FIREBASE_SERVICE_ACCOUNT_PATH;
+    const candidatePaths = [
+      credEnv ? path.resolve(process.cwd(), credEnv) : null,
+      path.resolve(process.cwd(), '../serviceAccountKey.json'),
+      path.resolve(process.cwd(), 'serviceAccountKey.json'),
+    ].filter((p): p is string => Boolean(p));
+
+    for (const filePath of candidatePaths) {
+      if (fs.existsSync(filePath)) {
+        try {
+          const serviceAccount = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+          initializeApp({
+            credential: cert(serviceAccount),
+            projectId: process.env.FIREBASE_PROJECT_ID || serviceAccount.project_id,
+          });
+          this.logger.log(`Firebase Admin initialized for project ${process.env.FIREBASE_PROJECT_ID || serviceAccount.project_id}`);
+          return true;
+        } catch (err) {
+          this.logger.error(`Failed to initialize Firebase Admin from ${filePath}: ${(err as Error).message}`);
+          return false;
+        }
+      }
+    }
+
+    if (process.env.FIREBASE_PROJECT_ID) {
+      try {
+        initializeApp({
+          credential: applicationDefault(),
+          projectId: process.env.FIREBASE_PROJECT_ID,
+        });
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    return false;
+  }
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest();
     const authHeader: string | undefined = req.headers?.authorization;
     const devUserId: string | undefined = req.headers?.['x-user-id'];
@@ -32,7 +94,55 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException('Empty bearer token');
     }
 
-    // Placeholder token decode for local prototyping; replace with Firebase Admin SDK verifyIdToken in prod.
+    const firebaseReady = this.ensureFirebaseAdmin();
+
+    if (firebaseReady) {
+      try {
+        const decoded = await getAuth().verifyIdToken(token);
+        const firebaseUid = decoded.uid;
+        let userId = firebaseUid;
+
+        if (this.prisma) {
+          let user = await this.prisma.user.findUnique({ where: { firebaseUid } });
+          if (!user && decoded.email) {
+            const byEmail = await this.prisma.user.findUnique({ where: { email: decoded.email } });
+            if (byEmail) {
+              user = await this.prisma.user.update({
+                where: { id: byEmail.id },
+                data: { firebaseUid },
+              });
+            }
+          }
+          if (!user) {
+            user = await this.prisma.user.create({
+              data: {
+                firebaseUid,
+                displayName: decoded.name || decoded.email?.split('@')[0] || 'MyCircle Member',
+                email: decoded.email ?? null,
+                discoverable: false,
+              },
+            });
+          }
+          userId = user.id;
+        }
+
+        req.user = {
+          id: userId,
+          firebaseUid,
+          email: decoded.email,
+        } satisfies AuthenticatedUser;
+        return true;
+      } catch (err) {
+        this.logger.warn(`Firebase token verification failed: ${(err as Error).message}`);
+        throw new UnauthorizedException('Invalid or expired Firebase ID token');
+      }
+    }
+
+    if (process.env.AUTH_DEV_MODE === 'false') {
+      throw new UnauthorizedException('Firebase Admin is not configured');
+    }
+
+    // Fallback when running unit tests without Firebase credentials
     req.user = { id: token, firebaseUid: token } satisfies AuthenticatedUser;
     return true;
   }

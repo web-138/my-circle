@@ -17,6 +17,11 @@ export class CircleAndCommunityController {
     return this.service.listDiscoverableCircles();
   }
 
+  @Get('discover/:slug')
+  getDiscoverableBySlug(@Param('slug') slug: string) {
+    return this.service.getDiscoverableCircleBySlug(slug);
+  }
+
   @UseGuards(AuthGuard)
   @Post()
   createCircle(@Req() req: any, @Body() dto: CreateCircleDto) {

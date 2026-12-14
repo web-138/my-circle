@@ -27,6 +27,8 @@ import {
   RepoResult,
 } from '../services/repositories/contracts';
 import { mockLocalRepository } from '../services/repositories/mockLocalRepository';
+import { createNestJsApiClient, MeApiResponse } from '../services/repositories/nestJsClient';
+import { getCurrentFirebaseIdToken, subscribeFirebaseAuth } from '../services/firebase';
 import {
   checkPersonaPermission,
   createLocalAuditEntry,
@@ -76,6 +78,8 @@ interface AppContextValue {
 
   // Derived helpers
   activePersona: (typeof PERSONAS)[PersonaId];
+  apiUser: MeApiResponse | null;
+  syncFromBackend: () => Promise<void>;
   isWriteBlocked: boolean;
   writeBlockReason: string | null;
 
@@ -128,7 +132,14 @@ interface AppContextValue {
     quorumPercent: number;
     secretBallotThresholdKES: number;
     description: string;
-  }) => string | null;
+    visibility?: 'private' | 'discoverable';
+    profileName?: string;
+    cadence?: string;
+    paybillRef?: string;
+    noticeDays?: number;
+    ordinaryMajorityPercent?: number;
+    specialMajorityPercent?: number;
+  }) => Promise<{ ok: true; circleId: string } | { ok: false; error: string }>;
   issueCircleInvite: (
     circleId: string,
     assignedRole: CircleInviteRole,
@@ -248,6 +259,7 @@ export function AppProvider({
 }) {
   const [state, setState] = useState<AppState>(loadDemoState);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [apiUser, setApiUser] = useState<MeApiResponse | null>(null);
 
   useEffect(() => {
     saveDemoState(state);
@@ -303,7 +315,131 @@ export function AppProvider({
     setState(updater);
   }, []);
 
-  const activePersona = PERSONAS[state.activePersonaId];
+  const syncFromBackend = useCallback(async () => {
+    const client = createNestJsApiClient();
+    if (!client) return;
+    try {
+      const me = await client.getMe();
+      setApiUser(me);
+
+      // Match seeded persona by email if applicable
+      const matchedEntry = Object.values(PERSONAS).find(
+        (p) => me.email && p.email.toLowerCase() === me.email.toLowerCase(),
+      );
+
+      // Fetch announcements for user's active memberships and map into inbox
+      const liveThreads: AppState['inbox'] = [];
+      for (const m of me.memberships) {
+        if (m.status !== 'active') continue;
+        try {
+          const anns = await client.listAnnouncements(m.circleId);
+          for (const a of anns) {
+            const ts = a.createdAt.slice(0, 16).replace('T', ' ');
+            liveThreads.push({
+              id: `api-ann-${a.id}`,
+              subject: a.title,
+              senderName: m.circle.name,
+              senderRole: m.roles[0]?.role.name ?? 'Circle Notice',
+              circleName: m.circle.name,
+              category: 'Governance',
+              confidential: false,
+              unread: true,
+              timestamp: ts,
+              safePreview: a.body.slice(0, 110),
+              messages: [
+                {
+                  id: `msg-${a.id}`,
+                  author: m.circle.name,
+                  time: ts,
+                  body: a.body,
+                },
+              ],
+            });
+          }
+        } catch {
+          // Ignore per-circle announcement fetch errors
+        }
+      }
+
+      setState((prev) => {
+        const nextPersonaId = matchedEntry ? matchedEntry.id : prev.activePersonaId;
+        const existingIds = new Set(liveThreads.map((t) => t.id));
+        const mergedInbox =
+          liveThreads.length > 0
+            ? [...liveThreads, ...prev.inbox.filter((t) => !existingIds.has(t.id))]
+            : prev.inbox;
+        return {
+          ...prev,
+          activePersonaId: nextPersonaId,
+          inbox: mergedInbox,
+        };
+      });
+    } catch {
+      // Backend offline or user not yet authenticated
+    }
+  }, []);
+
+  useEffect(() => {
+    const unsub = subscribeFirebaseAuth((fbUser) => {
+      if (fbUser) {
+        syncFromBackend();
+      } else {
+        setApiUser(null);
+      }
+    });
+    return unsub;
+  }, [syncFromBackend]);
+
+  const basePersona = PERSONAS[state.activePersonaId];
+  const activePersona = React.useMemo(() => {
+    if (!apiUser) return basePersona;
+
+    // Overlay real PostgreSQL roles & permissions when authenticated via Firebase
+    const rolesByCircle: Record<string, string[]> = {};
+    const permSet = new Set<string>();
+    for (const m of apiUser.memberships) {
+      const key = (m.circle.configJson?.workspaceId as string) || m.circle.slug;
+      rolesByCircle[key] = m.roles.map((r) => r.role.name);
+      if (m.status === 'active') {
+        for (const r of m.roles) {
+          if (Array.isArray(r.role.permissionsJson)) {
+            r.role.permissionsJson.forEach((p) => permSet.add(p));
+          }
+        }
+      }
+    }
+
+    const initials = apiUser.displayName
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((s) => s[0].toUpperCase())
+      .join('') || basePersona.initials;
+
+    const hasPerm = (k: PersonaPermissionKey) => permSet.has(k) || permSet.has('*');
+
+    return {
+      ...basePersona,
+      name: apiUser.displayName || basePersona.name,
+      shortName: apiUser.displayName.split(' ')[0] || basePersona.shortName,
+      initials,
+      email: apiUser.email || basePersona.email,
+      phone: apiUser.phone || basePersona.phone,
+      rolesByCircle: Object.keys(rolesByCircle).length > 0 ? rolesByCircle : basePersona.rolesByCircle,
+      permissions: {
+        canScheduleMeetings: hasPerm('canScheduleMeetings'),
+        canManageAttendance: hasPerm('canManageAttendance'),
+        canReviewProposals: hasPerm('canReviewProposals'),
+        canModerateDiscussion: hasPerm('canModerateDiscussion'),
+        canCloseVotes: hasPerm('canCloseVotes'),
+        canManageElections: hasPerm('canManageElections'),
+        canFinaliseMinutes: hasPerm('canFinaliseMinutes'),
+        canEditGovRules: hasPerm('canEditGovRules'),
+        canReconcileMoney: hasPerm('canReconcileMoney'),
+        canReviewWelfare: hasPerm('canReviewWelfare'),
+      },
+    };
+  }, [apiUser, basePersona]);
   const currentCircle = state.circles.find((c) => c.id === state.activeCircleId);
 
   const writeBlockReason = getWriteBlockReason(state.systemState, currentCircle);
@@ -436,7 +572,7 @@ export function AppProvider({
 
   // --- Member Builders, Invitation Integrity & Onboarding ---
   const createCircle = useCallback(
-    (payload: {
+    async (payload: {
       name: string;
       type: string;
       location: string;
@@ -444,33 +580,106 @@ export function AppProvider({
       quorumPercent: number;
       secretBallotThresholdKES: number;
       description: string;
-    }): string | null => {
-      if (!guardWrite()) return null;
+      visibility?: 'private' | 'discoverable';
+      profileName?: string;
+      cadence?: string;
+      paybillRef?: string;
+      noticeDays?: number;
+      ordinaryMajorityPercent?: number;
+      specialMajorityPercent?: number;
+    }): Promise<{ ok: true; circleId: string } | { ok: false; error: string }> => {
+      if (!guardWrite()) {
+        return { ok: false, error: 'Write actions are currently blocked in Read-Only mode.' };
+      }
       const trimmedName = payload.name.trim();
       if (trimmedName.length < 3) {
-        pushToast('Circle Name Required', 'Provide a clear circle name (at least 3 characters).', 'warning');
-        return null;
+        const msg = 'Provide a clear circle name (at least 3 characters).';
+        pushToast('Circle Name Required', msg, 'warning');
+        return { ok: false, error: msg };
       }
-      const id = `cir-${Date.now().toString(36)}`;
+
       const slug = trimmedName
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/(^-|-$)/g, '');
-      const codePrefix = trimmedName
-        .split(/\s+/)
-        .map((w) => w[0])
-        .join('')
-        .toUpperCase()
-        .slice(0, 4) || 'CIR';
+      const codePrefix =
+        trimmedName
+          .split(/\s+/)
+          .map((w) => w[0])
+          .join('')
+          .toUpperCase()
+          .slice(0, 4) || 'CIR';
       const ruleVersion = `GOV-RULE-${codePrefix}-v1.0`;
       const today = new Date().toISOString().slice(0, 10);
+      const visibility = payload.visibility ?? 'private';
+      const noticeDays = payload.noticeDays ?? 14;
+      const ordinaryMajorityPercent = payload.ordinaryMajorityPercent ?? 51;
+      const specialMajorityPercent = payload.specialMajorityPercent ?? 67;
+      const location = payload.location.trim() || 'Nairobi, Kenya';
+      const description =
+        payload.description.trim() || `${trimmedName} — structured non-custodial circle founded on MyCircle.`;
+
+      const backendType: 'chama' | 'welfare' | 'investment' | 'professional' | 'custom' =
+        payload.type.includes('Investment')
+          ? 'investment'
+          : payload.type.includes('Welfare')
+            ? 'welfare'
+            : payload.type.includes('Professional')
+              ? 'professional'
+              : payload.type.includes('Chama')
+                ? 'chama'
+                : 'custom';
+
+      let id = `cir-${Date.now().toString(36)}`;
+      let persistedToBackend = false;
+
+      const apiClient = createNestJsApiClient();
+      const firebaseToken =
+        (await getCurrentFirebaseIdToken()) ||
+        (typeof window !== 'undefined' ? window.sessionStorage.getItem('mycircle_firebase_token') : null);
+
+      if (apiClient && firebaseToken) {
+        try {
+          const created = await apiClient.createCircle({
+            name: trimmedName,
+            slug,
+            type: backendType,
+            visibility,
+            profileName: payload.profileName?.trim() || activePersona.name,
+            configJson: {
+              category: payload.type,
+              region: location,
+              privacy: visibility === 'discoverable' ? 'Public Profile' : 'Private / Invite-Only',
+              monthlyContributionKES: Math.max(0, payload.monthlyDueKES),
+              meetingCadence: payload.cadence || 'Monthly',
+              paybillRef: payload.paybillRef?.trim() || undefined,
+              tagline: description,
+              description,
+              governanceSummary: `${ruleVersion} · ${payload.quorumPercent}% quorum · Secret ballot above KES ${payload.secretBallotThresholdKES.toLocaleString()}`,
+              quorumPercent: payload.quorumPercent,
+              secretBallotThresholdKES: payload.secretBallotThresholdKES,
+              noticeDays,
+              ordinaryMajorityPercent,
+              specialMajorityPercent,
+              foundedYear: new Date().getFullYear(),
+              highlights: [ruleVersion, `${payload.quorumPercent}% Quorum`, payload.cadence || 'Monthly'],
+            },
+          });
+          id = created.id;
+          persistedToBackend = true;
+        } catch (err) {
+          const message = (err as Error).message || 'Failed to create circle on backend.';
+          pushToast('Circle Creation Failed', message, 'warning');
+          return { ok: false, error: message };
+        }
+      }
 
       setState((prev) => {
         const audit = createLocalAuditEntry({
           circleId: id,
           actor: activePersona,
           action: 'CIRCLE_CREATED',
-          summary: `Founded "${trimmedName}" (${payload.type}) under ${ruleVersion} (${payload.quorumPercent}% quorum, KES ${payload.monthlyDueKES.toLocaleString()}/mo non-custodial dues).`,
+          summary: `Founded "${trimmedName}" (${payload.type}, ${visibility}) under ${ruleVersion} (${payload.quorumPercent}% quorum, KES ${payload.monthlyDueKES.toLocaleString()}/${payload.cadence || 'mo'} non-custodial dues).`,
           ruleVersion,
         });
         const existingPersonaRoles = prev.circleMemberRoles[id]?.[activePersona.id] ?? [];
@@ -484,7 +693,7 @@ export function AppProvider({
               name: trimmedName,
               type: payload.type,
               status: 'Active',
-              location: payload.location.trim() || 'Nairobi, Kenya',
+              location,
               ruleVersion,
               quorumPercent: payload.quorumPercent,
               memberCount: 1,
@@ -494,7 +703,7 @@ export function AppProvider({
               monthlyDueKES: Math.max(0, payload.monthlyDueKES),
               nextMeetingDate: 'Inaugural Sitting — Pending Schedule',
               myStanding: 'In Good Standing',
-              description: payload.description.trim() || `${trimmedName} — structured non-custodial circle founded on MyCircle.`,
+              description,
             },
             ...prev.circles,
           ],
@@ -505,17 +714,17 @@ export function AppProvider({
               version: ruleVersion,
               effectiveDate: today,
               quorumPercent: payload.quorumPercent,
-              ordinaryMajorityPercent: 51,
-              specialMajorityPercent: 67,
-              noticeDays: 14,
+              ordinaryMajorityPercent,
+              specialMajorityPercent,
+              noticeDays,
               secretBallotThresholdKES: payload.secretBallotThresholdKES,
               proxyVotingAllowed: false,
               auditTrail: [
                 {
                   version: ruleVersion,
                   date: today,
-                  summary: `Inaugural circle constitution ratified at founding (${payload.quorumPercent}% quorum, secret ballot threshold KES ${payload.secretBallotThresholdKES.toLocaleString()}).`,
-                  approvedBy: activePersona.name,
+                  summary: `Inaugural circle constitution ratified at founding (${payload.quorumPercent}% quorum, ${noticeDays}d notice, secret ballot threshold KES ${payload.secretBallotThresholdKES.toLocaleString()}).`,
+                  approvedBy: payload.profileName?.trim() || activePersona.name,
                 },
               ],
             },
@@ -537,8 +746,12 @@ export function AppProvider({
           governanceAuditLog: [audit, ...prev.governanceAuditLog],
         };
       });
-      pushToast('New Circle Founded', `${trimmedName} is live with inaugural constitution ${ruleVersion}.`, 'success');
-      return id;
+      pushToast(
+        persistedToBackend ? 'Circle Created & Saved to PostgreSQL' : 'New Circle Founded',
+        `${trimmedName} is live with inaugural constitution ${ruleVersion}.`,
+        'success'
+      );
+      return { ok: true, circleId: id };
     },
     [guardWrite, activePersona, pushToast]
   );
@@ -821,8 +1034,28 @@ export function AppProvider({
         `Ref ${newEntry.referenceCode} for KES ${payload.amountKES.toLocaleString()} awaits Treasurer reconciliation.`,
         'success'
       );
+
+      // Persist to NestJS backend when authenticated
+      const apiClient = createNestJsApiClient();
+      if (apiClient && apiUser) {
+        const matchedMembership = apiUser.memberships.find(
+          (m) => (m.circle.configJson?.workspaceId as string) === payload.circleId || m.circleId === payload.circleId,
+        );
+        if (matchedMembership) {
+          apiClient
+            .recordContribution(matchedMembership.circleId, {
+              amountKES: payload.amountKES,
+              channel: payload.channel,
+              externalRef: newEntry.referenceCode,
+              note: newEntry.note,
+            })
+            .catch(() => {
+              // Local state remains intact if offline
+            });
+        }
+      }
     },
-    [guardWrite, activePersona.name, pushToast]
+    [guardWrite, activePersona.name, pushToast, apiUser]
   );
 
   const reconcileLedgerEntry = useCallback(
@@ -2183,6 +2416,8 @@ export function AppProvider({
         startJourney,
         setSearchOpen,
         activePersona,
+        apiUser,
+        syncFromBackend,
         isWriteBlocked,
         writeBlockReason,
         respondInvitation,

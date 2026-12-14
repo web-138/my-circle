@@ -1,11 +1,60 @@
+import { getCurrentFirebaseIdToken } from '../firebase';
+
 /**
  * NestJS Phase 1 HTTP Client for MyCircle Web (`ADR-001`, `API-002`).
  * Connects to the NestJS `/api/v1` backend when `VITE_API_BASE_URL` is configured.
  */
 
+export interface DiscoverableCircleApiRecord {
+  id: string;
+  name: string;
+  slug: string;
+  type: string;
+  visibility: string;
+  configJson?: Record<string, unknown>;
+  createdAt: string;
+  _count?: { memberships: number };
+}
+
+export interface MeRoleRecord {
+  role: {
+    id: string;
+    name: string;
+    permissionsJson: string[];
+  };
+}
+
+export interface MeMembershipRecord {
+  id: string;
+  circleId: string;
+  profileName: string;
+  status: string;
+  joinedAt: string;
+  circle: {
+    id: string;
+    name: string;
+    slug: string;
+    type: string;
+    visibility: string;
+    configJson?: Record<string, unknown>;
+  };
+  roles: MeRoleRecord[];
+}
+
+export interface MeApiResponse {
+  id: string;
+  firebaseUid: string;
+  displayName: string;
+  email: string | null;
+  phone: string | null;
+  locale: string;
+  discoverable: boolean;
+  memberships: MeMembershipRecord[];
+}
+
 export interface ApiClientConfig {
   baseUrl: string;
-  getAuthToken: () => string | null;
+  getAuthToken: () => Promise<string | null> | string | null;
   devUserId?: string;
 }
 
@@ -16,7 +65,7 @@ export class NestJsApiClient {
     const headers = new Headers(init.headers);
     headers.set('Content-Type', 'application/json');
 
-    const token = this.config.getAuthToken();
+    const token = await this.config.getAuthToken();
     if (token) {
       headers.set('Authorization', `Bearer ${token}`);
     } else if (this.config.devUserId) {
@@ -35,16 +84,34 @@ export class NestJsApiClient {
     return res.json() as Promise<T>;
   }
 
+  health() {
+    return this.request<{ module: string; status: string }>('/circles/health');
+  }
+
   getMe() {
-    return this.request('/users/me');
+    return this.request<MeApiResponse>('/users/me');
   }
 
   listDiscoverableCircles() {
-    return this.request('/circles/discover');
+    return this.request<DiscoverableCircleApiRecord[]>('/circles/discover');
   }
 
-  createCircle(body: { name: string; slug: string; type: string; visibility?: string; profileName?: string }) {
-    return this.request('/circles', { method: 'POST', body: JSON.stringify(body) });
+  getDiscoverableCircle(slug: string) {
+    return this.request<DiscoverableCircleApiRecord>(`/circles/discover/${encodeURIComponent(slug)}`);
+  }
+
+  createCircle(body: {
+    name: string;
+    slug: string;
+    type: 'chama' | 'welfare' | 'investment' | 'professional' | 'custom';
+    visibility?: 'private' | 'discoverable';
+    profileName?: string;
+    configJson?: Record<string, unknown>;
+  }) {
+    return this.request<{ id: string; slug: string; name: string; visibility: string }>('/circles', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
   }
 
   listCircleMembers(circleId: string) {
@@ -52,10 +119,47 @@ export class NestJsApiClient {
   }
 
   listAnnouncements(circleId: string) {
-    return this.request(`/circles/${circleId}/announcements`);
+    return this.request<Array<{ id: string; title: string; body: string; authorUserId: string; createdAt: string }>>(
+      `/circles/${circleId}/announcements`,
+    );
   }
 
   postAnnouncement(circleId: string, body: { title: string; body: string }) {
     return this.request(`/circles/${circleId}/announcements`, { method: 'POST', body: JSON.stringify(body) });
   }
+
+  listMeetings(circleId: string) {
+    return this.request(`/circles/${circleId}/meetings`);
+  }
+
+  listVotes(circleId: string) {
+    return this.request(`/circles/${circleId}/governance/votes`);
+  }
+
+  recordContribution(
+    circleId: string,
+    body: { amountKES: number; channel: string; externalRef: string; note?: string },
+  ) {
+    return this.request(`/circles/${circleId}/finance/contributions`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+}
+
+export function createNestJsApiClient(): NestJsApiClient | null {
+  const baseUrl = import.meta.env.VITE_API_BASE_URL;
+  if (!baseUrl) return null;
+
+  return new NestJsApiClient({
+    baseUrl,
+    getAuthToken: async () => {
+      const freshToken = await getCurrentFirebaseIdToken();
+      if (freshToken) return freshToken;
+      if (typeof window !== 'undefined') {
+        return window.sessionStorage.getItem('mycircle_firebase_token');
+      }
+      return null;
+    },
+  });
 }

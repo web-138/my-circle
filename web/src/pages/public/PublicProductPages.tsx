@@ -20,7 +20,7 @@ import {
   StaggerCascade,
   useReducedMotionState,
 } from '../../components/ui/MotionPrimitives';
-import { IntegrityBadge, StatusBadge } from '../../components/ui/Primitives';
+import { IntegrityBadge, PublicPageHero, StatusBadge } from '../../components/ui/Primitives';
 import { CommunityAnchorArtSVG } from '../../components/ui/EditorialArt';
 
 const PILLAR_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -35,21 +35,17 @@ export function PublicHowItWorks() {
   const { enterMemberWorkspace, openGovernanceSuite } = useApp();
 
   return (
-    <PageMotionShell motionKey="how-it-works" combo="slideLeft" className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div className="max-w-3xl mb-12 space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <IntegrityBadge classification="Confirmed Direction" />
-          <span className="text-xs font-bold uppercase tracking-[0.14em] text-amber-ink">
-            Five-Stage Connected Journey
-          </span>
-        </div>
-        <h1 className="font-serif text-3xl sm:text-5xl font-semibold text-forest-ink">
-          Five calm stages from first sign-in to lasting institutional record.
-        </h1>
-        <p className="text-base text-forest-ink/75 leading-relaxed">
-          Every stage connects member dignity, non-custodial money clarity, and Spec 04 rule-bound governance.
-        </p>
-      </div>
+    <PageMotionShell motionKey="how-it-works" combo="slideLeft">
+      <PublicPageHero
+        tone="dark"
+        breadcrumb="How It Works"
+        kicker="The Connected Ecosystem Journey"
+        title="From individual identity to shared collective progress."
+        lead="Five calm stages connecting member dignity, non-custodial money clarity, and Spec 04 rule-bound governance."
+        badges={<IntegrityBadge classification="Confirmed Direction" />}
+        maxWidth="6xl"
+      />
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
 
       <StaggerCascade className="space-y-5">
         {EXP_HOW_STAGES.map((s) => (
@@ -100,6 +96,7 @@ export function PublicHowItWorks() {
           Try Governance Suite
         </button>
       </div>
+      </div>
     </PageMotionShell>
   );
 }
@@ -121,16 +118,16 @@ export function PublicFeatures() {
   };
 
   return (
-    <PageMotionShell motionKey="features" combo="rise" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div className="max-w-3xl mb-8 space-y-2">
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-amber-ink">Five Integrated Pillars</p>
-        <h1 className="font-serif text-3xl sm:text-5xl font-semibold text-forest-ink">
-          Money, Community, Opportunity, Trust &amp; Intelligence.
-        </h1>
-        <p className="text-base text-forest-ink/75">
-          Select any pillar below to inspect its architectural classification, concrete capabilities, and live workspace flow.
-        </p>
-      </div>
+    <PageMotionShell motionKey="features" combo="rise">
+      <PublicPageHero
+        tone="dark"
+        breadcrumb="Features"
+        kicker="Five Integrated Pillars"
+        title="Money, Community, Opportunity, Trust & Intelligence."
+        lead="Five interconnected pillars working as one system — switch pillars below to inspect capabilities and launch live workspace demos."
+        maxWidth="7xl"
+      />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
 
       <div className="mb-8">
         <SlidingTabBar
@@ -198,6 +195,7 @@ export function PublicFeatures() {
           </div>
         </motion.div>
       </AnimatePresence>
+      </div>
     </PageMotionShell>
   );
 }
@@ -214,19 +212,17 @@ export function PublicSolutions({ initialAudience }: { initialAudience?: string 
   const activeRole = current.roleTabs[safeRoleIdx];
 
   return (
-    <PageMotionShell motionKey={`sol-${activeKey}`} combo="deckLift" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
-      <div className="max-w-3xl space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <IntegrityBadge classification={activeKey === 'organisations' ? 'Planned Architecture' : 'Confirmed Direction'} />
-          <span className="text-xs font-bold uppercase tracking-[0.14em] text-amber-ink">
-            Solutions by Group Structure
-          </span>
-        </div>
-        <h1 className="font-serif text-3xl sm:text-5xl font-semibold text-forest-ink">
-          {current.name}
-        </h1>
-        <p className="text-base text-forest-ink/75">{current.tagline}</p>
-      </div>
+    <PageMotionShell motionKey={`sol-${activeKey}`} combo="deckLift">
+      <PublicPageHero
+        tone="dark"
+        breadcrumb={`Solutions · ${current.name}`}
+        kicker="Solutions by Group Structure"
+        title={`MyCircle for ${current.name}.`}
+        lead={current.tagline}
+        badges={<IntegrityBadge classification={activeKey === 'organisations' ? 'Planned Architecture' : 'Confirmed Direction'} />}
+        maxWidth="7xl"
+      />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
 
       {/* Audience Selector Tabs */}
       <SlidingTabBar
@@ -372,6 +368,7 @@ export function PublicSolutions({ initialAudience }: { initialAudience?: string 
             </tbody>
           </table>
         </div>
+      </div>
       </div>
     </PageMotionShell>
   );

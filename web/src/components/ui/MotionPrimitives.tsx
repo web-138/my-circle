@@ -463,7 +463,7 @@ export function SlidingTabBar<T extends string>({
     <div
       className={
         variant === 'pill'
-          ? 'inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-ivory-warm border border-forest/10'
+          ? 'inline-flex max-w-full overflow-x-auto items-center gap-1 p-1 rounded-xl bg-ivory-warm border border-forest/10'
           : 'flex items-center gap-1 overflow-x-auto border-b border-forest/12 pb-px'
       }
       role="tablist"

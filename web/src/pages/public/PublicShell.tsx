@@ -37,9 +37,31 @@ export function PublicShell() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openMega, setOpenMega] = useState<MegaMenuKey>(null);
   const [mobileAccordion, setMobileAccordion] = useState<MegaMenuKey>('product');
+  const [scrolled, setScrolled] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
 
   const route = state.publicRoute;
+
+  const isDarkHeroRoute =
+    route === '/' ||
+    route === '/how-it-works' ||
+    route === '/features' ||
+    route === '/solutions' ||
+    route.startsWith('/solutions/') ||
+    route === '/about' ||
+    route === '/trust' ||
+    route === '/pricing' ||
+    route === '/help' ||
+    route === '/contact';
+
+  const isTransparent = isDarkHeroRoute && !scrolled && !mobileMenuOpen && !openMega;
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 36);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [route]);
 
   const go = (r: PublicRoute) => {
     setMobileMenuOpen(false);
@@ -124,7 +146,11 @@ export function PublicShell() {
       {/* Editorial Public Header with Keyboard-Accessible Desktop Mega-Menus */}
       <header
         ref={headerRef}
-        className="sticky top-[37px] z-30 bg-ivory/94 backdrop-blur-md border-b border-forest/10"
+        className={`sticky top-[37px] z-30 transition-all duration-300 border-b ${
+          isTransparent
+            ? 'bg-forest-deep/15 backdrop-blur-[6px] border-paper/10 text-paper'
+            : 'bg-ivory/95 backdrop-blur-md border-forest/10 text-forest-ink shadow-xs'
+        }`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <button
@@ -132,7 +158,7 @@ export function PublicShell() {
             className="cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-forest rounded-lg"
             aria-label="MyCircle Home"
           >
-            <MyCircleLogo />
+            <MyCircleLogo dark={isTransparent} />
           </button>
 
           {/* Desktop Navigation with Mega-Menus */}
@@ -144,9 +170,13 @@ export function PublicShell() {
               aria-controls="mega-product"
               onClick={() => setOpenMega((prev) => (prev === 'product' ? null : 'product'))}
               className={`inline-flex items-center gap-1 px-3 py-2 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
-                isProductActive || openMega === 'product'
-                  ? 'text-forest bg-forest/8'
-                  : 'text-forest-ink/75 hover:text-forest-ink hover:bg-forest/5'
+                isTransparent
+                  ? isProductActive || openMega === 'product'
+                    ? 'text-paper bg-paper/15'
+                    : 'text-paper/85 hover:text-paper hover:bg-paper/10'
+                  : isProductActive || openMega === 'product'
+                    ? 'text-forest bg-forest/8'
+                    : 'text-forest-ink/75 hover:text-forest-ink hover:bg-forest/5'
               }`}
             >
               Product
@@ -164,9 +194,13 @@ export function PublicShell() {
               aria-controls="mega-solutions"
               onClick={() => setOpenMega((prev) => (prev === 'solutions' ? null : 'solutions'))}
               className={`inline-flex items-center gap-1 px-3 py-2 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
-                isSolutionsActive || openMega === 'solutions'
-                  ? 'text-forest bg-forest/8'
-                  : 'text-forest-ink/75 hover:text-forest-ink hover:bg-forest/5'
+                isTransparent
+                  ? isSolutionsActive || openMega === 'solutions'
+                    ? 'text-paper bg-paper/15'
+                    : 'text-paper/85 hover:text-paper hover:bg-paper/10'
+                  : isSolutionsActive || openMega === 'solutions'
+                    ? 'text-forest bg-forest/8'
+                    : 'text-forest-ink/75 hover:text-forest-ink hover:bg-forest/5'
               }`}
             >
               Solutions
@@ -184,9 +218,13 @@ export function PublicShell() {
               aria-controls="mega-explore"
               onClick={() => setOpenMega((prev) => (prev === 'explore' ? null : 'explore'))}
               className={`inline-flex items-center gap-1 px-3 py-2 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
-                isExploreActive || openMega === 'explore'
-                  ? 'text-forest bg-forest/8'
-                  : 'text-forest-ink/75 hover:text-forest-ink hover:bg-forest/5'
+                isTransparent
+                  ? isExploreActive || openMega === 'explore'
+                    ? 'text-paper bg-paper/15'
+                    : 'text-paper/85 hover:text-paper hover:bg-paper/10'
+                  : isExploreActive || openMega === 'explore'
+                    ? 'text-forest bg-forest/8'
+                    : 'text-forest-ink/75 hover:text-forest-ink hover:bg-forest/5'
               }`}
             >
               Explore
@@ -207,9 +245,13 @@ export function PublicShell() {
                 key={item.route}
                 onClick={() => go(item.route)}
                 className={`px-3 py-2 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
-                  route === item.route
-                    ? 'text-forest bg-forest/8'
-                    : 'text-forest-ink/75 hover:text-forest-ink hover:bg-forest/5'
+                  isTransparent
+                    ? route === item.route
+                      ? 'text-paper bg-paper/15'
+                      : 'text-paper/85 hover:text-paper hover:bg-paper/10'
+                    : route === item.route
+                      ? 'text-forest bg-forest/8'
+                      : 'text-forest-ink/75 hover:text-forest-ink hover:bg-forest/5'
                 }`}
               >
                 {item.label}
@@ -221,13 +263,21 @@ export function PublicShell() {
           <div className="hidden md:flex items-center gap-2.5 shrink-0">
             <button
               onClick={() => go('/login')}
-              className="px-3.5 py-2 text-sm font-semibold text-forest-ink hover:text-forest transition-colors whitespace-nowrap cursor-pointer"
+              className={`px-3.5 py-2 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
+                isTransparent
+                  ? 'border border-paper/30 text-paper hover:bg-paper/12'
+                  : 'text-forest-ink hover:text-forest'
+              }`}
             >
               Sign In
             </button>
             <button
               onClick={() => enterMemberWorkspace('home')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-forest text-paper text-sm font-semibold hover:bg-forest-mid active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer shadow-xs ${
+                isTransparent
+                  ? 'bg-ivory text-forest-ink hover:bg-paper'
+                  : 'bg-forest text-paper hover:bg-forest-mid'
+              }`}
             >
               Open Member Demo
               <ArrowRight className="w-4 h-4" />
@@ -238,7 +288,9 @@ export function PublicShell() {
           <button
             onClick={() => setMobileMenuOpen(true)}
             aria-label="Open navigation menu"
-            className="lg:hidden p-2 rounded-lg text-forest-ink hover:bg-forest/8 cursor-pointer"
+            className={`lg:hidden p-2 rounded-lg cursor-pointer ${
+              isTransparent ? 'text-paper hover:bg-paper/10' : 'text-forest-ink hover:bg-forest/8'
+            }`}
           >
             <Menu className="w-6 h-6" />
           </button>
@@ -602,7 +654,7 @@ export function PublicShell() {
       </AnimatePresence>
 
       {/* Active Route View */}
-      <main className="flex-1">{renderPage()}</main>
+      <main className={isDarkHeroRoute ? 'flex-1 -mt-16' : 'flex-1'}>{renderPage()}</main>
 
       {/* Quiet Editorial Footer — Complete 21-Route Mirror */}
       <footer className="bg-forest-deep text-paper/85 border-t border-amber/25 mt-16">
