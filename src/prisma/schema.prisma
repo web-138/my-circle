@@ -20,9 +20,11 @@ model User {
   locale         String   @default("en")
   isMinor        Boolean  @default(false) @map("is_minor")
   guardianUserId String?  @map("guardian_user_id")
-  discoverable   Boolean  @default(false)
-  passkeyEnrolled Boolean @default(false) @map("passkey_enrolled")
-  createdAt      DateTime @default(now()) @map("created_at")
+  discoverable    Boolean  @default(false)
+  passkeyEnrolled Boolean  @default(false) @map("passkey_enrolled")
+  platformRole    String?  @map("platform_role")
+  staffPermissions Json    @default("[]") @map("staff_permissions")
+  createdAt       DateTime @default(now()) @map("created_at")
 
   memberships          CircleMembership[]
   verificationRequests VerificationRequest[]

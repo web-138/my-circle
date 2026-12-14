@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MyCircle — Platform Administration POC (DOM-023)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --forest: #174C3C;
+      --forest-deep: #0F3529;
+      --forest-ink: #0B261E;
+      --forest-mid: #1F614D;
+      --forest-tint: #E9F0ED;
+      --ivory: #F7F5EF;
+      --ivory-warm: #EFECE3;
+      --paper: #FCFBF8;
+      --amber: #C79A52;
+      --amber-light: #E2BA78;
+      --amber-dark: #875E1D;
+      --amber-tint: #FBF5E8;
+      --ink: #16201C;
+      --ink-muted: #52625B;
+      --border: rgba(23, 76, 60, 0.14);
+      --ok-bg: #E6F4EC;
+      --ok-fg: #14532D;
+      --warn-bg: #FEF3C7;
+      --warn-fg: #78350F;
+      --danger-bg: #FEE2E2;
+      --danger-fg: #991B1B;
+      --info-bg: #E0F2FE;
+      --info-fg: #075985;
+      --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-serif: 'Newsreader', Georgia, serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--ivory);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    h1, h2, h3, .serif {
+      font-family: var(--font-serif);
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+    .topbar {
+      background: var(--forest-deep);
+      color: var(--paper);
+      border-bottom: 1px solid rgba(199, 154, 82, 0.35);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--ivory);
+      color: var(--forest);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 14px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .pill-amber { background: rgba(199, 154, 82, 0.2); color: var(--amber-light); border: 1px solid rgba(199, 154, 82, 0.45); }
+    .pill-ok { background: var(--ok-bg); color: var(--ok-fg); }
+    .pill-warn { background: var(--warn-bg); color: var(--warn-fg); }
+    .pill-danger { background: var(--danger-bg); color: var(--danger-fg); }
+    .pill-info { background: var(--info-bg); color: var(--info-fg); }
+    .pill-neutral { background: var(--ivory-warm); color: var(--ink-muted); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      min-height: calc(100vh - 61px);
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+    .sidebar {
+      background: var(--paper);
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .nav-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--ink-muted);
+      padding: 8px 12px 4px;
+    }
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .nav-btn:hover { background: var(--ivory-warm); }
+    .nav-btn.active {
+      background: var(--forest);
+      color: var(--paper);
+    }
+    .nav-count {
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(23, 76, 60, 0.1);
+      color: var(--forest);
+    }
+    .nav-btn.active .nav-count {
+      background: rgba(252, 251, 248, 0.2);
+      color: var(--paper);
+    }
+    .main {
+      padding: 24px 28px 48px;
+      max-width: 1280px;
+    }
+    .safeguard-bar {
+      background: var(--amber-tint);
+      border: 1px solid rgba(199, 154, 82, 0.45);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 12.5px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .page-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .kicker {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--amber-dark);
+      margin-bottom: 4px;
+    }
+    .page-title { font-size: 32px; color: var(--forest-ink); }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 2px 8px rgba(15, 53, 41, 0.04);
+    }
+    .kpi-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-muted); }
+    .kpi-val { font-family: var(--font-serif); font-size: 34px; font-weight: 500; color: var(--forest-ink); margin: 4px 0; }
+    .kpi-sub { font-size: 12px; color: var(--ink-muted); }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    input, select, textarea {
+      font: inherit;
+      font-size: 13px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--ivory);
+      color: var(--ink);
+    }
+    .btn {
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 8px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--paper);
+      color: var(--forest-ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { background: var(--ivory-warm); }
+    .btn-primary { background: var(--forest); color: var(--paper); border-color: var(--forest); }
+    .btn-primary:hover { background: var(--forest-mid); }
+    .btn-danger { background: var(--danger-bg); color: var(--danger-fg); border-color: rgba(153, 27, 27, 0.25); }
+    .btn-sm { padding: 5px 10px; font-size: 11.5px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--ivory);
+    }
+    td {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 14px; background: var(--paper); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 38, 30, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--paper);
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      max-width: 480px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: 0 24px 56px rgba(11, 38, 30, 0.25);
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--forest-deep);
+      color: var(--paper);
+      border: 1px solid rgba(199, 154, 82, 0.45);
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      display: none;
+      z-index: 200;
+      max-width: 360px;
+    }
+    .toast.show { display: block; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">MC</div>
+      <div>
+        <div style="font-weight:800; font-size:15px; letter-spacing:-0.01em;">MyCircle Platform Administration</div>
+        <div style="font-size:11px; opacity:0.75;">DOM-023 · DEC-47 Staff RBAC · UI/UX Audit POC</div>
+      </div>
+      <span class="pill pill-amber" id="mode-badge">Offline POC Mode</span>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+      <input id="api-url" type="text" value="http://localhost:3011/api/v1" style="width:220px; background:rgba(255,255,255,0.1); color:#fff; border-color:rgba(255,255,255,0.22); font-size:12px;" title="NestJS API Base URL" />
+      <input id="staff-id" type="text" placeholder="Staff User ID (x-user-id)" style="width:190px; background:rgba(255,255,255,0.1); color:#fff; border-color:rgba(255,255,255,0.22); font-size:12px;" />
+      <button class="btn btn-sm" style="background:var(--amber); color:var(--forest-ink); border:none;" onclick="connectLiveApi()">Connect Live API</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="nav-label">Operations</div>
+      <button class="nav-btn active" data-view="overview" onclick="switchView('overview')">Overview &amp; Health</button>
+      <button class="nav-btn" data-view="circles" onclick="switchView('circles')">Circles &amp; Subscriptions <span class="nav-count" id="cnt-circles">0</span></button>
+      <button class="nav-btn" data-view="users" onclick="switchView('users')">Users &amp; Staff RBAC <span class="nav-count" id="cnt-users">0</span></button>
+      <div class="nav-label" style="margin-top:8px;">Trust &amp; Triage</div>
+      <button class="nav-btn" data-view="verifications" onclick="switchView('verifications')">KYC &amp; Verifications <span class="nav-count" id="cnt-verif">0</span></button>
+      <button class="nav-btn" data-view="support" onclick="switchView('support')">Support Desk <span class="nav-count" id="cnt-tickets">0</span></button>
+      <div class="nav-label" style="margin-top:8px;">Governance &amp; Audit</div>
+      <button class="nav-btn" data-view="audit" onclick="switchView('audit')">Audit Log &amp; Outbox</button>
+
+      <div style="margin-top:auto; padding:12px; border-radius:12px; background:var(--ivory); border:1px solid var(--border); font-size:11.5px; color:var(--ink-muted);">
+        <strong style="color:var(--forest-ink); display:block; margin-bottom:4px;">Boundary Guarantee</strong>
+        Staff cannot access Circle member rosters, financial ledgers, welfare cases, or secret ballots (REQ-005).
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="safeguard-bar">
+        <div>
+          <strong>DEC-47 &amp; REQ-005 Compliance Boundary:</strong> Platform Staff privileges are strictly separated from Circle governance authority. Every moderation, KYC, ticket, or role action writes an immutable <span class="mono">AuditLog</span> + <span class="mono">OutboxEvent</span>.
+        </div>
+        <span class="pill pill-info">Audit Ready</span>
+      </div>
+
+      <div id="view-root"></div>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal">
+      <h2 id="modal-title" style="font-size:22px; margin-bottom:6px;">Action</h2>
+      <p id="modal-sub" style="font-size:13px; color:var(--ink-muted); margin-top:0;"></p>
+      <div id="modal-body" style="display:flex; flex-direction:column; gap:10px; margin:14px 0;"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+        <button class="btn" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" id="modal-confirm">Confirm &amp; Log Audit</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STATE = {
+      view: 'overview',
+      liveMode: false,
+      overview: {
+        users: { total: 6, staff: 1 },
+        circles: { total: 6, active: 5, suspended: 0, archived: 1 },
+        queues: { pendingVerifications: 1, openTickets: 2, pendingOutbox: 0, failedOutbox: 0 },
+        subscriptionsByTier: [{ tier: 'free', count: 5 }, { tier: 'plus', count: 1 }],
+        complianceGates: { dpa2019Boundary: 'non_custodial_verified', cbkPaymentGate: 'OQ-013_pending_legal_signoff' },
+      },
+      circles: [
+        { id: 'c1', name: 'Kilimani Builders Collective', slug: 'kilimani-builders-collective', type: 'investment', visibility: 'discoverable', status: 'active', _count: { memberships: 5 }, subscription: { tier: 'plus', memberLimit: 60, status: 'active' } },
+        { id: 'c2', name: 'Umoja Welfare Group', slug: 'umoja-welfare-group', type: 'welfare', visibility: 'discoverable', status: 'active', _count: { memberships: 5 }, subscription: { tier: 'free', memberLimit: 50, status: 'active' } },
+        { id: 'c3', name: 'Karen Equity Partners', slug: 'karen-equity-partners', type: 'investment', visibility: 'private', status: 'active', _count: { memberships: 1 }, subscription: { tier: 'free', memberLimit: 25, status: 'active' } },
+        { id: 'c4', name: 'Nairobi Tech Founders (Archived)', slug: 'nairobi-tech-founders', type: 'professional', visibility: 'private', status: 'archived', _count: { memberships: 5 }, subscription: { tier: 'free', memberLimit: 25, status: 'active' } },
+      ],
+      users: [
+        { id: 'u-admin', displayName: 'Platform Operations Lead', email: 'admin@mycircle.ke', platformRole: 'super_admin', staffPermissions: ['*'], discoverable: false, passkeyEnrolled: true, _count: { memberships: 0 } },
+        { id: 'u-amina', displayName: 'Amina Ochieng', email: 'amina.ochieng@mycircle.ke', platformRole: null, staffPermissions: [], discoverable: false, passkeyEnrolled: false, _count: { memberships: 3 } },
+        { id: 'u-brian', displayName: 'Brian Kamau', email: 'brian.kamau@mycircle.ke', platformRole: null, staffPermissions: [], discoverable: false, passkeyEnrolled: false, _count: { memberships: 3 } },
+        { id: 'u-grace', displayName: 'Grace Mwangi', email: 'grace.mwangi@mycircle.ke', platformRole: null, staffPermissions: [], discoverable: false, passkeyEnrolled: false, _count: { memberships: 3 } },
+        { id: 'u-david', displayName: 'David Njoroge', email: 'david.njoroge@mycircle.ke', platformRole: null, staffPermissions: [], discoverable: false, passkeyEnrolled: false, _count: { memberships: 3 } },
+        { id: 'u-sarah', displayName: 'Sarah Wanjiku', email: 'sarah.wanjiku@mycircle.ke', platformRole: null, staffPermissions: [], discoverable: false, passkeyEnrolled: false, _count: { memberships: 3 } },
+      ],
+      verifications: [
+        { id: 'vr-1', tier: 'tier_2_officer', status: 'pending', evidenceRef: 'SYNTH-ID-BRIAN-2026', county: 'Kiambu', ward: 'Ruiru', standing: 'Good Standing — KBC', user: { displayName: 'Brian Kamau', email: 'brian.kamau@mycircle.ke' }, createdAt: '2026-12-14T10:15:00Z' },
+        { id: 'vr-2', tier: 'tier_2_officer', status: 'approved', evidenceRef: 'SYNTH-ID-AMINA-2026', county: 'Nairobi', ward: 'Kilimani', standing: 'Verified Treasurer — KBC', user: { displayName: 'Amina Ochieng', email: 'amina.ochieng@mycircle.ke' }, createdAt: '2026-12-13T16:40:00Z' },
+      ],
+      tickets: [
+        { id: 'tk-1', category: 'Statement Reconciliation', priority: 'high', status: 'open', circleId: 'c1', userId: 'u-amina', createdAt: '2026-12-14T09:10:00Z' },
+        { id: 'tk-2', category: 'Minutes Lock Inquiry', priority: 'normal', status: 'in_progress', circleId: 'c2', userId: 'u-grace', createdAt: '2026-12-13T18:20:00Z' },
+      ],
+      auditLogs: [
+        { id: 'aud-1', actorUserId: 'u-admin', action: 'admin.verification_reviewed', resourceType: 'verification_request', resourceId: 'vr-2', metadataJson: { decision: 'approved', tier: 'tier_2_officer' }, createdAt: '2026-12-14T08:00:00Z' },
+      ],
+      outbox: [
+        { id: 'out-1', eventName: 'admin.policy_enforced', status: 'dispatched', createdAt: '2026-12-14T08:00:00Z' },
+      ],
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 3500);
+    }
+
+    async function apiFetch(path, opts = {}) {
+      const base = document.getElementById('api-url').value.replace(/\/$/, '');
+      const staffId = document.getElementById('staff-id').value.trim();
+      const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+      if (staffId) headers['x-user-id'] = staffId;
+      const res = await fetch(`${base}${path}`, { ...opts, headers });
+      if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+      return res.json();
+    }
+
+    async function connectLiveApi() {
+      try {
+        const [overview, circles, users, verifications, tickets, auditLogs, outbox] = await Promise.all([
+          apiFetch('/admin/overview'),
+          apiFetch('/admin/circles'),
+          apiFetch('/admin/users'),
+          apiFetch('/admin/verifications'),
+          apiFetch('/admin/tickets'),
+          apiFetch('/admin/audit-logs'),
+          apiFetch('/admin/outbox'),
+        ]);
+        Object.assign(STATE, { liveMode: true, overview, circles, users, verifications, tickets, auditLogs, outbox });
+        document.getElementById('mode-badge').textContent = 'Live PostgreSQL API';
+        document.getElementById('mode-badge').className = 'pill pill-ok';
+        render();
+        showToast('Connected to live NestJS /api/v1/admin backend.');
+      } catch (err) {
+        showToast(`API connection failed: ${err.message}`);
+      }
+    }
+
+    function switchView(view) {
+      STATE.view = view;
+      document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+      render();
+    }
+
+    function openModal(title, sub, bodyHtml, onConfirm) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-sub').textContent = sub;
+      document.getElementById('modal-body').innerHTML = bodyHtml;
+      document.getElementById('modal-confirm').onclick = onConfirm;
+      document.getElementById('modal-backdrop').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-backdrop').classList.remove('open');
+    }
+
+    function badgeForStatus(s) {
+      if (s === 'active' || s === 'approved' || s === 'resolved' || s === 'dispatched') return 'pill-ok';
+      if (s === 'pending' || s === 'open' || s === 'in_progress') return 'pill-warn';
+      if (s === 'suspended' || s === 'rejected' || s === 'failed') return 'pill-danger';
+      return 'pill-neutral';
+    }
+
+    function updateCounts() {
+      document.getElementById('cnt-circles').textContent = STATE.circles.length;
+      document.getElementById('cnt-users').textContent = STATE.users.length;
+      document.getElementById('cnt-verif').textContent = STATE.verifications.filter((v) => v.status === 'pending').length;
+      document.getElementById('cnt-tickets').textContent = STATE.tickets.filter((t) => t.status === 'open' || t.status === 'in_progress').length;
+    }
+
+    function render() {
+      updateCounts();
+      const root = document.getElementById('view-root');
+      const v = STATE.view;
+
+      if (v === 'overview') {
+        const o = STATE.overview;
+        root.innerHTML = `
+          <div class="page-head">
+            <div><div class="kicker">Platform Operations</div><h1 class="page-title">Overview &amp; System Health</h1></div>
+            <span class="pill pill-info">Non-Custodial Boundary Verified</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="card"><div class="kpi-label">Registered Users</div><div class="kpi-val">${o.users.total}</div><div class="kpi-sub">${o.users.staff} platform staff assigned</div></div>
+            <div class="card"><div class="kpi-label">Circles (Metadata Only)</div><div class="kpi-val">${o.circles.total}</div><div class="kpi-sub">${o.circles.active} active · ${o.circles.suspended} suspended · ${o.circles.archived} archived</div></div>
+            <div class="card"><div class="kpi-label">Pending Verifications</div><div class="kpi-val">${o.queues.pendingVerifications}</div><div class="kpi-sub">Tier 1 / Tier 2 KYC queue</div></div>
+            <div class="card"><div class="kpi-label">Open Support Tickets</div><div class="kpi-val">${o.queues.openTickets}</div><div class="kpi-sub">Outbox pending: ${o.queues.pendingOutbox} · failed: ${o.queues.failedOutbox}</div></div>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:16px;">
+            <div class="card">
+              <h2 style="font-size:20px; margin-bottom:10px;">Subscriptions by Tier</h2>
+              ${o.subscriptionsByTier.map((s) => `<div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border);"><span style="text-transform:capitalize; font-weight:600;">${s.tier}</span><strong>${s.count} circles</strong></div>`).join('')}
+            </div>
+            <div class="card">
+              <h2 style="font-size:20px; margin-bottom:10px;">Regulatory &amp; Legal Gates</h2>
+              <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border);"><span>Kenya DPA 2019 Non-Custodial</span><span class="pill pill-ok">${o.complianceGates.dpa2019Boundary}</span></div>
+              <div style="display:flex; justify-content:space-between; padding:8px 0;"><span>CBK / Payment Provider Gate</span><span class="pill pill-warn">${o.complianceGates.cbkPaymentGate}</span></div>
+            </div>
+          </div>`;
+      } else if (v === 'circles') {
+        root.innerHTML = `
+          <div class="page-head">
+            <div><div class="kicker">Circle Isolation Preserved (BR-002)</div><h1 class="page-title">Circles &amp; Subscriptions</h1></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Circle</th><th>Type</th><th>Visibility</th><th>Members</th><th>Subscription</th><th>Status</th><th>Staff Actions</th></tr></thead>
+              <tbody>
+                ${STATE.circles.map((c) => `
+                  <tr>
+                    <td><strong>${c.name}</strong><div class="mono" style="color:var(--ink-muted);">${c.slug}</div></td>
+                    <td>${c.type}</td>
+                    <td><span class="pill ${c.visibility === 'discoverable' ? 'pill-info' : 'pill-neutral'}">${c.visibility}</span></td>
+                    <td>${c._count?.memberships ?? 0}</td>
+                    <td>${c.subscription ? `${c.subscription.tier} (max ${c.subscription.memberLimit})` : 'free'}</td>
+                    <td><span class="pill ${badgeForStatus(c.status)}">${c.status}</span></td>
+                    <td>
+                      <button class="btn btn-sm" onclick="promptCircleStatus('${c.id}', '${c.name}', '${c.status}')">Status</button>
+                      <button class="btn btn-sm" onclick="promptSubscription('${c.id}', '${c.name}')">Plan</button>
+                    </td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>`;
+      } else if (v === 'users') {
+        root.innerHTML = `
+          <div class="page-head">
+            <div><div class="kicker">Least-Privilege Staff RBAC (DEC-47)</div><h1 class="page-title">Users &amp; Staff Roles</h1></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>User</th><th>Email</th><th>Platform Staff Role</th><th>Circles</th><th>Passkey</th><th>Actions</th></tr></thead>
+              <tbody>
+                ${STATE.users.map((u) => `
+                  <tr>
+                    <td><strong>${u.displayName}</strong></td>
+                    <td class="mono">${u.email || '—'}</td>
+                    <td>${u.platformRole ? `<span class="pill pill-amber">${u.platformRole}</span>` : '<span class="pill pill-neutral">Member Only</span>'}</td>
+                    <td>${u._count?.memberships ?? 0}</td>
+                    <td>${u.passkeyEnrolled ? 'Enrolled' : 'No'}</td>
+                    <td><button class="btn btn-sm" onclick="promptStaffRole('${u.id}', '${u.displayName}', '${u.platformRole || ''}')">Assign Staff Role</button></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>`;
+      } else if (v === 'verifications') {
+        root.innerHTML = `
+          <div class="page-head">
+            <div><div class="kicker">Identity &amp; Officer Vetting</div><h1 class="page-title">KYC &amp; Verification Queue</h1></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Applicant</th><th>Tier</th><th>Evidence Ref</th><th>County / Ward</th><th>Status</th><th>Review</th></tr></thead>
+              <tbody>
+                ${STATE.verifications.map((vr) => `
+                  <tr>
+                    <td><strong>${vr.user?.displayName || vr.userId}</strong><div class="mono">${vr.user?.email || ''}</div></td>
+                    <td>${vr.tier}</td>
+                    <td class="mono">${vr.evidenceRef}</td>
+                    <td>${vr.county || '—'} / ${vr.ward || '—'}</td>
+                    <td><span class="pill ${badgeForStatus(vr.status)}">${vr.status}</span></td>
+                    <td>
+                      ${vr.status === 'pending' ? `
+                        <button class="btn btn-primary btn-sm" onclick="reviewVerification('${vr.id}', 'approved')">Approve</button>
+                        <button class="btn btn-danger btn-sm" onclick="reviewVerification('${vr.id}', 'resubmission_requested')">Request Resubmission</button>
+                      ` : '<span style="font-size:12px; color:var(--ink-muted);">Reviewed</span>'}
+                    </td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>`;
+      } else if (v === 'support') {
+        root.innerHTML = `
+          <div class="page-head">
+            <div><div class="kicker">Operational Triage</div><h1 class="page-title">Support &amp; Incident Desk</h1></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Ticket ID</th><th>Category</th><th>Priority</th><th>Status</th><th>Created</th><th>Transition</th></tr></thead>
+              <tbody>
+                ${STATE.tickets.map((t) => `
+                  <tr>
+                    <td class="mono">${t.id}</td>
+                    <td><strong>${t.category}</strong></td>
+                    <td><span class="pill ${t.priority === 'high' || t.priority === 'urgent' ? 'pill-danger' : 'pill-neutral'}">${t.priority}</span></td>
+                    <td><span class="pill ${badgeForStatus(t.status)}">${t.status}</span></td>
+                    <td>${(t.createdAt || '').slice(0, 10)}</td>
+                    <td>
+                      ${t.status === 'open' ? `<button class="btn btn-sm" onclick="transitionTicket('${t.id}', 'in_progress')">Start Progress</button>` : ''}
+                      ${t.status !== 'resolved' && t.status !== 'closed' ? `<button class="btn btn-primary btn-sm" onclick="transitionTicket('${t.id}', 'resolved')">Resolve</button>` : ''}
+                    </td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>`;
+      } else if (v === 'audit') {
+        root.innerHTML = `
+          <div class="page-head">
+            <div><div class="kicker">Immutable Accountability</div><h1 class="page-title">Audit Log &amp; Outbox Events</h1></div>
+          </div>
+          <h2 style="font-size:20px; margin-bottom:10px;">Recent Platform Audit Log</h2>
+          <div class="table-wrap" style="margin-bottom:22px;">
+            <table>
+              <thead><tr><th>Action</th><th>Resource</th><th>Actor</th><th>Metadata</th><th>Timestamp</th></tr></thead>
+              <tbody>
+                ${STATE.auditLogs.map((a) => `
+                  <tr>
+                    <td class="mono"><strong>${a.action}</strong></td>
+                    <td class="mono">${a.resourceType}:${a.resourceId}</td>
+                    <td class="mono">${a.actorUserId}</td>
+                    <td class="mono">${JSON.stringify(a.metadataJson)}</td>
+                    <td class="mono">${(a.createdAt || '').slice(0, 19).replace('T', ' ')}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+          <h2 style="font-size:20px; margin-bottom:10px;">Outbox Event Queue</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Event Name</th><th>Status</th><th>Timestamp</th></tr></thead>
+              <tbody>
+                ${STATE.outbox.map((e) => `
+                  <tr>
+                    <td class="mono"><strong>${e.eventName}</strong></td>
+                    <td><span class="pill ${badgeForStatus(e.status)}">${e.status}</span></td>
+                    <td class="mono">${(e.createdAt || '').slice(0, 19).replace('T', ' ')}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>`;
+      }
+    }
+
+    function recordLocalAudit(action, resourceType, resourceId, metadataJson) {
+      STATE.auditLogs.unshift({
+        id: `aud-${Date.now()}`,
+        actorUserId: 'u-admin',
+        action,
+        resourceType,
+        resourceId,
+        metadataJson,
+        createdAt: new Date().toISOString(),
+      });
+    }
+
+    function promptCircleStatus(id, name, current) {
+      openModal(
+        `Update Status: ${name}`,
+        'Requires a documented policy reason (DEC-47).',
+        `<select id="m-status"><option value="active" ${current==='active'?'selected':''}>active</option><option value="suspended" ${current==='suspended'?'selected':''}>suspended</option><option value="archived" ${current==='archived'?'selected':''}>archived</option></select>
+         <textarea id="m-reason" rows="3" placeholder="Policy enforcement reason..."></textarea>`,
+        async () => {
+          const status = document.getElementById('m-status').value;
+          const reason = document.getElementById('m-reason').value.trim();
+          if (!reason) return showToast('Reason is required.');
+          if (STATE.liveMode) {
+            await apiFetch(`/admin/circles/${id}/status`, { method: 'POST', body: JSON.stringify({ status, reason }) });
+            await connectLiveApi();
+          } else {
+            const c = STATE.circles.find((x) => x.id === id);
+            if (c) c.status = status;
+            recordLocalAudit('admin.circle_status_updated', 'circle', id, { status, reason });
+            render();
+          }
+          closeModal();
+          showToast(`Circle status updated to ${status}.`);
+        }
+      );
+    }
+
+    function promptSubscription(id, name) {
+      openModal(
+        `Update Subscription: ${name}`,
+        'Entitlement limits never override security/safeguard permissions (REQ-005).',
+        `<select id="m-tier"><option value="free">free</option><option value="plus">plus</option><option value="pro">pro</option><option value="enterprise">enterprise</option></select>
+         <input id="m-limit" type="number" value="60" min="1" />`,
+        async () => {
+          const tier = document.getElementById('m-tier').value;
+          const memberLimit = Number(document.getElementById('m-limit').value) || 25;
+          if (STATE.liveMode) {
+            await apiFetch(`/admin/circles/${id}/subscription`, { method: 'POST', body: JSON.stringify({ tier, memberLimit, status: 'active' }) });
+            await connectLiveApi();
+          } else {
+            const c = STATE.circles.find((x) => x.id === id);
+            if (c) c.subscription = { tier, memberLimit, status: 'active' };
+            recordLocalAudit('admin.subscription_updated', 'subscription', id, { tier, memberLimit });
+            render();
+          }
+          closeModal();
+          showToast(`Subscription updated to ${tier}.`);
+        }
+      );
+    }
+
+    function promptStaffRole(id, name, current) {
+      openModal(
+        `Staff RBAC: ${name}`,
+        'Assign or revoke scoped Platform Staff role (DEC-47).',
+        `<select id="m-role">
+          <option value="">Member Only (Revoke Staff)</option>
+          <option value="super_admin" ${current==='super_admin'?'selected':''}>super_admin</option>
+          <option value="trust_safety_officer" ${current==='trust_safety_officer'?'selected':''}>trust_safety_officer</option>
+          <option value="support_agent" ${current==='support_agent'?'selected':''}>support_agent</option>
+          <option value="compliance_auditor" ${current==='compliance_auditor'?'selected':''}>compliance_auditor</option>
+        </select>
+        <input id="m-role-reason" type="text" placeholder="Justification..." />`,
+        async () => {
+          const val = document.getElementById('m-role').value || null;
+          const reason = document.getElementById('m-role-reason').value.trim();
+          if (STATE.liveMode) {
+            await apiFetch(`/admin/users/${id}/staff-role`, { method: 'POST', body: JSON.stringify({ platformRole: val, reason }) });
+            await connectLiveApi();
+          } else {
+            const u = STATE.users.find((x) => x.id === id);
+            if (u) u.platformRole = val;
+            recordLocalAudit(val ? 'admin.staff_role_granted' : 'admin.staff_role_revoked', 'user', id, { nextRole: val, reason });
+            render();
+          }
+          closeModal();
+          showToast(`Updated staff role for ${name}.`);
+        }
+      );
+    }
+
+    async function reviewVerification(id, decision) {
+      if (STATE.liveMode) {
+        await apiFetch(`/admin/verifications/${id}/review`, { method: 'POST', body: JSON.stringify({ decision }) });
+        await connectLiveApi();
+      } else {
+        const vr = STATE.verifications.find((x) => x.id === id);
+        if (vr) vr.status = decision;
+        recordLocalAudit('admin.verification_reviewed', 'verification_request', id, { decision });
+        render();
+      }
+      showToast(`Verification marked ${decision}.`);
+    }
+
+    async function transitionTicket(id, status) {
+      if (STATE.liveMode) {
+        await apiFetch(`/admin/tickets/${id}/transition`, { method: 'POST', body: JSON.stringify({ status }) });
+        await connectLiveApi();
+      } else {
+        const tk = STATE.tickets.find((x) => x.id === id);
+        if (tk) tk.status = status;
+        recordLocalAudit('admin.support_ticket_updated', 'support_ticket', id, { status });
+        render();
+      }
+      showToast(`Ticket updated to ${status}.`);
+    }
+
+    render();
+  </script>
+</body>
+</html>

@@ -48,6 +48,17 @@ const SEED_USERS = [
     locale: 'en',
     discoverable: false,
   },
+  {
+    key: 'platform_admin',
+    firebaseUid: 'seed:platform-admin',
+    displayName: 'Platform Operations Lead',
+    email: 'admin@mycircle.ke',
+    phone: '+254 709 440 200',
+    locale: 'en',
+    discoverable: false,
+    platformRole: 'super_admin',
+    staffPermissions: ['*'],
+  },
 ];
 
 const ROLE_DEFINITIONS = [
@@ -255,7 +266,13 @@ async function main() {
   for (const u of SEED_USERS) {
     const user = await prisma.user.upsert({
       where: { firebaseUid: u.firebaseUid },
-      update: { displayName: u.displayName, email: u.email, phone: u.phone },
+      update: {
+        displayName: u.displayName,
+        email: u.email,
+        phone: u.phone,
+        platformRole: u.platformRole ?? null,
+        staffPermissions: u.staffPermissions ?? [],
+      },
       create: {
         firebaseUid: u.firebaseUid,
         displayName: u.displayName,
@@ -263,6 +280,8 @@ async function main() {
         phone: u.phone,
         locale: u.locale,
         discoverable: u.discoverable,
+        platformRole: u.platformRole ?? null,
+        staffPermissions: u.staffPermissions ?? [],
       },
     });
     userByKey[u.key] = user;
@@ -364,6 +383,105 @@ async function main() {
         title: 'Monthly Welfare Standing & Confidential Support Desk',
         body: 'Members needing confidential medical or bereavement assistance may submit an intake request directly to the Welfare Officer.',
       },
+    });
+  }
+
+  // Seed Ledgers & Contributions for kbc & uwg
+  if (kbc && (await prisma.contribution.count({ where: { circleId: kbc.id } })) === 0) {
+    const ledger = await prisma.financialLedger.create({
+      data: { circleId: kbc.id, name: 'General Contributions' },
+    });
+    await prisma.contribution.createMany({
+      data: [
+        { circleId: kbc.id, ledgerId: ledger.id, userId: userByKey.amina.id, amountKes: 25000, reconciliationType: 'provider_verified' },
+        { circleId: kbc.id, ledgerId: ledger.id, userId: userByKey.brian.id, amountKes: 25000, reconciliationType: 'provider_verified' },
+        { circleId: kbc.id, ledgerId: ledger.id, userId: userByKey.david.id, amountKes: 25000, reconciliationType: 'manual', reconciledByUserId: userByKey.amina.id },
+        { circleId: kbc.id, ledgerId: ledger.id, userId: userByKey.grace.id, amountKes: 25000, reconciliationType: 'provider_verified' },
+        { circleId: kbc.id, ledgerId: ledger.id, userId: userByKey.sarah.id, amountKes: 25000, reconciliationType: 'provider_verified' },
+      ],
+    });
+  }
+  if (uwg && (await prisma.contribution.count({ where: { circleId: uwg.id } })) === 0) {
+    const ledger = await prisma.financialLedger.create({
+      data: { circleId: uwg.id, name: 'Welfare Monthly Pool' },
+    });
+    await prisma.contribution.createMany({
+      data: [
+        { circleId: uwg.id, ledgerId: ledger.id, userId: userByKey.amina.id, amountKes: 3500, reconciliationType: 'provider_verified' },
+        { circleId: uwg.id, ledgerId: ledger.id, userId: userByKey.grace.id, amountKes: 3500, reconciliationType: 'provider_verified' },
+        { circleId: uwg.id, ledgerId: ledger.id, userId: userByKey.brian.id, amountKes: 3500, reconciliationType: 'manual', reconciledByUserId: userByKey.grace.id },
+      ],
+    });
+  }
+
+  // Seed Meetings & Votes for kbc & uwg
+  if (kbc && (await prisma.meeting.count({ where: { circleId: kbc.id } })) === 0) {
+    await prisma.meeting.createMany({
+      data: [
+        { circleId: kbc.id, title: 'KBC Monthly Syndicate Sitting — Parcel B Survey Review', scheduledAt: new Date(Date.now() + 5 * 86400000), status: 'scheduled' },
+        { circleId: kbc.id, title: 'KBC Q3 Capital Audit & AGM', scheduledAt: new Date(Date.now() - 25 * 86400000), status: 'completed' },
+      ],
+    });
+  }
+  if (uwg && (await prisma.meeting.count({ where: { circleId: uwg.id } })) === 0) {
+    await prisma.meeting.create({
+      data: { circleId: uwg.id, title: 'Umoja Welfare Monthly Standing Review', scheduledAt: new Date(Date.now() + 9 * 86400000), status: 'scheduled' },
+    });
+  }
+  if (kbc && (await prisma.vote.count({ where: { circleId: kbc.id } })) === 0) {
+    await prisma.vote.createMany({
+      data: [
+        { circleId: kbc.id, title: 'Approve KES 1.4M Perimeter Wall & Borehole Contract (Parcel B)', ballotType: 'secret', quorumPct: 60, status: 'open' },
+        { circleId: kbc.id, title: 'Adopt GOV-RULE-KBC-v2.1 Constitution Amendment', ballotType: 'secret', quorumPct: 60, status: 'closed' },
+      ],
+    });
+  }
+
+  // Seed sample verification requests & support tickets for Platform Administration
+  if ((await prisma.verificationRequest.count()) === 0) {
+    await prisma.verificationRequest.createMany({
+      data: [
+        {
+          userId: userByKey.brian.id,
+          tier: 'tier_2_officer',
+          status: 'pending',
+          evidenceRef: 'SYNTH-ID-BRIAN-2026',
+          county: 'Kiambu',
+          ward: 'Ruiru',
+          standing: 'Good Standing — Kilimani Builders Collective',
+        },
+        {
+          userId: userByKey.amina.id,
+          tier: 'tier_2_officer',
+          status: 'approved',
+          reviewedByUserId: userByKey.platform_admin.id,
+          evidenceRef: 'SYNTH-ID-AMINA-2026',
+          county: 'Nairobi',
+          ward: 'Kilimani',
+          standing: 'Verified Treasurer — KBC',
+        },
+      ],
+    });
+  }
+
+  if ((await prisma.supportTicket.count()) === 0 && kbc) {
+    await prisma.supportTicket.createMany({
+      data: [
+        {
+          userId: userByKey.amina.id,
+          circleId: kbc.id,
+          category: 'Statement Reconciliation',
+          priority: 'high',
+          status: 'open',
+        },
+        {
+          userId: userByKey.grace.id,
+          circleId: uwg?.id ?? null,
+          category: 'Minutes Lock Inquiry',
+          priority: 'normal',
+          status: 'in_progress',
+        },
+      ],
     });
   }
 

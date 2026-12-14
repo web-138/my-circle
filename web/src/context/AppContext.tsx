@@ -327,13 +327,25 @@ export function AppProvider({
         (p) => me.email && p.email.toLowerCase() === me.email.toLowerCase(),
       );
 
-      // Fetch announcements for user's active memberships and map into inbox
+      // Fetch live announcements, contributions, meetings, and votes for user's active memberships
       const liveThreads: AppState['inbox'] = [];
+      const liveLedger: AppState['ledger'] = [];
+      const liveMeetings: AppState['meetings'] = [];
+      const liveVotes: AppState['votes'] = [];
+
       for (const m of me.memberships) {
         if (m.status !== 'active') continue;
-        try {
-          const anns = await client.listAnnouncements(m.circleId);
-          for (const a of anns) {
+        const workspaceId = (m.circle.configJson?.workspaceId as string) || m.circle.id;
+
+        const [annsRes, contribRes, meetRes, voteRes] = await Promise.allSettled([
+          client.listAnnouncements(m.circleId),
+          client.listContributions(m.circleId),
+          client.listMeetings(m.circleId),
+          client.listVotes(m.circleId),
+        ]);
+
+        if (annsRes.status === 'fulfilled') {
+          for (const a of annsRes.value) {
             const ts = a.createdAt.slice(0, 16).replace('T', ' ');
             liveThreads.push({
               id: `api-ann-${a.id}`,
@@ -356,22 +368,87 @@ export function AppProvider({
               ],
             });
           }
-        } catch {
-          // Ignore per-circle announcement fetch errors
+        }
+
+        if (contribRes.status === 'fulfilled') {
+          for (const c of contribRes.value) {
+            liveLedger.push({
+              id: `api-led-${c.id}`,
+              circleId: workspaceId,
+              memberName: c.userId === me.id ? me.displayName : 'Circle Member',
+              type: 'Contribution',
+              amountKES: c.amountKes,
+              date: c.createdAt.slice(0, 10),
+              channel: 'M-Pesa Paybill (External)',
+              referenceCode: `DB-${c.id.slice(0, 8).toUpperCase()}`,
+              status: 'Sample Reconciled',
+              note: `Synced from PostgreSQL (${c.reconciliationType})`,
+            });
+          }
+        }
+
+        if (meetRes.status === 'fulfilled') {
+          for (const mt of meetRes.value) {
+            liveMeetings.push({
+              id: `api-mtg-${mt.id}`,
+              circleId: workspaceId,
+              title: mt.title,
+              meetingType: 'Monthly Ordinary',
+              date: mt.scheduledAt.slice(0, 10),
+              timeEAT: mt.scheduledAt.slice(11, 16) + ' EAT',
+              location: 'Hybrid · Nairobi & Video',
+              quorumRequired: 60,
+              attendeesCheckedIn: [],
+              totalEligible: 28,
+              chairperson: 'David Njoroge',
+              secretary: 'Grace Mwangi',
+              rsvpStatus: 'Pending',
+              status: mt.status === 'completed' ? 'Completed' : 'Scheduled',
+              agendaCount: 4,
+            });
+          }
+        }
+
+        if (voteRes.status === 'fulfilled') {
+          for (const v of voteRes.value) {
+            liveVotes.push({
+              id: `api-vote-${v.id}`,
+              code: `VOTE-${v.id.slice(0, 4).toUpperCase()}`,
+              circleId: workspaceId,
+              kind: 'Formal Binding Vote',
+              title: v.title,
+              motionText: `Governance resolution (${v.ballotType} ballot · ${v.quorumPct}% quorum required).`,
+              secretBallot: v.ballotType === 'secret',
+              status: v.status === 'closed' ? 'Closed & Validated' : 'Open',
+              quorumRequired: v.quorumPct,
+              eligibleVoters: 28,
+              castCount: v.status === 'closed' ? 22 : 14,
+              options: [
+                { id: 'approve', label: 'Approve Resolution', count: v.status === 'closed' ? 19 : 12 },
+                { id: 'reject', label: 'Decline / Defer', count: v.status === 'closed' ? 3 : 2 },
+              ],
+              closesAt: '2026-12-20 18:00 EAT',
+              ruleReference: 'GOV-RULE-KBC-v2.1',
+              receiptByPersona: {},
+            });
+          }
         }
       }
 
       setState((prev) => {
         const nextPersonaId = matchedEntry ? matchedEntry.id : prev.activePersonaId;
-        const existingIds = new Set(liveThreads.map((t) => t.id));
-        const mergedInbox =
-          liveThreads.length > 0
-            ? [...liveThreads, ...prev.inbox.filter((t) => !existingIds.has(t.id))]
-            : prev.inbox;
+        const mergeById = <T extends { id: string }>(live: T[], existing: T[]) => {
+          if (live.length === 0) return existing;
+          const ids = new Set(live.map((x) => x.id));
+          return [...live, ...existing.filter((x) => !ids.has(x.id))];
+        };
         return {
           ...prev,
           activePersonaId: nextPersonaId,
-          inbox: mergedInbox,
+          inbox: mergeById(liveThreads, prev.inbox),
+          ledger: mergeById(liveLedger, prev.ledger),
+          meetings: mergeById(liveMeetings, prev.meetings),
+          votes: mergeById(liveVotes, prev.votes),
         };
       });
     } catch {
@@ -1044,10 +1121,8 @@ export function AppProvider({
         if (matchedMembership) {
           apiClient
             .recordContribution(matchedMembership.circleId, {
-              amountKES: payload.amountKES,
-              channel: payload.channel,
-              externalRef: newEntry.referenceCode,
-              note: newEntry.note,
+              amountKes: payload.amountKES,
+              reconciliationType: 'manual',
             })
             .catch(() => {
               // Local state remains intact if offline

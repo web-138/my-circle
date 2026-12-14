@@ -51,6 +51,65 @@ import {
   SAMPLE_MPESA_SMS_PASTE,
 } from '../../services/repositories/statementParser';
 
+function CircleSectionHeader({
+  sectionTitle,
+  compact = false,
+}: {
+  sectionTitle: string;
+  compact?: boolean;
+}) {
+  const { state, activePersona, enterMemberWorkspace, openCircleWorkspace } = useApp();
+  const circle = state.circles.find((c) => c.id === state.activeCircleId) ?? state.circles[0];
+  const dynamicRoles = getEffectiveCircleRoles(state, activePersona.id, circle.id);
+  const myRoles = dynamicRoles.length ? dynamicRoles : activePersona.rolesByCircle[circle.id] ?? ['Voting Member'];
+
+  return (
+    <div className="space-y-3">
+      <nav aria-label="Breadcrumb" className="text-xs font-medium text-forest-ink/60 flex items-center gap-2 flex-wrap">
+        <button
+          type="button"
+          onClick={() => enterMemberWorkspace('home')}
+          className="text-forest hover:underline cursor-pointer"
+        >
+          Personal Home
+        </button>
+        <span aria-hidden="true">/</span>
+        <button
+          type="button"
+          onClick={() => openCircleWorkspace(circle.id, 'overview')}
+          className="text-forest hover:underline cursor-pointer"
+        >
+          {circle.name}
+        </button>
+        <span aria-hidden="true">/</span>
+        <span className="font-semibold text-forest-ink">{sectionTitle}</span>
+      </nav>
+      {!compact && (
+        <div className="mc-card-forest rounded-2xl px-5 py-4 text-paper flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-amber/20 border border-amber/50 text-amber font-serif font-bold text-sm flex items-center justify-center shrink-0">
+              {circle.name.split(' ').map((w) => w[0]).join('').slice(0, 3).toUpperCase()}
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-paper/80">{circle.name}</span>
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-amber/25 text-[#E2BA78]">
+                  Role: {myRoles.join(' · ')}
+                </span>
+                {circle.status === 'Archived' && <StatusBadge tone="neutral">Archived</StatusBadge>}
+              </div>
+              <h2 className="font-serif text-lg sm:text-xl font-medium text-paper truncate">
+                {circle.name} — {sectionTitle}
+              </h2>
+            </div>
+          </div>
+          <StatusBadge tone={circle.status === 'Archived' ? 'neutral' : 'approved'}>{circle.ruleVersion}</StatusBadge>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function CircleOverviewView() {
   const { state, activePersona, openCircleWorkspace, openGovernanceSuite } = useApp();
   const circle = state.circles.find((c) => c.id === state.activeCircleId) ?? state.circles[0];
@@ -61,6 +120,7 @@ export function CircleOverviewView() {
 
   return (
     <PageMotionShell motionKey={`circle-ov-${circle.id}`} combo="deckLift" className="space-y-6">
+      <CircleSectionHeader sectionTitle="Overview" compact />
       {/* Circle Identity Hero */}
       <div className="mc-card-forest rounded-3xl p-6 sm:p-8 text-paper relative overflow-hidden">
         <CeremonialBackdropSVG />
@@ -247,6 +307,7 @@ export function CircleMoneyLoansView() {
 
   return (
     <PageMotionShell motionKey={`circle-money-${circle.id}`} combo="rise" className="space-y-6">
+      <CircleSectionHeader sectionTitle="Money, Ledger & Loans" />
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <h1 className="font-serif text-3xl font-semibold text-forest-ink">Circle Money &amp; Loans</h1>
@@ -649,6 +710,7 @@ export function CircleWelfareView() {
 
   return (
     <PageMotionShell motionKey={`circle-welfare-${circle.id}`} combo="scaleSoft" className="space-y-6">
+      <CircleSectionHeader sectionTitle="Welfare & Emergency Support" />
       {/* Pinned Kenya Emergency Notice */}
       <div className="rounded-2xl bg-status-danger-bg border border-red-700/25 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-status-danger-ink">
         <div className="flex items-start gap-3">
@@ -815,6 +877,7 @@ export function CircleGoalsProjectsView() {
 
   return (
     <PageMotionShell motionKey={`circle-goals-${circle.id}`} combo="slideLeft" className="space-y-6">
+      <CircleSectionHeader sectionTitle="Projects & Shared Goals" />
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="font-serif text-3xl font-semibold text-forest-ink">Goals, Projects & Tasks</h1>
@@ -964,6 +1027,7 @@ export function CircleDisputesView() {
 
   return (
     <PageMotionShell motionKey={`circle-disp-${circle.id}`} combo="rise" className="space-y-6">
+      <CircleSectionHeader sectionTitle="Dispute Resolution & Mediation" />
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="font-serif text-3xl font-semibold text-forest-ink">Neutral Dispute &amp; Voluntary Mediation</h1>
@@ -1286,6 +1350,7 @@ export function CircleMembersView() {
 
   return (
     <PageMotionShell motionKey={`circle-mem-${circle.id}`} combo="deckLift" className="space-y-6">
+      <CircleSectionHeader sectionTitle="Members, Roles & Invitations" />
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <h1 className="font-serif text-3xl font-semibold text-forest-ink">Circle Members &amp; Invitation Desk</h1>

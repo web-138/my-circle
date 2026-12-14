@@ -18,15 +18,47 @@ export class FinancialManagementService {
     return intent;
   }
 
-  async recordContribution(actorUserId: string, circleId: string, dto: { ledgerId: string; userId: string; amountKes: number; reconciliationType: 'provider_verified' | 'manual'; proofType?: string }) {
+  async listContributions(circleId: string) {
+    return this.prisma.contribution.findMany({
+      where: { circleId },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    });
+  }
+
+  async recordContribution(
+    actorUserId: string,
+    circleId: string,
+    dto: {
+      ledgerId?: string;
+      userId?: string;
+      amountKes: number;
+      reconciliationType?: 'provider_verified' | 'manual';
+      proofType?: string;
+    },
+  ) {
     if (dto.proofType === 'screenshot_only') {
       throw new BadRequestException('Screenshots alone are insufficient proof; provider verification or manual reconciliation required');
     }
+    let ledgerId = dto.ledgerId;
+    if (!ledgerId) {
+      let ledger = await this.prisma.financialLedger.findFirst({ where: { circleId } });
+      if (!ledger) {
+        ledger = await this.prisma.financialLedger.create({
+          data: { circleId, name: 'General Contributions' },
+        });
+      }
+      ledgerId = ledger.id;
+    }
+    const reconciliationType = dto.reconciliationType ?? 'manual';
     const row = await this.prisma.contribution.create({
       data: {
-        circleId, ledgerId: dto.ledgerId, userId: dto.userId, amountKes: dto.amountKes,
-        reconciliationType: dto.reconciliationType,
-        reconciledByUserId: dto.reconciliationType === 'manual' ? actorUserId : null,
+        circleId,
+        ledgerId: ledgerId!,
+        userId: dto.userId ?? actorUserId,
+        amountKes: dto.amountKes,
+        reconciliationType,
+        reconciledByUserId: reconciliationType === 'manual' ? actorUserId : null,
       },
     });
     await this.audit.logAndEmit({

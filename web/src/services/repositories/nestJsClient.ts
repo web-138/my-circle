@@ -129,16 +129,33 @@ export class NestJsApiClient {
   }
 
   listMeetings(circleId: string) {
-    return this.request(`/circles/${circleId}/meetings`);
+    return this.request<Array<{ id: string; title: string; scheduledAt: string; status: string }>>(
+      `/circles/${circleId}/meetings`,
+    );
   }
 
   listVotes(circleId: string) {
-    return this.request(`/circles/${circleId}/governance/votes`);
+    return this.request<Array<{ id: string; title: string; ballotType: string; quorumPct: number; status: string }>>(
+      `/circles/${circleId}/governance/votes`,
+    );
+  }
+
+  listContributions(circleId: string) {
+    return this.request<
+      Array<{
+        id: string;
+        circleId: string;
+        userId: string;
+        amountKes: number;
+        reconciliationType: string;
+        createdAt: string;
+      }>
+    >(`/circles/${circleId}/finance/contributions`);
   }
 
   recordContribution(
     circleId: string,
-    body: { amountKES: number; channel: string; externalRef: string; note?: string },
+    body: { amountKes: number; reconciliationType?: 'provider_verified' | 'manual'; proofType?: string },
   ) {
     return this.request(`/circles/${circleId}/finance/contributions`, {
       method: 'POST',

@@ -17,6 +17,12 @@ export class FinancialManagementController {
   }
 
   @UseGuards(AuthGuard, CircleIsolationGuard)
+  @Get('contributions')
+  listContributions(@Param('circleId') circleId: string) {
+    return this.service.listContributions(circleId);
+  }
+
+  @UseGuards(AuthGuard, CircleIsolationGuard)
   @Post('contributions')
   recordContribution(@Req() req: any, @Param('circleId') circleId: string, @Body() body: any) {
     return this.service.recordContribution(req.user.id, circleId, body);
