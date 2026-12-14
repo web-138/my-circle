@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MyCircle — Circle Workspace POC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --forest: #174C3C; --forest-deep: #0F3529; --forest-ink: #0B261E; --forest-mid: #1F614D; --forest-tint: #E9F0ED;
+      --ivory: #F7F5EF; --ivory-warm: #EFECE3; --ivory-deep: #E5E0D4; --paper: #FCFBF8;
+      --amber: #C79A52; --amber-tint: #FBF4E7; --ink: #18221E; --muted: #58655F; --border: #DDD7C8;
+      --radius: 14px; --shadow: 0 8px 24px rgba(15, 53, 41, 0.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Manrope', system-ui, sans-serif; background: var(--ivory); color: var(--ink); line-height: 1.5; min-height: 100vh; }
+    h1, h2, h3, .serif { font-family: 'Newsreader', Georgia, serif; font-weight: 500; letter-spacing: -0.01em; }
+    button, select { font-family: inherit; }
+
+    .topbar {
+      background: var(--forest-deep); color: #F7F5EF; padding: 14px 28px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-mark { width: 30px; height: 30px; border-radius: 50%; background: var(--amber); color: var(--forest-ink); display: grid; place-items: center; font-weight: 800; }
+    .circle-bar {
+      background: var(--paper); border-bottom: 1px solid var(--border); padding: 20px 28px 0;
+    }
+    .circle-head { max-width: 1160px; margin: 0 auto; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+    .circle-head h1 { font-size: 30px; color: var(--forest-ink); }
+    .tabs { max-width: 1160px; margin: 18px auto 0; display: flex; gap: 6px; overflow-x: auto; }
+    .tab-btn {
+      background: transparent; border: none; border-bottom: 3px solid transparent;
+      padding: 10px 14px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap;
+    }
+    .tab-btn.active { color: var(--forest); border-bottom-color: var(--forest); }
+
+    .content { max-width: 1160px; margin: 0 auto; padding: 26px 28px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 22px; }
+    .two-col { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; }
+    @media (max-width: 860px) { .two-col { grid-template-columns: 1fr; } .content, .circle-bar, .topbar { padding-left: 16px; padding-right: 16px; } }
+
+    .card { background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow); margin-bottom: 16px; }
+    .card-title { font-size: 18px; color: var(--forest-ink); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .kpi-label { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi-val { font-family: 'Newsreader', serif; font-size: 28px; color: var(--forest-ink); margin: 4px 0; }
+    .tag { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--forest-tint); color: var(--forest); }
+    .tag.amber { background: var(--amber-tint); color: #7A5417; }
+    .tag.private { background: var(--ivory-warm); color: var(--ink); border: 1px solid var(--border); }
+    .btn { border: 1px solid var(--border); background: var(--paper); color: var(--ink); padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn-primary { background: var(--forest); color: #fff; border-color: var(--forest); }
+    .row { padding: 12px 0; border-bottom: 1px solid var(--ivory-deep); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .row:last-child { border-bottom: none; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; font-size: 11px; text-transform: uppercase; color: var(--muted); padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    td { padding: 11px 8px; border-bottom: 1px solid var(--ivory-deep); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">M</div>
+      <div>
+        <strong style="font-family:'Newsreader',serif;font-size:18px;">MyCircle</strong>
+        <span style="font-size:12px;opacity:0.75;margin-left:8px;">← <a href="member-poc.html" style="color:#E2BA78;text-decoration:none;">Back to Personal Home</a></span>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <select id="circle-switch" class="btn" style="background:var(--forest-ink);color:#fff;border-color:rgba(255,255,255,0.2);">
+        <option value="kilimani">Kilimani Builders Collective (Member)</option>
+        <option value="umoja">Umoja Welfare Group (Treasurer)</option>
+      </select>
+      <button id="lang-btn" class="btn">EN / SW</button>
+    </div>
+  </header>
+
+  <section class="circle-bar">
+    <div class="circle-head">
+      <div>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
+          <span class="tag private">Private Circle (DEC-05)</span>
+          <span id="role-badge" class="tag">Role: Member</span>
+        </div>
+        <h1 id="circle-title">Kilimani Builders Collective</h1>
+        <p style="font-size:13px;color:var(--muted);">Isolated Circle Workspace (DEC-08) • External Payment Coordination (DEC-14)</p>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" onclick="alert('Submit Welfare Request (Confidential, Circle-only — DEC-17)')">Welfare Request</button>
+        <button class="btn btn-primary" onclick="alert('Initiate External Payment (M-Pesa / Bank — DEC-14)')">+ Contribute</button>
+      </div>
+    </div>
+    <div id="tabs" class="tabs"></div>
+  </section>
+
+  <main id="main" class="content"></main>
+
+  <script>
+    const TABS = [
+      { id: "overview", label: "Overview & Feed" },
+      { id: "money", label: "Money & Loans" },
+      { id: "welfare", label: "Welfare & Emergency" },
+      { id: "governance", label: "Meetings & Votes" },
+      { id: "projects", label: "Goals & Projects" },
+      { id: "disputes", label: "Disputes" },
+      { id: "members", label: "Members" },
+    ];
+    const state = { circle: "kilimani", tab: "overview", sw: false };
+
+    function render() {
+      const isUmoja = state.circle === "umoja";
+      document.getElementById("circle-title").textContent = isUmoja ? "Umoja Welfare Group" : "Kilimani Builders Collective";
+      document.getElementById("role-badge").textContent = isUmoja ? "Role: Treasurer" : "Role: Member";
+
+      const tabsEl = document.getElementById("tabs");
+      tabsEl.innerHTML = TABS.map(t => `<button class="tab-btn ${state.tab === t.id ? "active" : ""}" data-tab="${t.id}">${t.label}</button>`).join("");
+      tabsEl.querySelectorAll(".tab-btn").forEach(b => b.onclick = () => { state.tab = b.dataset.tab; render(); });
+
+      const main = document.getElementById("main");
+      if (state.tab === "overview") {
+        main.innerHTML = `
+          <div class="kpi-grid">
+            <div class="card"><div class="kpi-label">Circle Pool (Recorded)</div><div class="kpi-val">${isUmoja ? "KES 420,000" : "KES 1,850,000"}</div><div style="font-size:12px;color:var(--muted);">External provider-verified • No platform custody</div></div>
+            <div class="card"><div class="kpi-label">Active Members</div><div class="kpi-val">${isUmoja ? "34" : "28"}</div><div style="font-size:12px;color:var(--muted);">Private membership list</div></div>
+            <div class="card"><div class="kpi-label">Open Governance</div><div class="kpi-val">1 Vote</div><div style="font-size:12px;color:var(--forest);">Quorum 60% • Closes Dec 16</div></div>
+          </div>
+          <div class="two-col">
+            <div class="card">
+              <div class="card-title"><span>Circle Announcements &amp; Activity</span><span class="tag">DEC-12</span></div>
+              <div class="row"><div><strong>Q1 Plot Survey Budget Resolution</strong><div style="font-size:12px;color:var(--muted);">Formal Vote • Initiated by Secretary</div></div><button class="btn" onclick="state.tab='governance';render();">Vote</button></div>
+              <div class="row"><div><strong>November Contributions Reconciled</strong><div style="font-size:12px;color:var(--muted);">28/28 provider-verified M-Pesa &amp; Bank entries</div></div><span class="tag">Verified</span></div>
+              <div class="row"><div><strong>Milestone Completed: Site Clearing</strong><div style="font-size:12px;color:var(--muted);">Linked to Goal: Phase 1 Land Prep</div></div><span class="tag amber">Project</span></div>
+            </div>
+            <div class="card">
+              <div class="card-title"><span>Next Meeting</span><span class="tag amber">DEC-25</span></div>
+              <p style="font-size:14px;font-weight:600;">Monthly General Meeting</p>
+              <p style="font-size:13px;color:var(--muted);margin:4px 0 12px;">Sat, Dec 19 • 10:00 AM EAT • Agenda &amp; Minutes attached</p>
+              <button class="btn btn-primary" style="width:100%;" onclick="state.tab='governance';render();">View Agenda</button>
+            </div>
+          </div>`;
+      } else if (state.tab === "money") {
+        main.innerHTML = `
+          <div class="card">
+            <div class="card-title"><span>Contributions &amp; Loans Ledger</span><span class="tag">No Self-Approval (BR-005)</span></div>
+            <table>
+              <thead><tr><th>Ref</th><th>Member</th><th>Type</th><th>Verification</th><th>Amount</th></tr></thead>
+              <tbody>
+                <tr><td>PAY-901</td><td>Amina O.</td><td>Monthly Contribution</td><td><span class="tag">Provider-Verified</span></td><td>KES 5,000</td></tr>
+                <tr><td>LN-204</td><td>Brian K.</td><td>Loan Repayment</td><td><span class="tag">Manual Reconciled</span></td><td>KES 12,000</td></tr>
+                <tr><td>DIS-088</td><td>Surveyor Ltd</td><td>Disbursement</td><td><span class="tag amber">2/2 Approvals</span></td><td>KES 45,000</td></tr>
+              </tbody>
+            </table>
+          </div>`;
+      } else {
+        main.innerHTML = `
+          <div class="card">
+            <div class="card-title"><span>${TABS.find(t => t.id === state.tab).label}</span><span class="tag private">Circle-Scoped</span></div>
+            <p style="font-size:14px;color:var(--muted);">
+              Dedicated <strong>${state.tab}</strong> workspace for <strong>${isUmoja ? "Umoja Welfare Group" : "Kilimani Builders Collective"}</strong>.
+              Enforces Circle isolation (DEC-08), welfare confidentiality (DEC-17), impartial dispute recusal (DEC-37), and permission-inherited AI (DEC-56).
+            </p>
+          </div>`;
+      }
+    }
+
+    document.getElementById("circle-switch").onchange = (e) => { state.circle = e.target.value; render(); };
+    document.getElementById("lang-btn").onclick = () => { state.sw = !state.sw; alert(state.sw ? "Kiswahili (SW) mode active" : "English (EN) mode active"); };
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MyCircle — Member &amp; Circle Workspace POC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --forest: #174C3C;
+      --forest-deep: #0F3529;
+      --forest-ink: #0B261E;
+      --forest-mid: #1F614D;
+      --forest-tint: #E9F0ED;
+      --ivory: #F7F5EF;
+      --ivory-warm: #EFECE3;
+      --ivory-deep: #E5E0D4;
+      --paper: #FCFBF8;
+      --amber: #C79A52;
+      --amber-light: #E2BA78;
+      --amber-tint: #FBF4E7;
+      --ink: #18221E;
+      --muted: #58655F;
+      --border: #DDD7C8;
+      --danger: #9B2C2C;
+      --danger-tint: #FDF2F2;
+      --radius: 14px;
+      --shadow: 0 8px 24px rgba(15, 53, 41, 0.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Manrope', system-ui, sans-serif;
+      background: var(--ivory);
+      color: var(--ink);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+    }
+    h1, h2, h3, .serif { font-family: 'Newsreader', Georgia, serif; font-weight: 500; letter-spacing: -0.01em; }
+    button, select, input { font-family: inherit; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 272px;
+      background: var(--forest-deep);
+      color: #F7F5EF;
+      display: flex;
+      flex-direction: column;
+      padding: 20px 16px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 8px 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+      margin-bottom: 16px;
+    }
+    .brand-mark {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--amber); color: var(--forest-ink);
+      display: grid; place-items: center; font-weight: 800; font-size: 15px;
+    }
+    .brand-name { font-family: 'Newsreader', serif; font-size: 20px; font-weight: 600; }
+    .ctx-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(247,245,239,0.6); padding: 0 8px 6px; }
+    .ctx-select {
+      width: 100%;
+      background: var(--forest-ink);
+      color: #F7F5EF;
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 18px;
+      cursor: pointer;
+    }
+    .nav-list { list-style: none; display: flex; flex-direction: column; gap: 4px; flex: 1; overflow-y: auto; }
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      color: rgba(247,245,239,0.82);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background 0.15s;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .nav-btn.active { background: var(--forest-mid); color: #fff; font-weight: 600; }
+    .nav-badge {
+      font-size: 11px; background: var(--amber); color: var(--forest-ink);
+      padding: 1px 7px; border-radius: 999px; font-weight: 700;
+    }
+    .sidebar-footer {
+      border-top: 1px solid rgba(255,255,255,0.12);
+      padding-top: 14px;
+      font-size: 12px;
+      color: rgba(247,245,239,0.72);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Main */
+    .main-wrap { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      background: var(--paper);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .search-box {
+      flex: 1;
+      max-width: 420px;
+      display: flex;
+      align-items: center;
+      background: var(--ivory);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 14px;
+      gap: 8px;
+    }
+    .search-box input {
+      border: none; background: transparent; outline: none; width: 100%; font-size: 13px; color: var(--ink);
+    }
+    .topbar-actions { display: flex; align-items: center; gap: 10px; }
+    .pill {
+      font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--ivory); color: var(--ink); cursor: pointer;
+    }
+    .pill.online { background: var(--forest-tint); color: var(--forest); border-color: rgba(23,76,60,0.2); }
+    .pill.offline { background: var(--amber-tint); color: #7A5417; border-color: rgba(199,154,82,0.4); }
+    .lang-toggle { display: flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+    .lang-btn {
+      border: none; background: var(--paper); padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; color: var(--muted);
+    }
+    .lang-btn.active { background: var(--forest); color: #fff; }
+
+    .content { padding: 28px; max-width: 1160px; width: 100%; margin: 0 auto; }
+    .page-header {
+      display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 22px; flex-wrap: wrap;
+    }
+    .page-header h1 { font-size: 30px; color: var(--forest-ink); }
+    .page-sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
+    .btn {
+      border: 1px solid var(--border); background: var(--paper); color: var(--ink);
+      padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-primary { background: var(--forest); color: #fff; border-color: var(--forest); }
+    .btn-primary:hover { background: var(--forest-mid); }
+
+    /* Grids & Cards */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .card {
+      background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px 20px; box-shadow: var(--shadow);
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: 'Newsreader', serif; font-size: 28px; color: var(--forest-ink); margin: 4px 0; }
+    .kpi-note { font-size: 12px; color: var(--forest); font-weight: 500; }
+
+    .two-col { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; }
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+    .card-title { font-size: 18px; margin-bottom: 12px; color: var(--forest-ink); display: flex; justify-content: space-between; align-items: center; }
+    .tag {
+      font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+      background: var(--forest-tint); color: var(--forest);
+    }
+    .tag.amber { background: var(--amber-tint); color: #7A5417; }
+    .tag.private { background: var(--ivory-warm); color: var(--ink); border: 1px solid var(--border); }
+
+    .feed-item {
+      padding: 14px 0; border-bottom: 1px solid var(--ivory-deep);
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+    }
+    .feed-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .feed-title { font-weight: 600; font-size: 14px; }
+    .feed-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    td { padding: 12px 8px; border-bottom: 1px solid var(--ivory-deep); }
+
+    /* Mobile */
+    .mobile-bar { display: none; }
+    @media (max-width: 860px) {
+      body { flex-direction: column; padding-bottom: 64px; }
+      .sidebar { display: none; }
+      .two-col { grid-template-columns: 1fr; }
+      .topbar { padding: 12px 16px; }
+      .content { padding: 18px 16px; }
+      .mobile-bar {
+        display: flex; position: fixed; bottom: 0; left: 0; right: 0;
+        background: var(--forest-deep); color: #fff; justify-content: space-around;
+        padding: 8px 6px; z-index: 20; border-top: 1px solid rgba(255,255,255,0.12);
+      }
+      .mobile-bar button {
+        background: transparent; border: none; color: rgba(247,245,239,0.8);
+        font-size: 11px; font-weight: 600; padding: 6px 8px; cursor: pointer;
+      }
+      .mobile-bar button.active { color: var(--amber-light); }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">M</div>
+      <div>
+        <div class="brand-name">MyCircle</div>
+        <div style="font-size:11px;opacity:0.7;">Connect • Share • Grow</div>
+      </div>
+    </div>
+
+    <div class="ctx-label" id="lbl-workspace">Workspace</div>
+    <select id="ctx-select" class="ctx-select" aria-label="Switch workspace">
+      <option value="personal">Personal Home (Amina O.)</option>
+      <option value="kilimani">Kilimani Builders Collective (Member)</option>
+      <option value="umoja">Umoja Welfare Group (Treasurer)</option>
+    </select>
+
+    <ul id="nav-list" class="nav-list"></ul>
+
+    <div class="sidebar-footer">
+      <span>v0.1 POC</span>
+      <span id="role-pill" class="tag">Isolated</span>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="search-box">
+        <span style="font-size:13px;color:var(--muted);">🔍</span>
+        <input id="search-input" type="text" placeholder="Search authorised Circles, opportunities, skills..." />
+      </div>
+      <div class="topbar-actions">
+        <button id="sync-pill" class="pill online" title="Toggle offline simulation">● Online</button>
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button class="lang-btn active" data-lang="en">EN</button>
+          <button class="lang-btn" data-lang="sw">SW</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="app-content" class="content"></main>
+  </div>
+
+  <nav class="mobile-bar" aria-label="Mobile navigation">
+    <button class="active" data-mnav="overview">Home</button>
+    <button data-mnav="money">Money</button>
+    <button data-mnav="governance">Votes</button>
+    <button data-mnav="opportunities">Explore</button>
+  </nav>
+
+  <script>
+    const I18N = {
+      en: {
+        workspace: "Workspace",
+        searchPh: "Search authorised Circles, opportunities, skills...",
+        personalTitle: "Welcome back, Amina",
+        personalSub: "Your unified overview across 2 isolated Circles • Private by default",
+        kpiContrib: "Monthly Contributions",
+        kpiVotes: "Active Votes & Meetings",
+        kpiTasks: "Open Goals & Tasks",
+        actionFeed: "Action Feed",
+        myCircles: "My Circles",
+        passport: "Financial Passport",
+        contributeBtn: "+ Record Contribution",
+      },
+      sw: {
+        workspace: "Eneo la Kazi",
+        searchPh: "Tafuta Miduara, fursa, ujuzi ulioidhinishwa...",
+        personalTitle: "Karibu tena, Amina",
+        personalSub: "Muhtasari wako katika Miduara 2 iliyotengwa • Faragha kwa chaguo-msingi",
+        kpiContrib: "Michango ya Mwezi",
+        kpiVotes: "Kura na Mikutano",
+        kpiTasks: "Malengo na Kazi",
+        actionFeed: "Hatua Zinazohitajika",
+        myCircles: "Miduara Yangu",
+        passport: "Pasipoti ya Fedha",
+        contributeBtn: "+ Weka Mchango",
+      }
+    };
+
+    const NAVS = {
+      personal: [
+        { id: "overview", label: "Overview", badge: "3" },
+        { id: "money", label: "My Money" },
+        { id: "opportunities", label: "Opportunities", badge: "4" },
+        { id: "skills", label: "Skills & Mentorship" },
+        { id: "passport", label: "Financial Passport" },
+        { id: "inbox", label: "Inbox", badge: "2" },
+        { id: "profile", label: "Profile & Privacy" },
+      ],
+      circle: [
+        { id: "overview", label: "Circle Overview" },
+        { id: "money", label: "Money & Loans" },
+        { id: "welfare", label: "Welfare & Emergency" },
+        { id: "governance", label: "Meetings & Votes", badge: "1" },
+        { id: "projects", label: "Goals & Projects" },
+        { id: "disputes", label: "Disputes" },
+        { id: "members", label: "Members" },
+      ]
+    };
+
+    const state = { ctx: "personal", tab: "overview", lang: "en", offline: false };
+
+    function renderNav() {
+      const list = document.getElementById("nav-list");
+      const items = state.ctx === "personal" ? NAVS.personal : NAVS.circle;
+      if (!items.some(i => i.id === state.tab)) state.tab = "overview";
+      list.innerHTML = items.map(i => `
+        <li>
+          <button class="nav-btn ${state.tab === i.id ? "active" : ""}" data-tab="${i.id}">
+            <span>${i.label}</span>
+            ${i.badge ? `<span class="nav-badge">${i.badge}</span>` : ""}
+          </button>
+        </li>
+      `).join("");
+      list.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.onclick = () => { state.tab = btn.dataset.tab; render(); };
+      });
+    }
+
+    function renderContent() {
+      const t = I18N[state.lang];
+      const el = document.getElementById("app-content");
+      const pendingBanner = state.offline
+        ? `<div class="card" style="background:var(--amber-tint);border-color:var(--amber);margin-bottom:18px;">
+             <strong>Offline Mode (DEC-44):</strong> Viewing cached records. Any financial or governance action will remain <em>Pending Server Validation</em> until reconnected.
+           </div>`
+        : "";
+
+      if (state.ctx === "personal" && state.tab === "overview") {
+        el.innerHTML = `${pendingBanner}
+          <div class="page-header">
+            <div>
+              <h1>${t.personalTitle}</h1>
+              <p class="page-sub">${t.personalSub}</p>
+            </div>
+            <button class="btn btn-primary" onclick="alert('Opens external payment coordination flow (DEC-14)')">${t.contributeBtn}</button>
+          </div>
+          <div class="kpi-grid">
+            <div class="card"><div class="kpi-label">${t.kpiContrib}</div><div class="kpi-val">KES 12,500</div><div class="kpi-note">Provider-verified • 2 Circles</div></div>
+            <div class="card"><div class="kpi-label">${t.kpiVotes}</div><div class="kpi-val">1 Open Vote</div><div class="kpi-note">Closes in 2 days • Quorum 60%</div></div>
+            <div class="card"><div class="kpi-label">${t.kpiTasks}</div><div class="kpi-val">4 Active</div><div class="kpi-note">Kilimani Land Project</div></div>
+          </div>
+          <div class="two-col">
+            <div class="card">
+              <div class="card-title"><span>${t.actionFeed}</span><span class="tag">Prioritised</span></div>
+              <div class="feed-item">
+                <div><div class="feed-title">Vote: Approve Q1 Plot Survey Budget (KES 45,000)</div><div class="feed-meta">Kilimani Builders Collective • Formal Resolution • Closes Dec 16</div></div>
+                <button class="btn" onclick="state.ctx='kilimani';state.tab='governance';document.getElementById('ctx-select').value='kilimani';render();">Open</button>
+              </div>
+              <div class="feed-item">
+                <div><div class="feed-title">Monthly Contribution Due: KES 2,500</div><div class="feed-meta">Umoja Welfare Group • M-Pesa / Bank External Coordination</div></div>
+                <button class="btn btn-primary">Pay</button>
+              </div>
+              <div class="feed-item">
+                <div><div class="feed-title">Opportunity Match: Quantity Surveyor (Part-time)</div><div class="feed-meta">Connected Circle • Nairobi • Matches your Skills profile</div></div>
+                <button class="btn">View</button>
+              </div>
+            </div>
+            <div class="stack">
+              <div class="card">
+                <div class="card-title"><span>${t.myCircles}</span><span class="tag private">Isolated</span></div>
+                <div class="feed-item">
+                  <div><div class="feed-title">Kilimani Builders Collective</div><div class="feed-meta">Role: Member • Private Circle</div></div>
+                  <button class="btn" onclick="state.ctx='kilimani';state.tab='overview';document.getElementById('ctx-select').value='kilimani';render();">Enter</button>
+                </div>
+                <div class="feed-item">
+                  <div><div class="feed-title">Umoja Welfare Group</div><div class="feed-meta">Role: Treasurer • Private Circle</div></div>
+                  <button class="btn" onclick="state.ctx='umoja';state.tab='overview';document.getElementById('ctx-select').value='umoja';render();">Enter</button>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-title"><span>${t.passport}</span><span class="tag amber">Member-Controlled</span></div>
+                <p style="font-size:13px;color:var(--muted);margin-bottom:10px;">Selectively share verified contribution &amp; leadership history (DEC-29). Never auto-shared.</p>
+                <button class="btn" style="width:100%;" onclick="state.tab='passport';render();">Manage Sharing</button>
+              </div>
+            </div>
+          </div>`;
+        return;
+      }
+
+      const circleName = state.ctx === "kilimani" ? "Kilimani Builders Collective" : state.ctx === "umoja" ? "Umoja Welfare Group" : "Personal Home";
+      const role = state.ctx === "kilimani" ? "Member" : state.ctx === "umoja" ? "Treasurer" : "Account Owner";
+
+      el.innerHTML = `${pendingBanner}
+        <div class="page-header">
+          <div>
+            <h1>${circleName} — ${state.tab.charAt(0).toUpperCase() + state.tab.slice(1)}</h1>
+            <p class="page-sub">Role: <strong>${role}</strong> • Private Circle (DEC-05) • Strict Cross-Circle Isolation (DEC-08)</p>
+          </div>
+          <span class="tag private">Protected View</span>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>${state.tab.toUpperCase()} Module</span><span class="tag">Active POC</span></div>
+          <p style="font-size:14px;color:var(--muted);margin-bottom:14px;">
+            Interactive placeholder for <strong>${circleName}</strong> → <strong>${state.tab}</strong>.
+            Enforces platform safeguards: no direct fund custody (BR-003), no self-approval (BR-005), and permission-inherited AI (BR-008).
+          </p>
+          <table>
+            <thead><tr><th>Record</th><th>Category</th><th>Status</th><th>Amount / Detail</th></tr></thead>
+            <tbody>
+              <tr><td>REC-1042</td><td>Contribution</td><td><span class="tag">Provider-Verified</span></td><td>KES 5,000</td></tr>
+              <tr><td>RES-018</td><td>Governance Vote</td><td><span class="tag amber">Open</span></td><td>Quorum 60% • Secret Ballot</td></tr>
+              <tr><td>WEL-007</td><td>Welfare Request</td><td><span class="tag private">Confidential</span></td><td>Circle-Only Review</td></tr>
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    function render() {
+      const t = I18N[state.lang];
+      document.getElementById("lbl-workspace").textContent = t.workspace;
+      document.getElementById("search-input").placeholder = t.searchPh;
+      renderNav();
+      renderContent();
+    }
+
+    document.getElementById("ctx-select").onchange = (e) => {
+      state.ctx = e.target.value;
+      state.tab = "overview";
+      render();
+    };
+    document.getElementById("sync-pill").onclick = (e) => {
+      state.offline = !state.offline;
+      e.target.className = `pill ${state.offline ? "offline" : "online"}`;
+      e.target.textContent = state.offline ? "● Offline (Queued)" : "● Online";
+      renderContent();
+    };
+    document.querySelectorAll(".lang-btn").forEach(btn => {
+      btn.onclick = () => {
+        state.lang = btn.dataset.lang;
+        document.querySelectorAll(".lang-btn").forEach(b => b.classList.toggle("active", b === btn));
+        render();
+      };
+    });
+    document.querySelectorAll(".mobile-bar button").forEach(btn => {
+      btn.onclick = () => {
+        state.tab = btn.dataset.mnav;
+        document.querySelectorAll(".mobile-bar button").forEach(b => b.classList.toggle("active", b === btn));
+        render();
+      };
+    });
+
+    render();
+  </script>
+</body>
+</html>
