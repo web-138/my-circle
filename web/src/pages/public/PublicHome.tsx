@@ -26,11 +26,14 @@ import {
 } from '../../data/publicExpData';
 import {
   AnimatedCounter,
+  AnimatedProgressBar,
   CascadeItem,
   EditorialCurtain,
+  HOMEPAGE_MOTION,
   ParallaxFrame,
   SpotlightTiltCard,
   StaggerCascade,
+  handleTabListKeyDown,
   useReducedMotionState,
 } from '../../components/ui/MotionPrimitives';
 import { IntegrityBadge, StatusBadge } from '../../components/ui/Primitives';
@@ -63,7 +66,9 @@ export function PublicHome() {
   const [activePillarId, setActivePillarId] = useState(EXP_PILLARS[0].id);
   const [activeAudienceSlug, setActiveAudienceSlug] = useState(EXP_AUDIENCES[0].slug);
   const [activeHowIdx, setActiveHowIdx] = useState(0);
-  const [carouselProgress, setCarouselProgress] = useState(25);
+  const [carouselProgress, setCarouselProgress] = useState(0);
+  const [activeCarouselIdx, setActiveCarouselIdx] = useState(0);
+  const [carouselBounds, setCarouselBounds] = useState({ atStart: true, atEnd: false });
 
   const pillarsSectionRef = useRef<HTMLElement>(null);
   const carouselRef = useRef<HTMLDivElement>(null);
@@ -78,7 +83,12 @@ export function PublicHome() {
 
   const jumpToPillar = (pillarId: string) => {
     setActivePillarId(pillarId);
-    pillarsSectionRef.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    requestAnimationFrame(() => {
+      pillarsSectionRef.current?.scrollIntoView({
+        behavior: reduced ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    });
   };
 
   const scrollCarousel = (dir: 'prev' | 'next') => {
@@ -94,10 +104,26 @@ export function PublicHome() {
     const max = el.scrollWidth - el.clientWidth;
     if (max <= 0) {
       setCarouselProgress(100);
+      setCarouselBounds({ atStart: true, atEnd: true });
+      setActiveCarouselIdx(0);
       return;
     }
-    const pct = Math.round(((el.scrollLeft + el.clientWidth * 0.25) / (max + el.clientWidth * 0.25)) * 100);
-    setCarouselProgress(Math.max(12, Math.min(100, pct)));
+    const ratio = Math.max(0, Math.min(1, el.scrollLeft / max));
+    setCarouselProgress(Math.round(ratio * 100));
+    setCarouselBounds({ atStart: el.scrollLeft <= 2, atEnd: el.scrollLeft >= max - 2 });
+
+    // Determine active card from actual child element positions
+    const children = Array.from(el.children) as HTMLElement[];
+    let closestIdx = 0;
+    let minDist = Infinity;
+    for (let i = 0; i < children.length; i++) {
+      const dist = Math.abs(children[i].offsetLeft - el.scrollLeft);
+      if (dist < minDist) {
+        minDist = dist;
+        closestIdx = i;
+      }
+    }
+    setActiveCarouselIdx(closestIdx);
   };
 
   return (
@@ -205,37 +231,65 @@ export function PublicHome() {
               </ParallaxFrame>
 
               {/* 5-Stage Story Tabs */}
-              <div className="flex flex-wrap gap-1.5 pt-1" role="tablist" aria-label="Product story stages">
+              <div
+                className="flex flex-wrap gap-1.5 pt-1"
+                role="tablist"
+                aria-label="Product story stages"
+                onKeyDown={(e) =>
+                  handleTabListKeyDown(e, EXP_HERO_STAGES, heroStageIdx, (idx) => setHeroStageIdx(idx))
+                }
+              >
                 {EXP_HERO_STAGES.map((stg, idx) => {
                   const active = idx === heroStageIdx;
                   return (
                     <button
                       key={stg.id}
+                      id={`hero-tab-${stg.id}`}
                       role="tab"
                       aria-selected={active}
+                      aria-controls="hero-stage-panel"
+                      tabIndex={active ? 0 : -1}
                       onClick={() => setHeroStageIdx(idx)}
-                      className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                      className={`relative px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                         active
-                          ? 'bg-amber text-forest-ink shadow-xs'
+                          ? 'text-forest-ink'
                           : 'bg-paper/8 text-paper/80 border border-paper/12 hover:bg-paper/14 hover:text-paper'
                       }`}
                     >
-                      <span className="font-mono opacity-80 mr-1">{stg.num}</span>
-                      {stg.tabLabel}
+                      {active && (
+                        reduced ? (
+                          <span className="absolute inset-0 rounded-lg bg-amber shadow-xs" />
+                        ) : (
+                          <motion.span
+                            layoutId="hero-stage-pill"
+                            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                            className="absolute inset-0 rounded-lg bg-amber shadow-xs"
+                          />
+                        )
+                      )}
+                      <span className="relative z-10">
+                        <span className="font-mono opacity-80 mr-1">{stg.num}</span>
+                        {stg.tabLabel}
+                      </span>
                     </button>
                   );
                 })}
               </div>
 
               {/* Interactive Product Preview Shell */}
-              <div className="mc-card rounded-xl overflow-hidden text-forest-ink">
-                <AnimatePresence mode="wait">
+              <div
+                id="hero-stage-panel"
+                role="tabpanel"
+                aria-labelledby={`hero-tab-${activeHeroStage.id}`}
+                className="mc-card rounded-xl overflow-hidden text-forest-ink"
+              >
+                <AnimatePresence mode="popLayout" initial={false}>
                   <motion.div
                     key={activeHeroStage.id}
                     initial={reduced ? { opacity: 1 } : { opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
-                    transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{ duration: HOMEPAGE_MOTION.durations.stage, ease: HOMEPAGE_MOTION.ease }}
                     className="p-4 sm:p-5 space-y-4"
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -287,7 +341,14 @@ export function PublicHome() {
                   <strong className="text-[#E2BA78] mr-1.5">Spotlight:</strong>
                   {activeHeroStage.spotlight}
                 </p>
-                <div className="flex items-center gap-1.5 shrink-0" role="tablist" aria-label="Hero preview hotspots">
+                <div
+                  className="flex items-center gap-1.5 shrink-0"
+                  role="tablist"
+                  aria-label="Hero preview hotspots"
+                  onKeyDown={(e) =>
+                    handleTabListKeyDown(e, EXP_HERO_STAGES, heroStageIdx, (idx) => setHeroStageIdx(idx))
+                  }
+                >
                   {EXP_HERO_STAGES.map((stg, idx) => {
                     const active = idx === heroStageIdx;
                     return (
@@ -295,9 +356,11 @@ export function PublicHome() {
                         key={stg.id}
                         role="tab"
                         aria-selected={active}
+                        aria-controls="hero-stage-panel"
+                        tabIndex={active ? 0 : -1}
                         aria-label={`Stage ${idx + 1}: ${stg.tabLabel}`}
                         onClick={() => setHeroStageIdx(idx)}
-                        className={`w-7 h-7 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                        className={`w-9 h-9 sm:w-8 sm:h-8 rounded-full text-xs font-bold transition-all cursor-pointer ${
                           active
                             ? 'bg-amber text-forest-ink scale-105'
                             : 'bg-paper/10 text-paper/75 border border-paper/15 hover:bg-paper/20'
@@ -435,16 +498,61 @@ export function PublicHome() {
             </button>
           </div>
 
+          {/* Mobile Pillar Selector Strip (< lg) */}
+          <div
+            className="lg:hidden flex items-center gap-2 overflow-x-auto pb-3 mb-4"
+            role="tablist"
+            aria-label="Five Pillars mobile selector"
+            onKeyDown={(e) => {
+              const currentIdx = EXP_PILLARS.findIndex((p) => p.id === activePillar.id);
+              handleTabListKeyDown(e, EXP_PILLARS, currentIdx, (_, p) => setActivePillarId(p.id));
+            }}
+          >
+            {EXP_PILLARS.map((pillar) => {
+              const isActive = pillar.id === activePillar.id;
+              return (
+                <button
+                  key={pillar.id}
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-controls="pillar-stage-panel"
+                  tabIndex={isActive ? 0 : -1}
+                  onClick={() => setActivePillarId(pillar.id)}
+                  className={`shrink-0 px-3.5 py-2.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                    isActive
+                      ? 'bg-forest text-paper border-forest shadow-xs'
+                      : 'bg-paper text-forest-ink border-forest/14'
+                  }`}
+                >
+                  <span className="font-mono opacity-75 mr-1.5">{pillar.num}</span>
+                  {pillar.name}
+                </button>
+              );
+            })}
+          </div>
+
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Left 5 Cols: Numbered Pillar Selector */}
-            <div className="lg:col-span-5 space-y-2.5" role="tablist" aria-label="Five Pillars selector">
+            {/* Left 5 Cols: Numbered Pillar Selector (Desktop) */}
+            <div
+              className="hidden lg:block lg:col-span-5 space-y-2.5"
+              role="tablist"
+              aria-label="Five Pillars selector"
+              aria-orientation="vertical"
+              onKeyDown={(e) => {
+                const currentIdx = EXP_PILLARS.findIndex((p) => p.id === activePillar.id);
+                handleTabListKeyDown(e, EXP_PILLARS, currentIdx, (_, p) => setActivePillarId(p.id), 'vertical');
+              }}
+            >
               {EXP_PILLARS.map((pillar) => {
                 const isActive = pillar.id === activePillar.id;
                 return (
                   <button
                     key={pillar.id}
+                    id={`pillar-tab-${pillar.id}`}
                     role="tab"
                     aria-selected={isActive}
+                    aria-controls="pillar-stage-panel"
+                    tabIndex={isActive ? 0 : -1}
                     onClick={() => setActivePillarId(pillar.id)}
                     className={`w-full text-left p-4 rounded-2xl border transition-all cursor-pointer ${
                       isActive
@@ -486,14 +594,19 @@ export function PublicHome() {
             </div>
 
             {/* Right 7 Cols: Sticky Detail Stage */}
-            <div className="lg:col-span-7 lg:sticky lg:top-28">
-              <AnimatePresence mode="wait">
+            <div
+              id="pillar-stage-panel"
+              role="tabpanel"
+              aria-labelledby={`pillar-tab-${activePillar.id}`}
+              className="lg:col-span-7 lg:sticky lg:top-28"
+            >
+              <AnimatePresence mode="popLayout" initial={false}>
                 <motion.div
                   key={activePillar.id}
                   initial={reduced ? { opacity: 1 } : { opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={reduced ? { opacity: 0 } : { opacity: 0, y: -10 }}
-                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: HOMEPAGE_MOTION.durations.stage, ease: HOMEPAGE_MOTION.ease }}
                   className="mc-card rounded-2xl p-6 sm:p-7 space-y-5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -590,9 +703,11 @@ export function PublicHome() {
                     <span className="text-xs font-bold text-amber-ink">{featuredStory.location}</span>
                     <IntegrityBadge classification="Demonstrated Concept" label="Illustrative Scenario" />
                   </div>
-                  <h3 className="font-serif text-2xl font-semibold text-forest-ink leading-snug">
-                    {featuredStory.title}
-                  </h3>
+                  <EditorialCurtain>
+                    <h3 className="font-serif text-2xl font-semibold text-forest-ink leading-snug">
+                      {featuredStory.title}
+                    </h3>
+                  </EditorialCurtain>
                   <p className="mt-3 text-sm text-forest-ink/80 leading-relaxed">{featuredStory.scenario}</p>
                 </div>
                 <div className="pt-4 border-t border-forest/10 space-y-3">
@@ -659,37 +774,60 @@ export function PublicHome() {
           </div>
 
           {/* Interactive Audience Tabs */}
-          <div className="flex flex-wrap gap-2 mb-6" role="tablist" aria-label="Audience solutions">
+          <div
+            className="flex items-center gap-2 overflow-x-auto pb-2 mb-6"
+            role="tablist"
+            aria-label="Audience solutions"
+            onKeyDown={(e) => {
+              const currentIdx = EXP_AUDIENCES.findIndex((a) => a.slug === activeAudience.slug);
+              handleTabListKeyDown(e, EXP_AUDIENCES, currentIdx, (_, aud) => setActiveAudienceSlug(aud.slug));
+            }}
+          >
             {EXP_AUDIENCES.map((aud) => {
               const active = aud.slug === activeAudience.slug;
               return (
                 <button
                   key={aud.slug}
+                  id={`audience-tab-${aud.slug}`}
                   role="tab"
                   aria-selected={active}
+                  aria-controls="audience-panel"
+                  tabIndex={active ? 0 : -1}
                   onClick={() => setActiveAudienceSlug(aud.slug)}
-                  className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
+                  className={`relative shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
                     active
-                      ? 'bg-forest text-paper shadow-xs'
+                      ? 'text-paper'
                       : 'bg-paper border border-forest/14 text-forest-ink/80 hover:border-forest/40'
                   }`}
                 >
-                  {aud.shortTitle}
+                  {active && (
+                    reduced ? (
+                      <span className="absolute inset-0 rounded-xl bg-forest shadow-xs" />
+                    ) : (
+                      <motion.span
+                        layoutId="audience-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-xl bg-forest shadow-xs"
+                      />
+                    )
+                  )}
+                  <span className="relative z-10">{aud.shortTitle}</span>
                 </button>
               );
             })}
           </div>
 
           {/* Active Audience 2-Column Detail Panel */}
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeAudience.slug}
-              initial={reduced ? { opacity: 1 } : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
-              transition={{ duration: 0.28 }}
-              className="mc-card rounded-2xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6"
-            >
+          <div id="audience-panel" role="tabpanel" aria-labelledby={`audience-tab-${activeAudience.slug}`}>
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.div
+                key={activeAudience.slug}
+                initial={reduced ? { opacity: 1 } : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
+                transition={{ duration: HOMEPAGE_MOTION.durations.stage, ease: HOMEPAGE_MOTION.ease }}
+                className="mc-card rounded-2xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6"
+              >
               <div className="lg:col-span-7 space-y-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <IntegrityBadge classification={activeAudience.classification} />
@@ -751,8 +889,9 @@ export function PublicHome() {
                   </button>
                 </div>
               </div>
-            </motion.div>
-          </AnimatePresence>
+              </motion.div>
+            </AnimatePresence>
+          </div>
 
           {/* 5-Card Interactive Mini Overview Strip */}
           <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -800,16 +939,59 @@ export function PublicHome() {
             </button>
           </div>
 
+          {/* Mobile 01-05 Stepper (< lg) */}
+          <div
+            className="lg:hidden flex items-center gap-2 overflow-x-auto pb-3 mb-4"
+            role="tablist"
+            aria-label="Five stages of MyCircle mobile stepper"
+            onKeyDown={(e) =>
+              handleTabListKeyDown(e, EXP_HOW_STAGES, activeHowIdx, (idx) => setActiveHowIdx(idx))
+            }
+          >
+            {EXP_HOW_STAGES.map((stg, idx) => {
+              const active = idx === activeHowIdx;
+              return (
+                <button
+                  key={stg.id}
+                  role="tab"
+                  aria-selected={active}
+                  aria-controls="how-stage-panel"
+                  tabIndex={active ? 0 : -1}
+                  onClick={() => setActiveHowIdx(idx)}
+                  className={`shrink-0 px-3.5 py-2.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer flex items-center gap-2 ${
+                    active
+                      ? 'bg-forest text-paper border-forest shadow-xs'
+                      : 'bg-paper text-forest-ink border-forest/14'
+                  }`}
+                >
+                  <span className="font-mono opacity-80">{stg.num}</span>
+                  <span>{stg.title}</span>
+                </button>
+              );
+            })}
+          </div>
+
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Left 5 Cols: Vertical 5-Stage Selector */}
-            <div className="lg:col-span-5 space-y-2.5" role="tablist" aria-label="Five stages of MyCircle">
+            {/* Left 5 Cols: Vertical 5-Stage Selector (Desktop) */}
+            <div
+              className="hidden lg:block lg:col-span-5 space-y-2.5"
+              role="tablist"
+              aria-label="Five stages of MyCircle"
+              aria-orientation="vertical"
+              onKeyDown={(e) =>
+                handleTabListKeyDown(e, EXP_HOW_STAGES, activeHowIdx, (idx) => setActiveHowIdx(idx), 'vertical')
+              }
+            >
               {EXP_HOW_STAGES.map((stg, idx) => {
                 const active = idx === activeHowIdx;
                 return (
                   <button
                     key={stg.id}
+                    id={`how-tab-${stg.id}`}
                     role="tab"
                     aria-selected={active}
+                    aria-controls="how-stage-panel"
+                    tabIndex={active ? 0 : -1}
                     onClick={() => setActiveHowIdx(idx)}
                     className={`w-full text-left p-4 rounded-2xl border transition-all cursor-pointer flex items-start gap-3.5 ${
                       active
@@ -836,14 +1018,19 @@ export function PublicHome() {
             </div>
 
             {/* Right 7 Cols: Synchronized Live Stage Preview Card */}
-            <div className="lg:col-span-7">
-              <AnimatePresence mode="wait">
+            <div
+              id="how-stage-panel"
+              role="tabpanel"
+              aria-labelledby={`how-tab-${activeHowStage.id}`}
+              className="lg:col-span-7"
+            >
+              <AnimatePresence mode="popLayout" initial={false}>
                 <motion.div
                   key={activeHowStage.id}
                   initial={reduced ? { opacity: 1 } : { opacity: 0, x: 14 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={reduced ? { opacity: 0 } : { opacity: 0, x: -10 }}
-                  transition={{ duration: 0.28 }}
+                  transition={{ duration: HOMEPAGE_MOTION.durations.stage, ease: HOMEPAGE_MOTION.ease }}
                   className="mc-card rounded-2xl p-6 sm:p-8 space-y-5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -945,15 +1132,17 @@ export function PublicHome() {
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => scrollCarousel('prev')}
+                  disabled={carouselBounds.atStart}
                   aria-label="Previous showcase items"
-                  className="p-2 rounded-xl bg-paper border border-forest/15 text-forest-ink hover:border-forest/40 cursor-pointer"
+                  className="p-2 rounded-xl bg-paper border border-forest/15 text-forest-ink hover:border-forest/40 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => scrollCarousel('next')}
+                  disabled={carouselBounds.atEnd}
                   aria-label="Next showcase items"
-                  className="p-2 rounded-xl bg-paper border border-forest/15 text-forest-ink hover:border-forest/40 cursor-pointer"
+                  className="p-2 rounded-xl bg-paper border border-forest/15 text-forest-ink hover:border-forest/40 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -973,11 +1162,13 @@ export function PublicHome() {
               onScroll={handleCarouselScroll}
               className="flex gap-4 overflow-x-auto pb-3 snap-x snap-mandatory scroll-smooth"
             >
-              {EXP_EXPLORE_ITEMS.map((item) => (
+              {EXP_EXPLORE_ITEMS.map((item, idx) => (
                 <div key={item.id} className="w-[300px] sm:w-[340px] shrink-0 snap-start">
                   <SpotlightTiltCard
                     onClick={() => navigatePublic('/explore')}
-                    className="h-full p-5 flex flex-col justify-between space-y-4"
+                    className={`h-full p-5 flex flex-col justify-between space-y-4 transition-colors ${
+                      idx === activeCarouselIdx ? 'border-forest/35' : ''
+                    }`}
                   >
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
@@ -999,12 +1190,7 @@ export function PublicHome() {
             </div>
 
             {/* Live Horizontal Scroll Progress Bar */}
-            <div className="h-1.5 w-full rounded-full bg-forest/10 overflow-hidden" aria-hidden="true">
-              <div
-                style={{ width: `${carouselProgress}%` }}
-                className="h-full bg-forest rounded-full transition-all duration-200"
-              />
-            </div>
+            <AnimatedProgressBar percent={carouselProgress} tone="forest" />
           </div>
         </div>
       </section>
@@ -1073,21 +1259,20 @@ export function PublicHome() {
               </div>
             </div>
 
-            <div className="lg:col-span-7 space-y-3.5">
+            <StaggerCascade inView className="lg:col-span-7 space-y-3.5">
               {EXP_CREDIBILITY_PHASES.map((ph) => (
-                <div
-                  key={ph.phase}
-                  className="p-5 rounded-2xl bg-ivory/85 border border-forest/12 space-y-2"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-bold text-amber-ink uppercase">{ph.phase}</span>
-                    <IntegrityBadge classification={ph.status} />
+                <CascadeItem key={ph.phase} combo="rise">
+                  <div className="p-5 rounded-2xl bg-ivory/85 border border-forest/12 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-bold text-amber-ink uppercase">{ph.phase}</span>
+                      <IntegrityBadge classification={ph.status} />
+                    </div>
+                    <h3 className="font-serif text-lg font-semibold text-forest-ink">{ph.title}</h3>
+                    <p className="text-xs sm:text-sm text-forest-ink/78 leading-relaxed">{ph.summary}</p>
                   </div>
-                  <h3 className="font-serif text-lg font-semibold text-forest-ink">{ph.title}</h3>
-                  <p className="text-xs sm:text-sm text-forest-ink/78 leading-relaxed">{ph.summary}</p>
-                </div>
+                </CascadeItem>
               ))}
-            </div>
+            </StaggerCascade>
           </div>
         </div>
       </section>
@@ -1103,9 +1288,11 @@ export function PublicHome() {
                 <Sparkles className="w-3.5 h-3.5" />
                 Ready to inspect the full ecosystem?
               </span>
-              <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-paper leading-tight">
-                Walk through a live Kenyan circle—from Paybill declaration to locked official minutes.
-              </h2>
+              <EditorialCurtain>
+                <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-paper leading-tight">
+                  Walk through a live Kenyan circle—from Paybill declaration to locked official minutes.
+                </h2>
+              </EditorialCurtain>
               <p className="text-sm sm:text-base text-paper/80 leading-relaxed">
                 Switch effortlessly across five member &amp; officer personas, test secret ballots, bridge passed resolutions into projects, or explore our six illustrative circles.
               </p>

@@ -520,3 +520,66 @@ export function SlidingTabBar<T extends string>({
     </div>
   );
 }
+
+/** Shared homepage motion configuration for durations, easing curves, stagger values, and viewport thresholds */
+export const HOMEPAGE_MOTION = {
+  ease: [0.22, 1, 0.36, 1] as const,
+  curves: {
+    reveal: [0.22, 1, 0.36, 1] as const,
+    spatial: [0.2, 0.8, 0.2, 1] as const,
+    crossfade: [0.4, 0, 0.2, 1] as const,
+    interactive: [0.25, 1, 0.5, 1] as const,
+    exit: [0.4, 0, 1, 1] as const,
+  },
+  durations: {
+    micro: 0.18,
+    fast: 0.22,
+    stage: 0.28,
+    card: 0.32,
+    content: 0.36,
+    editorial: 0.4,
+    section: 0.5,
+    large: 0.6,
+  },
+  stagger: {
+    tight: 0.04,
+    normal: 0.06,
+    wide: 0.08,
+  },
+  viewport: {
+    once: true,
+    amount: 0.15,
+  },
+} as const;
+
+/**
+ * Keyboard navigation helper for ARIA role="tablist" (ArrowLeft/Right/Up/Down, Home, End).
+ * Moves focus to the newly activated tab button.
+ */
+export function handleTabListKeyDown<T>(
+  e: React.KeyboardEvent<HTMLElement>,
+  items: readonly T[],
+  currentIndex: number,
+  onSelect: (index: number, item: T) => void,
+  orientation: 'horizontal' | 'vertical' = 'horizontal',
+) {
+  const prevKey = orientation === 'horizontal' ? 'ArrowLeft' : 'ArrowUp';
+  const nextKey = orientation === 'horizontal' ? 'ArrowRight' : 'ArrowDown';
+
+  let nextIdx: number | null = null;
+  if (e.key === nextKey) {
+    nextIdx = (currentIndex + 1) % items.length;
+  } else if (e.key === prevKey) {
+    nextIdx = (currentIndex - 1 + items.length) % items.length;
+  } else if (e.key === 'Home') {
+    nextIdx = 0;
+  } else if (e.key === 'End') {
+    nextIdx = items.length - 1;
+  }
+
+  if (nextIdx === null) return;
+  e.preventDefault();
+  onSelect(nextIdx, items[nextIdx]);
+  const tabs = e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]');
+  tabs[nextIdx]?.focus();
+}
