@@ -32,7 +32,7 @@ import {
 type MegaMenuKey = 'product' | 'solutions' | 'explore' | null;
 
 export function PublicShell() {
-  const { state, navigatePublic, enterMemberWorkspace, openGovernanceSuite } = useApp();
+  const { state, apiUser, navigatePublic, enterMemberWorkspace, openGovernanceSuite, setExperience, signOutUser, setLanguage, toggleReducedMotion } = useApp();
   const reduced = useReducedMotionState();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openMega, setOpenMega] = useState<MegaMenuKey>(null);
@@ -146,7 +146,7 @@ export function PublicShell() {
       {/* Editorial Public Header with Keyboard-Accessible Desktop Mega-Menus */}
       <header
         ref={headerRef}
-        className={`sticky top-[37px] z-30 transition-all duration-300 border-b ${
+        className={`sticky top-0 z-30 transition-all duration-300 border-b ${
           isTransparent
             ? 'bg-forest-deep/15 backdrop-blur-[6px] border-paper/10 text-paper'
             : 'bg-ivory/95 backdrop-blur-md border-forest/10 text-forest-ink shadow-xs'
@@ -261,27 +261,65 @@ export function PublicShell() {
 
           {/* Right Actions */}
           <div className="hidden md:flex items-center gap-2.5 shrink-0">
-            <button
-              onClick={() => go('/login')}
-              className={`px-3.5 py-2 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
-                isTransparent
-                  ? 'border border-paper/30 text-paper hover:bg-paper/12'
-                  : 'text-forest-ink hover:text-forest'
-              }`}
-            >
-              Sign In
-            </button>
-            <button
-              onClick={() => enterMemberWorkspace('home')}
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer shadow-xs ${
-                isTransparent
-                  ? 'bg-ivory text-forest-ink hover:bg-paper'
-                  : 'bg-forest text-paper hover:bg-forest-mid'
-              }`}
-            >
-              Open Member Demo
-              <ArrowRight className="w-4 h-4" />
-            </button>
+            {apiUser ? (
+              <>
+                {apiUser.platformRole && (
+                  <button
+                    onClick={() => setExperience('admin')}
+                    className={`px-3.5 py-2 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
+                      isTransparent
+                        ? 'border border-amber/50 text-amber hover:bg-paper/12'
+                        : 'border border-forest/20 text-forest hover:bg-forest/8'
+                    }`}
+                  >
+                    Admin Console
+                  </button>
+                )}
+                <button
+                  onClick={() => enterMemberWorkspace('home')}
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer shadow-xs ${
+                    isTransparent
+                      ? 'bg-ivory text-forest-ink hover:bg-paper'
+                      : 'bg-forest text-paper hover:bg-forest-mid'
+                  }`}
+                >
+                  My Workspace
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => signOutUser()}
+                  className={`px-3 py-2 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
+                    isTransparent ? 'text-paper/80 hover:text-paper' : 'text-forest-ink/70 hover:text-forest-ink'
+                  }`}
+                >
+                  Sign Out
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  onClick={() => go('/login')}
+                  className={`px-3.5 py-2 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
+                    isTransparent
+                      ? 'border border-paper/30 text-paper hover:bg-paper/12'
+                      : 'text-forest-ink hover:text-forest'
+                  }`}
+                >
+                  Sign In
+                </button>
+                <button
+                  onClick={() => go('/register')}
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer shadow-xs ${
+                    isTransparent
+                      ? 'bg-ivory text-forest-ink hover:bg-paper'
+                      : 'bg-forest text-paper hover:bg-forest-mid'
+                  }`}
+                >
+                  Get Started
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </>
+            )}
           </div>
 
           {/* Mobile Drawer Trigger */}
@@ -705,8 +743,20 @@ export function PublicShell() {
           </div>
 
           <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-paper/65">
-            <p>© {new Date().getFullYear()} MyCircle Kenya. Interactive Frontend Prototype — Reference & Demonstration Data only.</p>
+            <p>© {new Date().getFullYear()} MyCircle Kenya. Non-custodial collective coordination & governance.</p>
             <div className="flex flex-wrap items-center gap-4">
+              <button
+                onClick={() => setLanguage(state.language === 'en' ? 'sw' : 'en')}
+                className="px-2.5 py-1 rounded-lg bg-paper/10 border border-paper/15 text-paper/90 hover:bg-paper/15 font-semibold cursor-pointer"
+              >
+                {state.language === 'en' ? 'EN · Switch to Kiswahili' : 'SW · Switch to English'}
+              </button>
+              <button
+                onClick={toggleReducedMotion}
+                className="px-2.5 py-1 rounded-lg bg-paper/10 border border-paper/15 text-paper/90 hover:bg-paper/15 font-semibold cursor-pointer"
+              >
+                {state.reducedMotion ? 'Motion: Reduced' : 'Motion: Standard'}
+              </button>
               <button onClick={() => go('/privacy')} className="hover:text-paper cursor-pointer">Privacy</button>
               <button onClick={() => go('/terms')} className="hover:text-paper cursor-pointer">Terms</button>
               <button onClick={() => go('/community-guidelines')} className="hover:text-paper cursor-pointer">Community Guidelines</button>

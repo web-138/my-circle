@@ -12,10 +12,12 @@ import {
   Home,
   Inbox,
   Landmark,
+  LogOut,
   Menu,
   Scale,
   Search,
   Settings,
+  ShieldCheck,
   Sparkles,
   Users,
   Wallet,
@@ -49,10 +51,14 @@ import {
 export function MemberShell() {
   const {
     state,
+    apiUser,
     activePersona,
     enterMemberWorkspace,
     openCircleWorkspace,
     openGovernanceSuite,
+    setExperience,
+    signOutUser,
+    toggleReducedMotion,
     setLanguage,
     setSearchOpen,
     updateState,
@@ -63,7 +69,26 @@ export function MemberShell() {
   const [notifOpen, setNotifOpen] = useState(false);
 
   const sw = state.language === 'sw';
-  const activeCircle = state.circles.find((c) => c.id === state.activeCircleId) ?? state.circles[0];
+  const activeCircle =
+    state.circles.find((c) => c.id === state.activeCircleId) ??
+    state.circles[0] ?? {
+      id: 'none',
+      slug: 'no-circle',
+      name: 'No Circle Joined',
+      type: 'Circle',
+      status: 'Active' as const,
+      location: 'Kenya',
+      ruleVersion: 'GOV-RULE-v1.0',
+      quorumPercent: 60,
+      memberCount: 0,
+      eligibleVoters: 0,
+      treasurySampleKES: 0,
+      pendingContributionsKES: 0,
+      monthlyDueKES: 0,
+      nextMeetingDate: '—',
+      myStanding: 'In Good Standing' as const,
+      description: 'Create or join a circle to begin.',
+    };
   const unreadNotifs = state.notifications.filter((n) => !n.read).length;
   const unreadInbox = state.inbox.filter((t) => t.unread).length;
 
@@ -197,18 +222,44 @@ export function MemberShell() {
         </div>
       </div>
 
-      {/* Persona Footer Card */}
-      <div className="p-3 border-t border-forest/10 bg-ivory/70">
-        <div className="flex items-center gap-2.5 px-2 py-1.5">
+      {/* Persona Footer Card + Role-Gated Admin & Sign Out */}
+      <div className="p-3 border-t border-forest/10 bg-ivory/70 space-y-2">
+        <div className="flex items-center gap-2.5 px-2 py-1">
           <div className="w-9 h-9 rounded-xl bg-forest text-amber font-bold text-xs flex items-center justify-center shrink-0">
             {activePersona.initials}
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="text-xs font-bold text-forest-ink truncate">{activePersona.name}</p>
             <p className="text-[11px] text-forest-ink/65 truncate">
-              {activePersona.rolesByCircle[activeCircle.id]?.join(' · ') ?? 'Member'}
+              {activePersona.rolesByCircle[activeCircle.id]?.join(' · ') ?? (apiUser?.platformRole ? `Staff: ${apiUser.platformRole}` : 'Member')}
             </p>
           </div>
+        </div>
+
+        {apiUser?.platformRole && (
+          <button
+            onClick={() => setExperience('admin')}
+            className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-forest-deep text-amber text-xs font-bold hover:bg-forest cursor-pointer"
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            Platform Admin Console
+          </button>
+        )}
+
+        <div className="grid grid-cols-2 gap-1.5 px-1">
+          <button
+            onClick={toggleReducedMotion}
+            className="px-2.5 py-1.5 rounded-lg bg-paper border border-forest/15 text-[11px] font-semibold text-forest-ink/75 hover:text-forest-ink cursor-pointer"
+          >
+            {state.reducedMotion ? 'Motion: Off' : 'Motion: On'}
+          </button>
+          <button
+            onClick={() => signOutUser()}
+            className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-paper border border-forest/15 text-[11px] font-semibold text-forest-ink hover:bg-forest/8 cursor-pointer"
+          >
+            <LogOut className="w-3 h-3" />
+            Sign Out
+          </button>
         </div>
       </div>
     </div>
@@ -260,9 +311,9 @@ export function MemberShell() {
       : circleNav.find((n) => n.id === state.circleTab)?.label ?? 'Overview';
 
   return (
-    <div className="min-h-[calc(100vh-37px)] flex bg-ivory text-forest-ink">
+    <div className="min-h-screen flex bg-ivory text-forest-ink">
       {/* Persistent Desktop Sidebar */}
-      <aside className="hidden lg:block w-[264px] shrink-0 bg-paper border-r border-forest/12 sticky top-[37px] h-[calc(100vh-37px)]">
+      <aside className="hidden lg:block w-[264px] shrink-0 bg-paper border-r border-forest/12 sticky top-0 h-screen">
         {renderSidebarContent()}
       </aside>
 
@@ -293,7 +344,7 @@ export function MemberShell() {
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Contextual Workspace Top Bar */}
-        <header className="sticky top-[37px] z-30 bg-ivory/92 backdrop-blur-md border-b border-forest/10 px-4 sm:px-6 h-15 flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-30 bg-ivory/92 backdrop-blur-md border-b border-forest/10 px-4 sm:px-6 h-15 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               onClick={() => setMobileNavOpen(true)}

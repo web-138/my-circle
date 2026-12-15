@@ -568,7 +568,7 @@ export function PublicContact() {
 }
 
 export function PublicAuthPage({ mode }: { mode: 'login' | 'register' | 'forgot-password' }) {
-  const { navigatePublic, enterMemberWorkspace, simulateSignIn, syncFromBackend, pushToast, state } = useApp();
+  const { navigatePublic, enterMemberWorkspace, setExperience, simulateSignIn, syncFromBackend, pushToast, state } = useApp();
   const [selectedPersona, setSelectedPersona] = useState<PersonaId>(state.activePersonaId);
   const [email, setEmail] = useState(PERSONAS[state.activePersonaId].email);
   const [password, setPassword] = useState('••••••••••••');
@@ -616,13 +616,17 @@ export function PublicAuthPage({ mode }: { mode: 'login' | 'register' | 'forgot-
         enrollPasskeyPreview: enrollPasskey,
       });
       if (ok) {
-        await syncFromBackend();
+        const me = await syncFromBackend();
         pushToast(
           'Firebase Auth Connected',
           `Signed in via Firebase (${user.email || user.uid}).`,
           'success',
         );
-        enterMemberWorkspace('home');
+        if (me?.platformRole) {
+          setExperience('admin');
+        } else {
+          enterMemberWorkspace('home');
+        }
       }
     } catch (err) {
       pushToast(

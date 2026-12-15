@@ -175,9 +175,9 @@ export function GovernanceShell() {
   const activeNavLabel = GOV_NAV.find((n) => n.id === state.governanceTab)?.label ?? 'Overview';
 
   return (
-    <div className="min-h-[calc(100vh-37px)] flex bg-ivory text-forest-ink">
+    <div className="min-h-screen flex bg-ivory text-forest-ink">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-[272px] shrink-0 bg-paper border-r border-forest/12 sticky top-[37px] h-[calc(100vh-37px)]">
+      <aside className="hidden lg:block w-[272px] shrink-0 bg-paper border-r border-forest/12 sticky top-0 h-screen">
         {renderSidebar()}
       </aside>
 
@@ -207,7 +207,7 @@ export function GovernanceShell() {
 
       {/* Main Governance Viewport */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-[37px] z-30 bg-ivory/92 backdrop-blur-md border-b border-forest/10 px-4 sm:px-6 h-15 flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-30 bg-ivory/92 backdrop-blur-md border-b border-forest/10 px-4 sm:px-6 h-15 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               onClick={() => setMobileNavOpen(true)}

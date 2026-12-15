@@ -28,7 +28,7 @@ import {
 } from '../services/repositories/contracts';
 import { mockLocalRepository } from '../services/repositories/mockLocalRepository';
 import { createNestJsApiClient, MeApiResponse } from '../services/repositories/nestJsClient';
-import { getCurrentFirebaseIdToken, subscribeFirebaseAuth } from '../services/firebase';
+import { firebaseSignOut, getCurrentFirebaseIdToken, subscribeFirebaseAuth } from '../services/firebase';
 import {
   checkPersonaPermission,
   createLocalAuditEntry,
@@ -79,7 +79,8 @@ interface AppContextValue {
   // Derived helpers
   activePersona: (typeof PERSONAS)[PersonaId];
   apiUser: MeApiResponse | null;
-  syncFromBackend: () => Promise<void>;
+  syncFromBackend: () => Promise<MeApiResponse | null>;
+  signOutUser: () => Promise<void>;
   isWriteBlocked: boolean;
   writeBlockReason: string | null;
 
@@ -329,9 +330,9 @@ export function AppProvider({
     [apiUser],
   );
 
-  const syncFromBackend = useCallback(async () => {
+  const syncFromBackend = useCallback(async (): Promise<MeApiResponse | null> => {
     const client = createNestJsApiClient();
-    if (!client) return;
+    if (!client) return null;
     try {
       const me = await client.getMe();
       setApiUser(me);
@@ -813,10 +814,33 @@ export function AppProvider({
           elections: liveElections,
         };
       });
+      return me;
     } catch {
       // Backend offline or user not yet authenticated
+      return null;
     }
   }, []);
+
+  const signOutUser = useCallback(async () => {
+    try {
+      await firebaseSignOut();
+    } catch {
+      // Ignore Firebase sign-out errors
+    }
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.removeItem('mycircle_firebase_token');
+      window.sessionStorage.removeItem('mycircle_firebase_uid');
+    }
+    setApiUser(null);
+    setState((prev) => ({
+      ...clearDemoState(),
+      language: prev.language,
+      reducedMotion: prev.reducedMotion,
+      experience: 'public',
+      publicRoute: '/',
+    }));
+    pushToast('Signed Out', 'Your session has ended safely.', 'info');
+  }, [pushToast]);
 
   useEffect(() => {
     const unsub = subscribeFirebaseAuth((fbUser) => {
@@ -2982,6 +3006,7 @@ export function AppProvider({
         activePersona,
         apiUser,
         syncFromBackend,
+        signOutUser,
         isWriteBlocked,
         writeBlockReason,
         respondInvitation,

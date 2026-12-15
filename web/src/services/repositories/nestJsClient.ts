@@ -50,6 +50,8 @@ export interface MeApiResponse {
   phone: string | null;
   locale: string;
   discoverable: boolean;
+  platformRole?: string | null;
+  staffPermissions?: string[];
   memberships: MeMembershipRecord[];
 }
 

@@ -365,7 +365,7 @@ export function AdminShell() {
   return (
     <div className="min-h-screen flex flex-col bg-ivory text-forest-ink">
       {/* Top Admin Header */}
-      <header className="sticky top-[37px] z-30 bg-forest-deep text-paper border-b border-amber/30">
+      <header className="sticky top-0 z-30 bg-forest-deep text-paper border-b border-amber/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <span className="w-8 h-8 rounded-lg bg-ivory text-forest font-extrabold text-xs flex items-center justify-center">
@@ -417,10 +417,16 @@ export function AdminShell() {
             )}
 
             <button
+              onClick={() => setExperience('member')}
+              className="px-3 py-1.5 rounded-lg border border-paper/25 text-xs font-semibold text-paper/85 hover:text-paper cursor-pointer"
+            >
+              Member Workspace
+            </button>
+            <button
               onClick={() => setExperience('public')}
               className="px-3 py-1.5 rounded-lg border border-paper/25 text-xs font-semibold text-paper/85 hover:text-paper cursor-pointer"
             >
-              Exit Admin
+              Public Site
             </button>
           </div>
         </div>
