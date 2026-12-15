@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
   <title>MyCircle — Platform Administration POC (DOM-023)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -38,7 +39,8 @@
     *, *::before, *::after { box-sizing: border-box; }
     body { margin: 0; font-family: var(--font-sans); background: var(--ivory); color: var(--ink); line-height: 1.5; }
     h1, h2, h3, .serif { font-family: var(--font-serif); font-weight: 500; letter-spacing: -0.02em; margin: 0; }
-    :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+    :focus-visible { outline: 2.5px solid var(--forest); outline-offset: 2px; }
+    .topbar :focus-visible { outline: 2.5px solid var(--amber-light); outline-offset: 2px; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
 
     .topbar {
@@ -57,7 +59,7 @@
       border: 1px solid rgba(252, 251, 248, 0.25); border-radius: 9px;
       padding: 6px 10px; font-size: 12.5px; font-weight: 600;
     }
-    .persona-select:disabled { opacity: 0.7; cursor: not-allowed; }
+    .persona-select:disabled { opacity: 0.75; cursor: not-allowed; }
     .persona-select option { color: var(--ink); background: var(--paper); }
 
     .pill {
@@ -144,10 +146,10 @@
       color: var(--forest-ink); cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
       transition: background 140ms ease, opacity 140ms ease;
     }
-    .btn:hover:not(:disabled) { background: var(--ivory-warm); }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--ivory-warm); }
+    .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
     .btn-primary { background: var(--forest); color: var(--paper); border-color: var(--forest); }
-    .btn-primary:hover:not(:disabled) { background: var(--forest-mid); }
+    .btn-primary:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--forest-mid); }
     .btn-amber { background: var(--amber); color: var(--forest-ink); border-color: var(--amber); }
     .btn-danger { background: var(--danger-bg); color: var(--danger-fg); border-color: rgba(153, 27, 27, 0.25); }
     .btn-sm { padding: 5px 10px; font-size: 11.5px; }
@@ -205,15 +207,16 @@
     .drawer-body { padding: 20px 22px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 16px; }
 
     .toast {
-      position: fixed; bottom: 20px; right: 20px; padding: 12px 16px; border-radius: 12px;
-      font-size: 13px; font-weight: 600; display: none; z-index: 200; max-width: 400px;
+      position: fixed; bottom: 20px; right: 20px; padding: 12px 14px; border-radius: 12px;
+      font-size: 13px; font-weight: 600; display: none; align-items: center; gap: 10px; z-index: 200; max-width: 420px;
       box-shadow: 0 12px 32px rgba(11, 38, 30, 0.25);
     }
-    .toast.show { display: block; }
+    .toast.show { display: flex; }
     .toast-success { background: var(--forest-deep); color: var(--paper); border: 1px solid rgba(199, 154, 82, 0.45); }
     .toast-error { background: var(--danger-fg); color: #fff; }
     .toast-warn { background: var(--warn-fg); color: #fff; }
     .toast-info { background: var(--info-fg); color: #fff; }
+    .toast-close { background: transparent; border: none; color: inherit; cursor: pointer; font-weight: 800; font-size: 14px; padding: 0 2px; }
 
     .gate-btn {
       width: 100%; text-align: left; background: transparent; border: none;
@@ -230,7 +233,7 @@
       <div class="brand-mark" aria-hidden="true">MC</div>
       <div>
         <div style="font-weight:800; font-size:15px; letter-spacing:-0.01em;">MyCircle Platform Administration</div>
-        <div style="font-size:11px; opacity:0.75;">DOM-023 · DEC-47 Staff RBAC · Security-Hardened POC</div>
+        <div style="font-size:11px; opacity:0.75;">DOM-023 · DEC-47 Staff RBAC · Interactive Audit POC</div>
       </div>
       <span class="pill pill-amber" id="mode-badge">Offline POC Mode</span>
     </div>
@@ -312,10 +315,13 @@
     </div>
   </div>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span id="toast-msg"></span>
+    <button type="button" class="toast-close" id="toast-close" aria-label="Dismiss notification">✕</button>
+  </div>
 
   <script>
-    const STORAGE_KEY = 'mycircle_admin_poc_v2';
+    const STORAGE_KEY = 'mycircle_admin_poc_v3';
 
     const ROLE_PERMISSIONS = {
       super_admin: ['*'],
@@ -328,7 +334,9 @@
     const ALL_STAFF_PERMS = [
       'circle.moderate',
       'circle.subscription',
+      'circle.read_meta',
       'user.moderate',
+      'user.read_meta',
       'staff.rbac',
       'kyc.review',
       'ticket.manage',
@@ -348,6 +356,12 @@
         .replace(/'/g, '&#39;');
     }
 
+    function sanitizeCsvCell(val) {
+      let s = String(val ?? '');
+      if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+
     function createInitialData() {
       return {
         circles: [
@@ -360,7 +374,7 @@
         users: [
           { id: 'u-admin', displayName: 'Platform Operations Lead', email: 'admin@mycircle.ke', status: 'active', platformRole: 'super_admin', staffPermissions: ['*'], discoverable: false, passkeyEnrolled: true, _count: { memberships: 0 } },
           { id: 'u-trust', displayName: 'Wanjiku Mutua (T&S)', email: 'trust@mycircle.ke', status: 'active', platformRole: 'trust_safety_officer', staffPermissions: ROLE_PERMISSIONS.trust_safety_officer, discoverable: false, passkeyEnrolled: true, _count: { memberships: 0 } },
-          { id: 'u-support', displayName: 'Kevin Otieno (Support)', email: 'support@mycircle.ke', status: 'active', platformRole: 'support_agent', staffPermissions: ROLE_PERMISSIONS.support_agent, discoverable: false, passkeyEnrolled: false, _count: { memberships: 0 } },
+          { id: 'u-support', displayName: 'Kevin Otieno (Support)', email: 'support@mycircle.ke', status: 'active', platformRole: 'support_agent', staffPermissions: ROLE_PERMISSIONS.support_agent, discoverable: false, passkeyEnrolled: true, _count: { memberships: 0 } },
           { id: 'u-amina', displayName: 'Amina Ochieng', email: 'amina.ochieng@mycircle.ke', status: 'active', platformRole: null, staffPermissions: [], discoverable: false, passkeyEnrolled: false, _count: { memberships: 3 } },
           { id: 'u-brian', displayName: 'Brian Kamau', email: 'brian.kamau@mycircle.ke', status: 'active', platformRole: null, staffPermissions: [], discoverable: false, passkeyEnrolled: false, _count: { memberships: 3 } },
           { id: 'u-grace', displayName: 'Grace Mwangi', email: 'grace.mwangi@mycircle.ke', status: 'active', platformRole: null, staffPermissions: [], discoverable: false, passkeyEnrolled: false, _count: { memberships: 3 } },
@@ -376,19 +390,19 @@
             id: 'tk-1', subject: 'M-Pesa Paybill CSV batch mismatch on row 14',
             description: 'Treasurer reports external Paybill reference KBC-88412 failed automatic matching during Q4 statement upload.',
             category: 'Statement Reconciliation', priority: 'high', status: 'open', circleId: 'c1', userId: 'u-amina',
-            assignedTo: 'Kevin Otieno (Support)', slaDueAt: '2026-12-15T12:00:00Z', createdAt: '2026-12-14T09:10:00Z',
+            assignedToUserId: 'u-support', assignedTo: 'Kevin Otieno (Support)', slaDueAt: '2026-12-15T12:00:00Z', createdAt: '2026-12-14T09:10:00Z',
             notes: [{ author: 'System', time: '2026-12-14 09:10', body: 'Ticket created by Amina Ochieng (KBC).' }],
           },
           {
             id: 'tk-2', subject: 'Clarification on 13-section AGM minutes lock',
             description: 'Secretary needs confirmation on how to append a Formal Amendment after Chair & Secretary finalisation.',
             category: 'Minutes Lock Inquiry', priority: 'normal', status: 'in_progress', circleId: 'c2', userId: 'u-grace',
-            assignedTo: 'Kevin Otieno (Support)', slaDueAt: '2026-12-16T17:00:00Z', createdAt: '2026-12-13T18:20:00Z',
+            assignedToUserId: 'u-support', assignedTo: 'Kevin Otieno (Support)', slaDueAt: '2026-12-16T17:00:00Z', createdAt: '2026-12-13T18:20:00Z',
             notes: [{ author: 'Kevin Otieno (Support)', time: '2026-12-14 08:30', body: 'Shared Spec 04 Formal Amendment workflow.' }],
           },
         ],
         auditLogs: [
-          { id: 'aud-1', actorUserId: 'u-admin', action: 'admin.verification_reviewed', resourceType: 'verification_request', resourceId: 'vr-3', metadataJson: { decision: 'approved', tier: 'tier_2_officer' }, createdAt: '2026-12-14T08:00:00Z' },
+          { id: 'aud-1', actorUserId: 'u-admin', action: 'admin.verification_reviewed', resourceType: 'verification_request', resourceId: 'vr-3', metadataJson: { before: { status: 'pending' }, after: { status: 'approved' }, tier: 'tier_2_officer' }, createdAt: '2026-12-14T08:00:00Z' },
         ],
         outbox: [
           { id: 'out-1', eventName: 'admin.verification_reviewed', payload: { requestId: 'vr-3', decision: 'approved' }, status: 'dispatched', createdAt: '2026-12-14T08:00:00Z' },
@@ -399,11 +413,22 @@
     }
 
     function loadPersistedState() {
+      const defaults = createInitialData();
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            circles: Array.isArray(parsed.circles) ? parsed.circles : defaults.circles,
+            users: Array.isArray(parsed.users) ? parsed.users : defaults.users,
+            verifications: Array.isArray(parsed.verifications) ? parsed.verifications : defaults.verifications,
+            tickets: Array.isArray(parsed.tickets) ? parsed.tickets : defaults.tickets,
+            auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : defaults.auditLogs,
+            outbox: Array.isArray(parsed.outbox) ? parsed.outbox : defaults.outbox,
+          };
+        }
       } catch {}
-      return createInitialData();
+      return defaults;
     }
 
     const INITIAL = loadPersistedState();
@@ -414,6 +439,7 @@
       staffUserId: '',
       bearerToken: '',
       staffPersona: 'super_admin',
+      currentStaffId: 'u-admin',
       livePermissions: null,
       restrictedViews: {},
       filters: {
@@ -435,6 +461,12 @@
           tickets: STATE.tickets, auditLogs: STATE.auditLogs, outbox: STATE.outbox,
         }));
       } catch {}
+    }
+
+    function getCurrentActorId() {
+      if (STATE.liveMode) return STATE.currentStaffId || STATE.staffUserId || 'staff:live';
+      const map = { super_admin: 'u-admin', trust_safety_officer: 'u-trust', support_agent: 'u-support' };
+      return map[STATE.staffPersona] || `staff:${STATE.staffPersona}`;
     }
 
     function getOverviewData() {
@@ -459,20 +491,18 @@
           failedOutbox: STATE.outbox.filter((o) => o.status === 'failed').length,
         },
         subscriptionsByTier: Object.entries(tierMap).map(([tier, count]) => ({ tier, count })),
-        complianceGates: { dpa2019Boundary: 'non_custodial_verified', cbkPaymentGate: 'OQ-013_pending_legal_signoff' },
+        complianceGates: { dpa2019Boundary: 'DPIA & Retention Drafted', cbkPaymentGate: 'OQ-013 Legal Sign-Off Pending' },
       };
     }
 
-    // Unified RBAC Check using ROLE_PERMISSIONS + Live Staff Permissions
     function getEffectivePermissions() {
-      if (STATE.liveMode && Array.isArray(STATE.livePermissions) && STATE.livePermissions.length > 0) {
+      if (STATE.liveMode && Array.isArray(STATE.livePermissions)) {
         return STATE.livePermissions;
       }
       return ROLE_PERMISSIONS[STATE.staffPersona] || [];
     }
 
     function can(action) {
-      if (STATE.staffPersona === 'unauthorized' || STATE.staffPersona === 'compliance_auditor') return false;
       const perms = getEffectivePermissions();
       return perms.includes('*') || perms.includes(action);
     }
@@ -484,14 +514,22 @@
       return `Restricted: ${STATE.staffPersona} lacks '${action}' permission`;
     }
 
-    // Toast with clearTimeout
+    // Toast with persistent errors & clearTimeout
     let toastTimer = null;
+    function dismissToast() {
+      const el = document.getElementById('toast');
+      el.classList.remove('show');
+      if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+    }
+
     function showToast(msg, variant = 'success') {
       const el = document.getElementById('toast');
-      el.textContent = msg;
+      document.getElementById('toast-msg').textContent = msg;
       el.className = `toast show toast-${variant}`;
-      if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { el.classList.remove('show'); }, 3800);
+      if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+      if (variant !== 'error') {
+        toastTimer = setTimeout(() => { el.classList.remove('show'); }, 3800);
+      }
     }
 
     function setApiErrorBanner(msg) {
@@ -504,7 +542,7 @@
       const now = new Date().toISOString();
       STATE.auditLogs.unshift({
         id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-        actorUserId: `staff:${STATE.staffPersona}`,
+        actorUserId: getCurrentActorId(),
         action, resourceType, resourceId, metadataJson, createdAt: now,
       });
       STATE.outbox.unshift({
@@ -514,25 +552,51 @@
       saveOfflineState();
     }
 
+    // Resilient API Fetch (204 support, 12s timeout, 401 handling, sanitized errors)
     async function apiFetch(path, opts = {}) {
       const base = STATE.apiBaseUrl.replace(/\/$/, '');
       const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
       if (STATE.bearerToken) headers['Authorization'] = `Bearer ${STATE.bearerToken}`;
       else if (STATE.staffUserId) headers['x-user-id'] = STATE.staffUserId;
 
-      const res = await fetch(`${base}${path}`, { ...opts, headers });
-      if (!res.ok) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 12000);
+      try {
+        const res = await fetch(`${base}${path}`, { ...opts, headers, signal: controller.signal });
+        if (!res.ok) {
+          if (res.status === 401 && STATE.liveMode) {
+            disconnectLiveApi();
+            showToast('Session expired or unauthorized (401). Please reconnect.', 'error');
+          }
+          let detail = res.statusText || 'Request failed';
+          try {
+            const parsed = await res.json();
+            if (parsed?.message) detail = Array.isArray(parsed.message) ? parsed.message.join(', ') : String(parsed.message);
+          } catch {}
+          const err = new Error(`HTTP ${res.status}: ${detail}`);
+          err.status = res.status;
+          throw err;
+        }
+        if (res.status === 204) return null;
         const text = await res.text();
-        const err = new Error(`HTTP ${res.status}: ${text || res.statusText}`);
-        err.status = res.status;
+        return text ? JSON.parse(text) : null;
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          const timeoutErr = new Error('Request timed out after 12s');
+          timeoutErr.status = 408;
+          throw timeoutErr;
+        }
         throw err;
+      } finally {
+        clearTimeout(timeoutId);
       }
-      return res.json();
     }
 
+    // Stage results before committing to STATE so failed connects never wipe offline data!
     async function connectLiveApi() {
       setApiErrorBanner('');
       const endpoints = [
+        ['me', '/admin/me'],
         ['overview', '/admin/overview'],
         ['circles', '/admin/circles'],
         ['users', '/admin/users'],
@@ -543,39 +607,47 @@
       ];
       const settled = await Promise.allSettled(endpoints.map(([, path]) => apiFetch(path)));
       let anySuccess = false;
+      const staged = {};
       const restricted = {};
       const errors = [];
 
       settled.forEach((res, idx) => {
         const [key] = endpoints[idx];
         if (res.status === 'fulfilled') {
-          STATE[key] = res.value;
+          staged[key] = res.value;
           anySuccess = true;
         } else {
-          // Clear stale offline seed data when endpoint is restricted or failed
-          STATE[key] = key === 'overview' ? null : [];
+          staged[key] = (key === 'overview' || key === 'me') ? null : [];
           if (res.reason?.status === 403) restricted[key] = true;
           else errors.push(`${key}: ${res.reason?.message || 'failed'}`);
         }
       });
 
-      if (!anySuccess && errors.length > 0) {
-        setApiErrorBanner(`Could not connect to Live API (${errors[0]})`);
+      if (!anySuccess) {
+        const msg = errors[0] || 'No admin endpoints accessible';
+        setApiErrorBanner(`Could not connect to Live API (${msg}). Offline data preserved.`);
         showToast('Live API connection failed', 'error');
         return;
       }
 
       STATE.liveMode = true;
       STATE.restrictedViews = restricted;
+      STATE.overview = staged.overview;
+      STATE.circles = staged.circles;
+      STATE.users = staged.users;
+      STATE.verifications = staged.verifications;
+      STATE.tickets = staged.tickets;
+      STATE.auditLogs = staged.auditLogs;
+      STATE.outbox = staged.outbox;
 
-      // Sync persona switcher from authenticated live user
-      const liveStaff = STATE.users.find((u) => u.id === STATE.staffUserId) || STATE.users.find((u) => u.platformRole);
-      if (liveStaff && liveStaff.platformRole) {
-        STATE.staffPersona = liveStaff.platformRole;
-        STATE.livePermissions = Array.isArray(liveStaff.staffPermissions) && liveStaff.staffPermissions.length > 0
-          ? liveStaff.staffPermissions
-          : ROLE_PERMISSIONS[liveStaff.platformRole] || [];
-      } else if (restricted.overview) {
+      if (staged.me) {
+        STATE.currentStaffId = staged.me.id;
+        STATE.staffPersona = staged.me.platformRole || 'unauthorized';
+        STATE.livePermissions = Array.isArray(staged.me.staffPermissions) && staged.me.staffPermissions.length > 0
+          ? staged.me.staffPermissions
+          : (ROLE_PERMISSIONS[STATE.staffPersona] || []);
+      } else {
+        STATE.currentStaffId = null;
         STATE.staffPersona = 'unauthorized';
         STATE.livePermissions = [];
       }
@@ -613,7 +685,7 @@
 
     function disconnectLiveApi() {
       const fresh = loadPersistedState();
-      Object.assign(STATE, { liveMode: false, livePermissions: null, restrictedViews: {}, overview: null, ...fresh });
+      Object.assign(STATE, { liveMode: false, livePermissions: null, restrictedViews: {}, overview: null, currentStaffId: 'u-admin', ...fresh });
       const switcher = document.getElementById('persona-switcher');
       switcher.disabled = false;
       switcher.value = 'super_admin';
@@ -640,7 +712,7 @@
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }
 
-    function openModal(title, sub, bodyHtml, onConfirm) {
+    function openModal(title, sub, bodyHtml, onConfirm, confirmLabel = 'Confirm & Log Audit') {
       lastFocusedBeforeOverlay = document.activeElement;
       document.getElementById('modal-title').textContent = title;
       document.getElementById('modal-sub').textContent = sub;
@@ -648,8 +720,10 @@
       document.getElementById('modal-error').textContent = '';
       document.getElementById('modal-body').innerHTML = bodyHtml;
       const confirmBtn = document.getElementById('modal-confirm');
+      const cancelBtn = document.getElementById('modal-cancel');
       confirmBtn.disabled = false;
-      confirmBtn.textContent = 'Confirm & Log Audit';
+      confirmBtn.textContent = confirmLabel;
+      cancelBtn.style.display = confirmLabel === 'Close' ? 'none' : 'inline-flex';
       confirmBtn.onclick = async () => {
         const errEl = document.getElementById('modal-error');
         errEl.style.display = 'none';
@@ -663,7 +737,7 @@
           errEl.style.display = 'block';
         } finally {
           confirmBtn.disabled = false;
-          confirmBtn.textContent = 'Confirm & Log Audit';
+          confirmBtn.textContent = confirmLabel;
         }
       };
       document.getElementById('modal-backdrop').classList.add('open');
@@ -730,6 +804,8 @@
         else b.removeAttribute('aria-current');
       });
       render();
+      const h1 = document.querySelector('#view-root h1');
+      if (h1) { h1.setAttribute('tabindex', '-1'); h1.focus(); }
     }
 
     function getFilteredAuditLogs() {
@@ -743,6 +819,10 @@
     }
 
     function exportAuditData(format) {
+      if (!can('audit.export')) {
+        showToast('Forbidden: Missing audit.export permission', 'error');
+        return;
+      }
       const data = getFilteredAuditLogs();
       let content = '';
       let mime = 'application/json';
@@ -751,7 +831,7 @@
         const header = ['id', 'actorUserId', 'action', 'resourceType', 'resourceId', 'metadataJson', 'createdAt'];
         const rows = data.map((r) => [
           r.id, r.actorUserId, r.action, r.resourceType, r.resourceId, JSON.stringify(r.metadataJson || {}), r.createdAt,
-        ].map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(','));
+        ].map(sanitizeCsvCell).join(','));
         content = [header.join(','), ...rows].join('\n');
         mime = 'text/csv';
         ext = 'csv';
@@ -764,20 +844,24 @@
       a.href = url;
       a.download = `mycircle-audit-logs.${ext}`;
       a.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      if (!STATE.liveMode) {
+        dualWriteOffline('admin.audit_exported', 'audit_log', ext, 'admin.audit_exported', { format: ext, count: data.length });
+        render();
+      }
       showToast(`Exported ${data.length} filtered audit entries as ${ext.toUpperCase()}`, 'success');
     }
 
     function updateRbacNotice() {
       const el = document.getElementById('rbac-notice');
       if (STATE.staffPersona === 'compliance_auditor') {
-        el.textContent = 'Read-Only Mode (compliance_auditor): Mutating controls are disabled. Audit & Outbox export remains enabled.';
+        el.textContent = 'Read-Only Mode (compliance_auditor): Mutating controls are disabled. Audit & Outbox read + export remain enabled.';
         el.style.display = 'block';
       } else if (STATE.staffPersona === 'support_agent') {
-        el.textContent = 'Scoped Staff Role (support_agent): Ticket triage & creation enabled. Circle suspension, Tier 2 KYC, and Staff RBAC are restricted.';
+        el.textContent = 'Scoped Staff Role (support_agent): Ticket triage & creation enabled. Circle moderation, KYC review, Audit Log, and Staff RBAC are restricted.';
         el.style.display = 'block';
       } else if (STATE.staffPersona === 'trust_safety_officer') {
-        el.textContent = 'Scoped Staff Role (trust_safety_officer): KYC review, Circle moderation, and User moderation enabled. Billing plans & Staff RBAC are restricted.';
+        el.textContent = 'Scoped Staff Role (trust_safety_officer): KYC review, Circle moderation, User moderation, and Audit read enabled. Billing plans & Staff RBAC are restricted.';
         el.style.display = 'block';
       } else {
         el.style.display = 'none';
@@ -793,17 +877,26 @@
       if (STATE.staffPersona === 'unauthorized') {
         root.innerHTML = `
           <div class="restricted-banner">
-            <h2 style="font-size:24px; margin-bottom:8px;">403 Forbidden — Platform Staff Authorization Required (DEC-47)</h2>
+            <h1 style="font-size:24px; margin-bottom:8px;">403 Forbidden — Platform Staff Authorization Required (DEC-47)</h1>
             <p style="margin:0;">Member-only accounts cannot access Platform Administration views.</p>
           </div>`;
         return;
       }
 
       const v = STATE.view;
+      if (v === 'audit' && !can('audit.read')) {
+        root.innerHTML = `
+          <div class="restricted-banner">
+            <h1 style="font-size:22px; margin-bottom:6px;">403 Restricted — audit.read Permission Required</h1>
+            <p style="margin:0;">Your active role (${escapeHtml(STATE.staffPersona)}) does not hold <span class="mono">audit.read</span> permission.</p>
+          </div>`;
+        return;
+      }
+
       if (STATE.liveMode && STATE.restrictedViews[v === 'support' ? 'tickets' : v === 'audit' ? 'auditLogs' : v]) {
         root.innerHTML = `
           <div class="restricted-banner">
-            <h2 style="font-size:22px; margin-bottom:6px;">Restricted by Staff RBAC (403 Forbidden)</h2>
+            <h1 style="font-size:22px; margin-bottom:6px;">Restricted by Staff RBAC (403 Forbidden)</h1>
             <p style="margin:0;">Your authenticated staff account does not hold permission to view this section.</p>
           </div>`;
         return;
@@ -819,10 +912,13 @@
 
     function renderOverview(root) {
       const o = getOverviewData();
+      const boundaryBadge = STATE.liveMode
+        ? 'Live API Connected · Non-Custodial Scope'
+        : 'POC Boundary Assertion (Not Live-Verified)';
       root.innerHTML = `
         <div class="page-head">
           <div><div class="kicker">Platform Operations</div><h1 class="page-title">Overview &amp; System Health</h1></div>
-          <span class="pill pill-info">Non-Custodial Boundary Verified</span>
+          <span class="pill pill-info">${escapeHtml(boundaryBadge)}</span>
         </div>
         <div class="kpi-grid">
           <div class="card"><div class="kpi-label">Registered Users</div><div class="kpi-val">${escapeHtml(o.users.total)}</div><div class="kpi-sub">${escapeHtml(o.users.staff)} platform staff assigned</div></div>
@@ -841,13 +937,13 @@
           </div>
           <div class="card">
             <h2 style="font-size:20px; margin-bottom:4px;">Regulatory &amp; Compliance Gates</h2>
-            <p style="font-size:12px; color:var(--ink-muted); margin:0 0 8px;">Click a gate to inspect criteria and legal sign-off status.</p>
+            <p style="font-size:12px; color:var(--ink-muted); margin:0 0 8px;">Separated gates for Data Protection (DPA 2019) vs. Financial Custody (CBK).</p>
             <button type="button" class="gate-btn" data-action="inspect-gate" data-id="dpa2019">
-              <span>Kenya DPA 2019 Non-Custodial</span>
-              <span class="pill pill-ok">${escapeHtml(o.complianceGates.dpa2019Boundary)}</span>
+              <span>Kenya DPA 2019 (DPIA, Retention &amp; DSR)</span>
+              <span class="pill pill-warn">${escapeHtml(o.complianceGates.dpa2019Boundary)}</span>
             </button>
             <button type="button" class="gate-btn" data-action="inspect-gate" data-id="oq013">
-              <span>CBK / Payment Provider Gate</span>
+              <span>CBK / Non-Custodial Payment Gate (OQ-013)</span>
               <span class="pill pill-warn">${escapeHtml(o.complianceGates.cbkPaymentGate)}</span>
             </button>
           </div>
@@ -921,7 +1017,7 @@
       container.innerHTML = `<div class="table-wrap">
         ${list.length === 0 ? `<div class="empty-state"><p>No matching circles found.</p><button type="button" class="btn btn-sm" data-action="reset-filters" data-id="circles">Reset Filters</button></div>` : `
         <table>
-          <thead><tr><th>Circle</th><th>Type</th><th>Visibility</th><th>Members</th><th>Subscription</th><th>Status</th><th>Actions</th></tr></thead>
+          <thead><tr><th scope="col">Circle</th><th scope="col">Type</th><th scope="col">Visibility</th><th scope="col">Members</th><th scope="col">Subscription</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
           <tbody>
             ${list.map((c) => `
               <tr>
@@ -933,8 +1029,8 @@
                 <td><span class="pill ${badgeForStatus(c.status)}">${escapeHtml(c.status)}</span></td>
                 <td style="white-space:nowrap;">
                   <button type="button" class="btn btn-sm" data-action="inspect-circle" data-id="${escapeHtml(c.id)}" aria-label="Inspect ${escapeHtml(c.name)}">Inspect</button>
-                  <button type="button" class="btn btn-sm" data-action="circle-status" data-id="${escapeHtml(c.id)}" aria-label="Update status for ${escapeHtml(c.name)}" ${canMod ? '' : `disabled title="${escapeHtml(permTooltip('circle.moderate'))}"`}>Status</button>
-                  <button type="button" class="btn btn-sm" data-action="circle-sub" data-id="${escapeHtml(c.id)}" aria-label="Manage subscription for ${escapeHtml(c.name)}" ${canSub ? '' : `disabled title="${escapeHtml(permTooltip('circle.subscription'))}"`}>Plan</button>
+                  <button type="button" class="btn btn-sm" data-action="circle-status" data-id="${escapeHtml(c.id)}" aria-label="Update status for ${escapeHtml(c.name)}" ${canMod ? '' : `disabled aria-disabled="true" title="${escapeHtml(permTooltip('circle.moderate'))}"`}>Status</button>
+                  <button type="button" class="btn btn-sm" data-action="circle-sub" data-id="${escapeHtml(c.id)}" aria-label="Manage subscription for ${escapeHtml(c.name)}" ${canSub ? '' : `disabled aria-disabled="true" title="${escapeHtml(permTooltip('circle.subscription'))}"`}>Plan</button>
                 </td>
               </tr>`).join('')}
           </tbody>
@@ -976,16 +1072,28 @@
         return matchQ && matchScope;
       });
       const canRbac = can('staff.rbac');
-      const canMod = can('user.moderate');
+      const canModMember = can('user.moderate');
+      const selfId = getCurrentActorId();
 
       container.innerHTML = `<div class="table-wrap">
         ${list.length === 0 ? `<div class="empty-state"><p>No matching user accounts.</p><button type="button" class="btn btn-sm" data-action="reset-filters" data-id="users">Reset Filters</button></div>` : `
         <table>
-          <thead><tr><th>User</th><th>Account Status</th><th>Platform Role &amp; Scoped Permissions</th><th>Circles</th><th>Actions</th></tr></thead>
+          <thead><tr><th scope="col">User</th><th scope="col">Account Status</th><th scope="col">Platform Role &amp; Scoped Permissions</th><th scope="col">Circles</th><th scope="col">Actions</th></tr></thead>
           <tbody>
-            ${list.map((u) => `
+            ${list.map((u) => {
+              const isSelf = u.id === selfId;
+              const isStaffTarget = Boolean(u.platformRole);
+              const allowRoleEdit = canRbac && !isSelf;
+              const allowStatusEdit = isStaffTarget ? (canRbac && !isSelf) : canModMember;
+              const statusTip = isSelf
+                ? 'Self-moderation is blocked'
+                : isStaffTarget
+                  ? 'Only staff.rbac (super_admin) can moderate staff accounts'
+                  : permTooltip('user.moderate');
+              const roleTip = isSelf ? 'Cannot modify your own platform role' : permTooltip('staff.rbac');
+              return `
               <tr>
-                <td><strong>${escapeHtml(u.displayName)}</strong><div class="mono" style="color:var(--ink-muted);">${escapeHtml(u.email || '—')}</div></td>
+                <td><strong>${escapeHtml(u.displayName)}</strong>${isSelf ? ' <span class="pill pill-info">You</span>' : ''}<div class="mono" style="color:var(--ink-muted);">${escapeHtml(u.email || '—')}</div></td>
                 <td><span class="pill ${badgeForStatus(u.status || 'active')}">${escapeHtml(u.status || 'active')}</span></td>
                 <td>
                   ${u.platformRole
@@ -995,10 +1103,11 @@
                 <td>${escapeHtml(u._count?.memberships ?? 0)}</td>
                 <td style="white-space:nowrap;">
                   <button type="button" class="btn btn-sm" data-action="inspect-user" data-id="${escapeHtml(u.id)}" aria-label="Inspect ${escapeHtml(u.displayName)}">Inspect</button>
-                  <button type="button" class="btn btn-sm" data-action="user-staff-role" data-id="${escapeHtml(u.id)}" aria-label="Assign staff role for ${escapeHtml(u.displayName)}" ${canRbac ? '' : `disabled title="${escapeHtml(permTooltip('staff.rbac'))}"`}>Staff Role</button>
-                  <button type="button" class="btn btn-sm" data-action="user-status" data-id="${escapeHtml(u.id)}" aria-label="Update account status for ${escapeHtml(u.displayName)}" ${canMod ? '' : `disabled title="${escapeHtml(permTooltip('user.moderate'))}"`}>Account Status</button>
+                  <button type="button" class="btn btn-sm" data-action="user-staff-role" data-id="${escapeHtml(u.id)}" aria-label="Assign staff role for ${escapeHtml(u.displayName)}" ${allowRoleEdit ? '' : `disabled aria-disabled="true" title="${escapeHtml(roleTip)}"`}>Staff Role</button>
+                  <button type="button" class="btn btn-sm" data-action="user-status" data-id="${escapeHtml(u.id)}" aria-label="Update account status for ${escapeHtml(u.displayName)}" ${allowStatusEdit ? '' : `disabled aria-disabled="true" title="${escapeHtml(statusTip)}"`}>Account Status</button>
                 </td>
-              </tr>`).join('')}
+              </tr>`;
+            }).join('')}
           </tbody>
         </table>`}
       </div>`;
@@ -1049,7 +1158,7 @@
       container.innerHTML = `<div class="table-wrap">
         ${list.length === 0 ? `<div class="empty-state"><p>No matching verification requests.</p><button type="button" class="btn btn-sm" data-action="reset-filters" data-id="verifications">Reset Filters</button></div>` : `
         <table>
-          <thead><tr><th>Applicant</th><th>Tier</th><th>Evidence Ref</th><th>County / Ward</th><th>Status</th><th>Inspect</th></tr></thead>
+          <thead><tr><th scope="col">Applicant</th><th scope="col">Tier</th><th scope="col">Evidence Ref</th><th scope="col">County / Ward</th><th scope="col">Status</th><th scope="col">Inspect</th></tr></thead>
           <tbody>
             ${list.map((vr) => `
               <tr>
@@ -1068,11 +1177,11 @@
     function renderSupportShell(root) {
       const f = STATE.filters.tickets;
       const categories = [...new Set(STATE.tickets.map((t) => t.category).filter(Boolean))];
-      const canTicket = can('ticket.manage');
+      const canCreate = can('ticket.create');
       root.innerHTML = `
         <div class="page-head">
           <div><div class="kicker">Operational Triage</div><h1 class="page-title">Support &amp; Incident Desk</h1></div>
-          <button type="button" class="btn btn-primary" data-action="new-ticket" ${canTicket ? '' : `disabled title="${escapeHtml(permTooltip('ticket.manage'))}"`}>+ New Staff Incident</button>
+          <button type="button" class="btn btn-primary" data-action="new-ticket" ${canCreate ? '' : `disabled aria-disabled="true" title="${escapeHtml(permTooltip('ticket.create'))}"`}>+ New Staff Incident</button>
         </div>
         <div class="toolbar">
           <input type="text" id="f-ticket-q" value="${escapeHtml(f.q)}" placeholder="Search subject, ID, or category..." aria-label="Search tickets" style="min-width:220px;" />
@@ -1115,7 +1224,7 @@
       container.innerHTML = `<div class="table-wrap">
         ${list.length === 0 ? `<div class="empty-state"><p>No matching support tickets.</p><button type="button" class="btn btn-sm" data-action="reset-filters" data-id="tickets">Reset Filters</button></div>` : `
         <table>
-          <thead><tr><th>Ticket</th><th>Category</th><th>Assigned</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead>
+          <thead><tr><th scope="col">Ticket</th><th scope="col">Category</th><th scope="col">Assigned</th><th scope="col">Priority</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
           <tbody>
             ${list.map((t) => `
               <tr>
@@ -1135,12 +1244,13 @@
       const f = STATE.filters.audit;
       const actions = [...new Set(STATE.auditLogs.map((a) => a.action))];
       const types = [...new Set(STATE.auditLogs.map((a) => a.resourceType))];
+      const canExp = can('audit.export');
       root.innerHTML = `
         <div class="page-head">
-          <div><div class="kicker">Immutable Accountability</div><h1 class="page-title">Audit Log &amp; Outbox Events</h1></div>
+          <div><div class="kicker">Accountability &amp; Event Queue</div><h1 class="page-title">Audit Log &amp; Outbox Events</h1></div>
           <div style="display:flex; gap:8px;">
-            <button type="button" class="btn btn-sm" data-action="export-audit" data-id="csv">Export Filtered CSV</button>
-            <button type="button" class="btn btn-sm" data-action="export-audit" data-id="json">Export Filtered JSON</button>
+            <button type="button" class="btn btn-sm" data-action="export-audit" data-id="csv" ${canExp ? '' : `disabled aria-disabled="true" title="${escapeHtml(permTooltip('audit.export'))}"`}>Export Filtered CSV</button>
+            <button type="button" class="btn btn-sm" data-action="export-audit" data-id="json" ${canExp ? '' : `disabled aria-disabled="true" title="${escapeHtml(permTooltip('audit.export'))}"`}>Export Filtered JSON</button>
           </div>
         </div>
         <div class="toolbar">
@@ -1176,7 +1286,7 @@
         <div class="table-wrap" style="margin-bottom:22px;">
           ${logs.length === 0 ? `<div class="empty-state"><p>No matching audit entries.</p><button type="button" class="btn btn-sm" data-action="reset-filters" data-id="audit">Reset Filters</button></div>` : `
           <table>
-            <thead><tr><th>Action</th><th>Resource</th><th>Actor</th><th>Timestamp</th><th>Inspector</th></tr></thead>
+            <thead><tr><th scope="col">Action</th><th scope="col">Resource</th><th scope="col">Actor</th><th scope="col">Timestamp</th><th scope="col">Inspector</th></tr></thead>
             <tbody>
               ${logs.map((a) => `
                 <tr>
@@ -1193,7 +1303,7 @@
         <div class="table-wrap">
           ${events.length === 0 ? `<div class="empty-state"><p>No outbox events match this filter.</p></div>` : `
           <table>
-            <thead><tr><th>Event Name</th><th>Status</th><th>Timestamp</th><th>Actions</th></tr></thead>
+            <thead><tr><th scope="col">Event Name</th><th scope="col">Status</th><th scope="col">Timestamp</th><th scope="col">Actions</th></tr></thead>
             <tbody>
               ${events.map((e) => `
                 <tr>
@@ -1202,7 +1312,7 @@
                   <td class="mono">${escapeHtml((e.createdAt || '').slice(0, 19).replace('T', ' '))}</td>
                   <td>
                     ${e.status === 'failed'
-                      ? `<button type="button" class="btn btn-sm btn-primary" data-action="retry-outbox" data-id="${escapeHtml(e.id)}" aria-label="Retry dispatch for ${escapeHtml(e.eventName)}" ${canRetry ? '' : `disabled title="${escapeHtml(permTooltip('outbox.retry'))}"`}>Retry Dispatch</button>`
+                      ? `<button type="button" class="btn btn-sm btn-primary" data-action="retry-outbox" data-id="${escapeHtml(e.id)}" aria-label="Retry dispatch for ${escapeHtml(e.eventName)}" ${canRetry ? '' : `disabled aria-disabled="true" title="${escapeHtml(permTooltip('outbox.retry'))}"`}>Retry Dispatch</button>`
                       : '<span style="font-size:12px; color:var(--ink-muted);">—</span>'}
                   </td>
                 </tr>`).join('')}
@@ -1240,7 +1350,7 @@
             <div class="redacted-box"><span>Confidential Welfare Cases</span><span class="pill pill-neutral">Locked (DEC-17)</span></div>
             <div class="redacted-box"><span>Secret Ballots &amp; Votes</span><span class="pill pill-neutral">Locked (REQ-005)</span></div>
           </div>
-          <button type="button" class="btn btn-danger btn-sm" style="margin-top:12px;" data-action="test-boundary" data-id="${escapeHtml(c.id)}">Test Boundary Access (403)</button>
+          <button type="button" class="btn btn-danger btn-sm" style="margin-top:12px;" data-action="test-boundary" data-id="${escapeHtml(c.id)}">${STATE.liveMode ? 'Test Live Circle Isolation (403)' : 'Simulate Boundary Check (POC)'}</button>
         </div>
         <div class="card">
           <h3 style="font-size:16px; margin-bottom:8px;">Moderation History (${modHistory.length})</h3>
@@ -1266,7 +1376,7 @@
             <div class="redacted-box"><span>Personal Circle Balances &amp; Loans</span><span class="pill pill-neutral">Locked (REQ-005)</span></div>
             <div class="redacted-box"><span>Private Welfare Submissions</span><span class="pill pill-neutral">Locked (DEC-17)</span></div>
           </div>
-          <button type="button" class="btn btn-danger btn-sm" style="margin-top:12px;" data-action="test-boundary" data-id="${escapeHtml(u.id)}">Test Boundary Access (403)</button>
+          <p style="font-size:12px; color:var(--ink-muted); margin:10px 0 0;">User-scoped private Circle records are isolated server-side by <span class="mono">CircleIsolationGuard</span>.</p>
         </div>
       `);
     }
@@ -1275,6 +1385,7 @@
       const vr = STATE.verifications.find((x) => x.id === id);
       if (!vr) return;
       const canKyc = can('kyc.review');
+      const isFinalized = vr.status === 'approved' || vr.status === 'rejected';
       openDrawer('KYC Inspection', vr.user?.displayName || vr.userId, `
         <div class="card" style="font-size:13px; display:flex; flex-direction:column; gap:6px;">
           <div><strong>Applicant:</strong> ${escapeHtml(vr.user?.displayName || vr.userId)} (${escapeHtml(vr.user?.email || '')})</div>
@@ -1291,14 +1402,15 @@
         </div>
         <div class="card">
           <h3 style="font-size:16px; margin-bottom:8px;">Reviewer Decision</h3>
+          ${isFinalized ? `<p style="font-size:12.5px; color:var(--ink-muted); margin:0;">This request is already <strong>${escapeHtml(vr.status)}</strong> and cannot be overwritten.</p>` : `
           <div id="kyc-error" class="form-error" style="display:none; margin-bottom:8px;" role="alert"></div>
           <label for="kyc-note" class="field-label">Reviewer Note (mandatory for non-approval):</label>
           <textarea id="kyc-note" rows="3" style="width:100%; margin:6px 0 12px;" placeholder="Enter verification notes...">${escapeHtml(vr.reviewerNote || '')}</textarea>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary btn-sm" data-action="kyc-decide" data-id="${escapeHtml(vr.id)}" data-arg="approved" ${canKyc ? '' : `disabled title="${escapeHtml(permTooltip('kyc.review'))}"`}>Approve</button>
-            <button type="button" class="btn btn-amber btn-sm" data-action="kyc-decide" data-id="${escapeHtml(vr.id)}" data-arg="resubmission_requested" ${canKyc ? '' : `disabled title="${escapeHtml(permTooltip('kyc.review'))}"`}>Request Resubmission</button>
-            <button type="button" class="btn btn-danger btn-sm" data-action="kyc-decide" data-id="${escapeHtml(vr.id)}" data-arg="rejected" ${canKyc ? '' : `disabled title="${escapeHtml(permTooltip('kyc.review'))}"`}>Reject</button>
-          </div>
+            <button type="button" class="btn btn-primary btn-sm" data-action="kyc-decide" data-id="${escapeHtml(vr.id)}" data-arg="approved" ${canKyc ? '' : `disabled aria-disabled="true" title="${escapeHtml(permTooltip('kyc.review'))}"`}>Approve</button>
+            <button type="button" class="btn btn-amber btn-sm" data-action="kyc-decide" data-id="${escapeHtml(vr.id)}" data-arg="resubmission_requested" ${canKyc ? '' : `disabled aria-disabled="true" title="${escapeHtml(permTooltip('kyc.review'))}"`}>Request Resubmission</button>
+            <button type="button" class="btn btn-danger btn-sm" data-action="kyc-decide" data-id="${escapeHtml(vr.id)}" data-arg="rejected" ${canKyc ? '' : `disabled aria-disabled="true" title="${escapeHtml(permTooltip('kyc.review'))}"`}>Reject</button>
+          </div>`}
         </div>
       `);
     }
@@ -1307,6 +1419,7 @@
       const t = STATE.tickets.find((x) => x.id === id);
       if (!t) return;
       const canT = can('ticket.manage');
+      const isClosed = t.status === 'closed';
       const staffUsers = STATE.users.filter((u) => Boolean(u.platformRole));
       openDrawer('Support & Incident Triage', t.subject || t.category, `
         <div class="card" style="font-size:13px; display:flex; flex-direction:column; gap:6px;">
@@ -1317,13 +1430,14 @@
         </div>
         <div class="card">
           <h3 style="font-size:16px; margin-bottom:10px;">Assignment &amp; Transition</h3>
+          ${isClosed ? '<p style="font-size:12.5px; color:var(--ink-muted); margin:0;">This ticket is <strong>closed</strong> and cannot be reopened or modified.</p>' : `
           <div id="tk-error" class="form-error" style="display:none; margin-bottom:8px;" role="alert"></div>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
             <div class="field-group">
               <label for="tk-assignee" class="field-label">Assigned Staff</label>
               <select id="tk-assignee" ${canT ? '' : 'disabled'}>
                 <option value="">Unassigned</option>
-                ${staffUsers.map((su) => `<option value="${escapeHtml(su.displayName)}" ${t.assignedTo===su.displayName?'selected':''}>${escapeHtml(su.displayName)}</option>`).join('')}
+                ${staffUsers.map((su) => `<option value="${escapeHtml(su.id)}" ${(t.assignedToUserId===su.id || t.assignedTo===su.displayName)?'selected':''}>${escapeHtml(su.displayName)}</option>`).join('')}
               </select>
             </div>
             <div class="field-group">
@@ -1344,7 +1458,7 @@
             <button type="button" class="btn btn-danger btn-sm" data-action="tk-transition" data-id="${escapeHtml(t.id)}" data-arg="escalated" ${canT ? '' : 'disabled'}>Escalate</button>
             <button type="button" class="btn btn-primary btn-sm" data-action="tk-transition" data-id="${escapeHtml(t.id)}" data-arg="resolved" ${canT ? '' : 'disabled'}>Resolve</button>
             <button type="button" class="btn btn-sm" data-action="tk-transition" data-id="${escapeHtml(t.id)}" data-arg="closed" ${canT ? '' : 'disabled'}>Close</button>
-          </div>
+          </div>`}
         </div>
         <div class="card">
           <h3 style="font-size:16px; margin-bottom:8px;">Triage Thread (${(t.notes || []).length})</h3>
@@ -1354,6 +1468,8 @@
     }
 
     // Event Listeners
+    document.getElementById('toast-close').addEventListener('click', dismissToast);
+
     document.getElementById('persona-switcher').addEventListener('change', (e) => {
       if (STATE.liveMode) return;
       STATE.staffPersona = e.target.value;
@@ -1371,10 +1487,23 @@
     document.getElementById('modal-cancel').addEventListener('click', closeModal);
     document.getElementById('modal-backdrop').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeModal(); });
 
+    // Enter submits modal (except inside textarea)
+    document.getElementById('modal-backdrop').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'BUTTON') {
+        e.preventDefault();
+        document.getElementById('modal-confirm').click();
+      }
+    });
+
+    // Escape closes top-most layer only (modal first, else drawer)
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { closeModal(); closeDrawer(); return; }
       const modalEl = document.getElementById('modal-backdrop');
       const drawerEl = document.getElementById('drawer-backdrop');
+      if (e.key === 'Escape') {
+        if (modalEl.classList.contains('open')) closeModal();
+        else if (drawerEl.classList.contains('open')) closeDrawer();
+        return;
+      }
       if (modalEl.classList.contains('open')) trapFocusIn(modalEl, e);
       else if (drawerEl.classList.contains('open')) trapFocusIn(drawerEl, e);
     });
@@ -1385,12 +1514,12 @@
       const act = btn.dataset.action;
       if (act === 'disconnect-api') disconnectLiveApi();
       else if (act === 'reset-poc') {
-        openModal('Reset Offline POC Data', 'This will clear all local changes and restore the initial Kenyan seed dataset.', '<p style="font-size:13px; margin:0;">Are you sure you want to reset?</p>', async () => {
+        openModal('Reset Offline POC Data', 'This will clear all local changes (including local audit logs) and restore the initial Kenyan seed dataset.', '<p style="font-size:13px; margin:0;">Are you sure you want to reset?</p>', async () => {
           localStorage.removeItem(STORAGE_KEY);
           Object.assign(STATE, createInitialData());
           render();
           showToast('POC data reset to clean initial seed', 'info');
-        });
+        }, 'Reset Data');
       } else if (act === 'open-api-settings') {
         openModal('Live NestJS API Connection', 'Connect to a local or staging NestJS backend using x-user-id or Bearer token.', `
           <div class="field-group"><label for="api-base-in" class="field-label">API Base URL</label><input id="api-base-in" type="text" value="${escapeHtml(STATE.apiBaseUrl)}" /></div>
@@ -1401,11 +1530,10 @@
           STATE.staffUserId = document.getElementById('api-uid-in').value.trim();
           STATE.bearerToken = document.getElementById('api-tok-in').value.trim();
           await connectLiveApi();
-        });
+        }, 'Connect');
       }
     });
 
-    // Search & Filter Listeners (Re-render table-container ONLY, never blur/reset input)
     function refreshCurrentTable() {
       if (STATE.view === 'circles') renderCirclesTable();
       else if (STATE.view === 'users') renderUsersTable();
@@ -1449,10 +1577,9 @@
       refreshCurrentTable();
     });
 
-    // Delegated Click Actions across #view-root and #drawer-body with try/catch/finally
     async function handleDelegatedClick(e) {
       const btn = e.target.closest('[data-action]');
-      if (!btn || btn.disabled) return;
+      if (!btn || btn.disabled || btn.getAttribute('aria-disabled') === 'true') return;
       const act = btn.dataset.action;
       const id = btn.dataset.id;
       const arg = btn.dataset.arg;
@@ -1460,10 +1587,7 @@
       const asyncActions = ['test-boundary', 'kyc-decide', 'tk-note-only', 'tk-transition'];
       const isAsync = asyncActions.includes(act);
       const prevLabel = btn.textContent;
-      if (isAsync) {
-        btn.disabled = true;
-        btn.textContent = 'Processing...';
-      }
+      if (isAsync) { btn.disabled = true; btn.textContent = 'Processing...'; }
 
       try {
         if (act === 'reset-filters') {
@@ -1476,13 +1600,14 @@
         } else if (act === 'inspect-gate') {
           const isDpa = id === 'dpa2019';
           openModal(
-            isDpa ? 'Kenya DPA 2019 Non-Custodial Gate' : 'CBK / Payment Provider Gate (OQ-013)',
-            isDpa ? 'Verified Architecture Boundary' : 'Legal Sign-Off Pending',
+            isDpa ? 'Kenya DPA 2019 Compliance Gate' : 'CBK / Non-Custodial Payment Gate (OQ-013)',
+            isDpa ? 'Data Protection & KYC Governance' : 'Financial Custody & Payment Provider Gate',
             `<div class="card" style="font-size:13px;">
-              <p style="margin-top:0;"><strong>Status:</strong> ${isDpa ? 'Confirmed & Enforced' : 'Gated on formal Kenyan legal sign-off (LEG-002, LEG-004)'}</p>
-              <p style="margin-bottom:0;">${isDpa ? 'MyCircle never takes custody of member funds; all ledgers reconcile external Paybill/bank statements.' : 'Live M-Pesa / Airtel disbursement credentials remain disabled until OQ-013 is cleared.'}</p>
+              <p style="margin-top:0;"><strong>Status:</strong> ${isDpa ? 'DPIA, 7-Year Audit Retention & DSR Workflow Required' : 'Gated on formal Kenyan legal sign-off (LEG-002, LEG-004)'}</p>
+              <p style="margin-bottom:0;">${isDpa ? 'Handles KYC evidence retention, data-subject access/deletion requests (30-day soft delete), and ODPC breach notification SLAs.' : 'MyCircle never takes custody of member funds; live M-Pesa/Airtel disbursement credentials remain disabled until OQ-013 is cleared.'}</p>
             </div>`,
-            async () => true
+            async () => true,
+            'Close'
           );
         } else if (act === 'inspect-circle') openCircleDrawer(id);
         else if (act === 'inspect-user') openUserDrawer(id);
@@ -1491,10 +1616,9 @@
         else if (act === 'export-audit') exportAuditData(id);
         else if (act === 'inspect-payload') {
           const log = STATE.auditLogs.find((a) => a.id === id);
-          if (log) openModal('Audit Payload Inspector', log.action, `<pre class="mono" style="background:var(--ivory); padding:12px; border-radius:8px; overflow:auto;">${escapeHtml(JSON.stringify(log, null, 2))}</pre>`, async () => true);
+          if (log) openModal('Audit Payload Inspector', log.action, `<pre class="mono" style="background:var(--ivory); padding:12px; border-radius:8px; overflow:auto;">${escapeHtml(JSON.stringify(log, null, 2))}</pre>`, async () => true, 'Close');
         } else if (act === 'test-boundary') {
           if (STATE.liveMode) {
-            let got403 = false;
             try {
               await apiFetch(`/circles/${id}/welfare`);
               setApiErrorBanner('SECURITY ALARM: Restricted endpoint returned 200 OK instead of 403 Forbidden!');
@@ -1502,21 +1626,15 @@
               return;
             } catch (err) {
               if (err.status === 403) {
-                got403 = true;
+                await refreshActiveViewAndOverview();
+                render();
+                showToast('Verified 403 Forbidden — CircleIsolationGuard blocked access', 'warn');
               } else {
-                showToast(`Unexpected boundary error: ${err.message}`, 'error');
-                return;
+                showToast(`Boundary check failed: ${err.message}`, 'error');
               }
             }
-            if (got403) {
-              await refreshActiveViewAndOverview();
-              render();
-              showToast('Verified 403 Forbidden — REQ-005 Policy Blocked', 'warn');
-            }
           } else {
-            dualWriteOffline('admin.req005_boundary_blocked', 'restricted_scope', id, 'admin.req005_boundary_blocked', { status: 403, reason: 'REQ-005 Policy Blocked' });
-            render();
-            showToast('403 Forbidden — REQ-005 Policy Blocked (logged to Audit)', 'warn');
+            showToast('Simulated POC Check: In production, CircleIsolationGuard returns 403 Forbidden for staff.', 'info');
           }
         } else if (act === 'circle-status') {
           const c = STATE.circles.find((x) => x.id === id);
@@ -1529,12 +1647,13 @@
             const status = document.getElementById('m-c-status').value;
             const reason = document.getElementById('m-c-reason').value.trim();
             if (!reason) { setErr('Policy reason is mandatory.'); return false; }
+            const prevStatus = c.status;
             if (STATE.liveMode) {
               await apiFetch(`/admin/circles/${id}/status`, { method: 'POST', body: JSON.stringify({ status, reason }) });
               await refreshActiveViewAndOverview();
             } else {
               c.status = status;
-              dualWriteOffline('admin.circle_status_updated', 'circle', id, 'admin.circle_status_updated', { nextStatus: status, reason });
+              dualWriteOffline('admin.circle_status_updated', 'circle', id, 'admin.circle_status_updated', { before: { status: prevStatus }, after: { status }, reason });
             }
             render();
             showToast(`Circle updated to ${status}`, 'success');
@@ -1542,33 +1661,41 @@
         } else if (act === 'circle-sub') {
           const c = STATE.circles.find((x) => x.id === id);
           const sub = c.subscription || { tier: 'free', memberLimit: 25, status: 'active' };
-          openModal(`Subscription Override: ${c.name}`, 'Entitlements never override security permissions (REQ-005).', `
+          const minMembers = c._count?.memberships ?? 1;
+          openModal(`Subscription Override: ${c.name}`, `Current members: ${minMembers}. Entitlements never override security permissions (REQ-005).`, `
             <div class="field-group"><label for="m-s-tier" class="field-label">Tier</label>
               <select id="m-s-tier"><option value="free" ${sub.tier==='free'?'selected':''}>free</option><option value="plus" ${sub.tier==='plus'?'selected':''}>plus</option><option value="pro" ${sub.tier==='pro'?'selected':''}>pro</option><option value="enterprise" ${sub.tier==='enterprise'?'selected':''}>enterprise</option></select>
             </div>
-            <div class="field-group"><label for="m-s-limit" class="field-label">Member Limit</label><input id="m-s-limit" type="number" min="1" value="${escapeHtml(sub.memberLimit)}" /></div>
+            <div class="field-group"><label for="m-s-limit" class="field-label">Member Limit (min ${escapeHtml(minMembers)})</label><input id="m-s-limit" type="number" min="${escapeHtml(minMembers)}" value="${escapeHtml(sub.memberLimit)}" /></div>
             <div class="field-group"><label for="m-s-status" class="field-label">Billing Status</label>
               <select id="m-s-status"><option value="active" ${sub.status==='active'?'selected':''}>active</option><option value="trialing" ${sub.status==='trialing'?'selected':''}>trialing</option><option value="past_due" ${sub.status==='past_due'?'selected':''}>past_due</option><option value="canceled" ${sub.status==='canceled'?'selected':''}>canceled</option></select>
             </div>
             <div class="field-group"><label for="m-s-reason" class="field-label">Override Justification *</label><input id="m-s-reason" type="text" placeholder="Reason for entitlement change..." /></div>
           `, async (setErr) => {
             const tier = document.getElementById('m-s-tier').value;
-            const memberLimit = Number(document.getElementById('m-s-limit').value) || 25;
+            const rawLimit = document.getElementById('m-s-limit').value.trim();
+            const memberLimit = Number(rawLimit);
             const status = document.getElementById('m-s-status').value;
             const reason = document.getElementById('m-s-reason').value.trim();
+            if (!rawLimit || !Number.isInteger(memberLimit) || memberLimit < minMembers || memberLimit < 1) {
+              setErr(`Member limit must be an integer >= ${minMembers} (current membership count).`);
+              return false;
+            }
             if (!reason) { setErr('Justification is mandatory.'); return false; }
+            const beforeSub = { ...sub };
             if (STATE.liveMode) {
               await apiFetch(`/admin/circles/${id}/subscription`, { method: 'POST', body: JSON.stringify({ tier, memberLimit, status, reason }) });
               await refreshActiveViewAndOverview();
             } else {
               c.subscription = { tier, memberLimit, status };
-              dualWriteOffline('admin.subscription_updated', 'subscription', id, 'admin.subscription_updated', { tier, memberLimit, status, reason });
+              dualWriteOffline('admin.subscription_updated', 'subscription', id, 'admin.subscription_updated', { before: beforeSub, after: c.subscription, reason });
             }
             render();
             showToast(`Subscription updated to ${tier}`, 'success');
           });
         } else if (act === 'user-staff-role') {
           const u = STATE.users.find((x) => x.id === id);
+          if (u.id === getCurrentActorId()) { showToast('Cannot modify your own platform role', 'error'); return; }
           const curPerms = u.staffPermissions || [];
           openModal(`Staff RBAC: ${u.displayName}`, 'Grant or revoke scoped Platform Staff privileges (DEC-47).', `
             <div class="field-group"><label for="m-u-role" class="field-label">Platform Role</label>
@@ -1588,6 +1715,10 @@
             <div class="field-group"><label for="m-u-reason" class="field-label">Justification *</label><input id="m-u-reason" type="text" placeholder="Mandatory RBAC audit reason..." /></div>
           `, async (setErr) => {
             const platformRole = document.getElementById('m-u-role').value || null;
+            if (u.platformRole === 'super_admin' && platformRole !== 'super_admin') {
+              const superCount = STATE.users.filter((x) => x.platformRole === 'super_admin').length;
+              if (superCount <= 1) { setErr('Cannot remove or demote the last super_admin.'); return false; }
+            }
             const staffPermissions = platformRole === 'super_admin'
               ? ['*']
               : platformRole
@@ -1595,18 +1726,24 @@
                 : [];
             const reason = document.getElementById('m-u-reason').value.trim();
             if (!reason) { setErr('RBAC justification is mandatory.'); return false; }
+            const before = { platformRole: u.platformRole, staffPermissions: u.staffPermissions };
+            const isGrant = Boolean(platformRole);
             if (STATE.liveMode) {
               await apiFetch(`/admin/users/${id}/staff-role`, { method: 'POST', body: JSON.stringify({ platformRole, staffPermissions, reason }) });
               await refreshActiveViewAndOverview();
             } else {
               u.platformRole = platformRole;
               u.staffPermissions = staffPermissions;
-              dualWriteOffline(platformRole ? 'admin.staff_role_granted' : 'admin.staff_role_revoked', 'user', id, 'admin.staff_role_granted', { nextRole: platformRole, staffPermissions, reason });
+              dualWriteOffline(
+                isGrant ? 'admin.staff_role_granted' : 'admin.staff_role_revoked',
+                'user', id,
+                isGrant ? 'admin.staff_access_granted' : 'admin.staff_role_revoked',
+                { before, after: { platformRole, staffPermissions }, reason }
+              );
             }
             render();
             showToast(`Updated staff role for ${u.displayName}`, 'success');
           });
-          // Sync permission checkboxes when Platform Role dropdown changes
           const roleSel = document.getElementById('m-u-role');
           const syncPerms = () => {
             const r = roleSel.value;
@@ -1621,6 +1758,8 @@
           roleSel.addEventListener('change', syncPerms);
         } else if (act === 'user-status') {
           const u = STATE.users.find((x) => x.id === id);
+          if (u.id === getCurrentActorId()) { showToast('Cannot moderate your own account', 'error'); return; }
+          if (u.platformRole && !can('staff.rbac')) { showToast('Only super_admin can moderate staff accounts', 'error'); return; }
           openModal(`Account Status: ${u.displayName}`, 'Non-destructive moderation control.', `
             <div class="field-group"><label for="m-us-val" class="field-label">Account Status</label>
               <select id="m-us-val"><option value="active" ${u.status==='active'?'selected':''}>active</option><option value="suspended" ${u.status==='suspended'?'selected':''}>suspended</option><option value="locked" ${u.status==='locked'?'selected':''}>locked</option></select>
@@ -1630,18 +1769,20 @@
             const status = document.getElementById('m-us-val').value;
             const reason = document.getElementById('m-us-reason').value.trim();
             if (!reason) { setErr('Moderation reason is mandatory.'); return false; }
+            const prevStatus = u.status || 'active';
             if (STATE.liveMode) {
               await apiFetch(`/admin/users/${id}/status`, { method: 'POST', body: JSON.stringify({ status, reason }) });
               await refreshActiveViewAndOverview();
             } else {
               u.status = status;
-              dualWriteOffline('admin.user_status_updated', 'user', id, 'admin.user_status_updated', { status, reason });
+              dualWriteOffline('admin.user_status_updated', 'user', id, 'admin.user_status_updated', { before: { status: prevStatus }, after: { status }, reason });
             }
             render();
             showToast(`Account status set to ${status}`, 'success');
           });
         } else if (act === 'kyc-decide') {
           const vr = STATE.verifications.find((x) => x.id === id);
+          if (vr.status === 'approved' || vr.status === 'rejected') { showToast(`Already ${vr.status}`, 'error'); return; }
           const note = document.getElementById('kyc-note').value.trim();
           const errEl = document.getElementById('kyc-error');
           if (arg !== 'approved' && !note) {
@@ -1650,13 +1791,14 @@
             return;
           }
           errEl.style.display = 'none';
+          const prevStatus = vr.status;
           if (STATE.liveMode) {
             await apiFetch(`/admin/verifications/${id}/review`, { method: 'POST', body: JSON.stringify({ decision: arg, note }) });
             await refreshActiveViewAndOverview();
           } else {
             vr.status = arg;
             vr.reviewerNote = note;
-            dualWriteOffline('admin.verification_reviewed', 'verification_request', id, 'admin.verification_reviewed', { decision: arg, note });
+            dualWriteOffline('admin.verification_reviewed', 'verification_request', id, 'admin.verification_reviewed', { before: { status: prevStatus }, after: { status: arg }, note });
           }
           closeDrawer();
           render();
@@ -1680,18 +1822,21 @@
               const newId = `tk-${Date.now()}`;
               STATE.tickets.unshift({
                 id: newId, subject, description, category, priority, status: 'open',
-                assignedTo: 'Kevin Otieno (Support)', slaDueAt: new Date(Date.now() + 86400000).toISOString(),
+                assignedToUserId: 'u-support', assignedTo: 'Kevin Otieno (Support)', slaDueAt: new Date(Date.now() + 86400000).toISOString(),
                 createdAt: new Date().toISOString(),
-                notes: [{ author: `staff:${STATE.staffPersona}`, time: new Date().toISOString().slice(0, 16).replace('T', ' '), body: 'Incident opened.' }],
+                notes: [{ author: getCurrentActorId(), time: new Date().toISOString().slice(0, 16).replace('T', ' '), body: 'Incident opened.' }],
               });
               dualWriteOffline('admin.support_ticket_created', 'support_ticket', newId, 'admin.support_ticket_created', { subject, priority });
             }
             render();
             showToast('New staff incident created', 'success');
-          });
+          }, 'Create Incident');
         } else if (act === 'tk-note-only' || act === 'tk-transition') {
           const t = STATE.tickets.find((x) => x.id === id);
-          const assignee = document.getElementById('tk-assignee').value.trim();
+          if (t.status === 'closed') { showToast('Closed tickets cannot be modified', 'error'); return; }
+          const assigneeId = document.getElementById('tk-assignee').value;
+          const assigneeUser = STATE.users.find((u) => u.id === assigneeId);
+          const assigneeName = assigneeUser ? assigneeUser.displayName : '';
           const prio = document.getElementById('tk-prio').value;
           const note = document.getElementById('tk-note').value.trim();
           const errEl = document.getElementById('tk-error');
@@ -1706,19 +1851,21 @@
             return;
           }
           errEl.style.display = 'none';
+          const prevStatus = t.status;
           if (act === 'tk-transition') {
             if (STATE.liveMode) {
-              await apiFetch(`/admin/tickets/${id}/transition`, { method: 'POST', body: JSON.stringify({ status: arg, priority: prio, assignedTo: assignee, note }) });
+              await apiFetch(`/admin/tickets/${id}/transition`, { method: 'POST', body: JSON.stringify({ status: arg, priority: prio, assignedTo: assigneeId || undefined, note }) });
               await refreshActiveViewAndOverview();
             } else {
-              t.assignedTo = assignee;
+              t.assignedToUserId = assigneeId;
+              t.assignedTo = assigneeName || 'Unassigned';
               t.priority = prio;
               t.status = arg;
               if (note) {
                 t.notes = t.notes || [];
-                t.notes.unshift({ author: `staff:${STATE.staffPersona}`, time: new Date().toISOString().slice(0, 16).replace('T', ' '), body: note });
+                t.notes.unshift({ author: getCurrentActorId(), time: new Date().toISOString().slice(0, 16).replace('T', ' '), body: note });
               }
-              dualWriteOffline('admin.support_ticket_updated', 'support_ticket', id, 'admin.support_ticket_updated', { status: arg, priority: prio, assignedTo: assignee, note });
+              dualWriteOffline('admin.support_ticket_updated', 'support_ticket', id, 'admin.support_ticket_updated', { before: { status: prevStatus }, after: { status: arg, priority: prio, assignedToUserId: assigneeId }, note });
             }
             showToast(`Ticket transitioned to ${arg}`, 'success');
           } else {
@@ -1726,10 +1873,8 @@
               await apiFetch(`/admin/tickets/${id}/notes`, { method: 'POST', body: JSON.stringify({ note }) });
               await refreshActiveViewAndOverview();
             } else {
-              t.assignedTo = assignee;
-              t.priority = prio;
               t.notes = t.notes || [];
-              t.notes.unshift({ author: `staff:${STATE.staffPersona}`, time: new Date().toISOString().slice(0, 16).replace('T', ' '), body: note });
+              t.notes.unshift({ author: getCurrentActorId(), time: new Date().toISOString().slice(0, 16).replace('T', ' '), body: note });
               dualWriteOffline('admin.support_ticket_noted', 'support_ticket', id, 'admin.support_ticket_noted', { note });
             }
             showToast('Triage note added', 'success');
@@ -1745,11 +1890,11 @@
               await refreshActiveViewAndOverview();
             } else {
               ev.status = 'dispatched';
-              dualWriteOffline('admin.outbox_retried', 'outbox_event', id, 'admin.outbox_retried', { eventName: ev.eventName });
+              dualWriteOffline('admin.outbox_retried', 'outbox_event', id, 'admin.outbox_retried', { before: { status: 'failed' }, after: { status: 'dispatched' }, eventName: ev.eventName });
             }
             render();
             showToast(`Outbox event ${ev.eventName} re-dispatched`, 'success');
-          });
+          }, 'Retry Dispatch');
         }
       } catch (err) {
         const msg = err?.message || 'Action failed';

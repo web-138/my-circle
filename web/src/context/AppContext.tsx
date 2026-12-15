@@ -752,31 +752,65 @@ export function AppProvider({
         }
       }
 
+      const liveCircles: AppState['circles'] = me.memberships.map((m) => {
+        const cfg = (m.circle.configJson ?? {}) as Record<string, unknown>;
+        const workspaceId = (cfg.workspaceId as string) || m.circleId;
+        const isArchived = m.status === 'archived';
+        const circleContribs = liveLedger
+          .filter((l) => l.circleId === workspaceId && l.status === 'Sample Reconciled')
+          .reduce((sum, l) => sum + l.amountKES, 0);
+        const circlePending = liveLedger
+          .filter((l) => l.circleId === workspaceId && l.status !== 'Sample Reconciled')
+          .reduce((sum, l) => sum + l.amountKES, 0);
+        const nextMtg = liveMeetings.find((mt) => mt.circleId === workspaceId && mt.status === 'Scheduled');
+        const memCount = (cfg.memberCount as number) ?? 25;
+        return {
+          id: workspaceId,
+          slug: m.circle.slug,
+          name: m.circle.name,
+          type: (cfg.category as string) || m.circle.type,
+          status: isArchived ? 'Archived' : 'Active',
+          location: (cfg.region as string) || 'Nairobi, Kenya',
+          ruleVersion: `GOV-RULE-${workspaceId.slice(0, 4).toUpperCase()}-v2.1`,
+          quorumPercent: 60,
+          memberCount: memCount,
+          eligibleVoters: memCount,
+          treasurySampleKES: circleContribs,
+          pendingContributionsKES: circlePending,
+          monthlyDueKES: (cfg.monthlyContributionKES as number) ?? 5000,
+          nextMeetingDate: nextMtg ? `${nextMtg.date} · ${nextMtg.timeEAT}` : (cfg.meetingCadence as string) || 'Monthly',
+          myStanding: isArchived ? 'Read-Only Archive' : 'In Good Standing',
+          description: (cfg.description as string) || (cfg.tagline as string) || `${m.circle.name} workspace.`,
+        };
+      });
+
       setState((prev) => {
         const nextPersonaId = matchedEntry ? matchedEntry.id : prev.activePersonaId;
-        const mergeById = <T extends { id: string }>(live: T[], existing: T[]) => {
-          if (live.length === 0) return existing;
-          const ids = new Set(live.map((x) => x.id));
-          return [...live, ...existing.filter((x) => !ids.has(x.id))];
-        };
+        const activeIdStillValid = liveCircles.some((c) => c.id === prev.activeCircleId);
+        const nextActiveCircleId = activeIdStillValid
+          ? prev.activeCircleId
+          : liveCircles.find((c) => c.status === 'Active')?.id ?? liveCircles[0]?.id ?? prev.activeCircleId;
+
         return {
           ...prev,
           activePersonaId: nextPersonaId,
-          circleMemberRoles: { ...prev.circleMemberRoles, ...liveMemberRoles },
-          circleInviteCodes: mergeById(liveInvites, prev.circleInviteCodes),
-          inbox: mergeById(liveThreads, prev.inbox),
-          ledger: mergeById(liveLedger, prev.ledger),
-          loans: mergeById(liveLoans, prev.loans),
-          welfareRequests: mergeById(liveWelfare, prev.welfareRequests),
-          disputes: mergeById(liveDisputes, prev.disputes),
-          goalsProjects: mergeById(liveGoalsProjects, prev.goalsProjects),
-          opportunities: mergeById(liveOpportunities, prev.opportunities),
-          skills: mergeById(liveSkills, prev.skills),
-          passportShares: mergeById(livePassportShares, prev.passportShares),
-          meetings: mergeById(liveMeetings, prev.meetings),
-          minutes: mergeById(liveMinutes, prev.minutes),
-          votes: mergeById(liveVotes, prev.votes),
-          elections: mergeById(liveElections, prev.elections),
+          activeCircleId: nextActiveCircleId,
+          circles: liveCircles,
+          circleMemberRoles: liveMemberRoles,
+          circleInviteCodes: liveInvites,
+          inbox: liveThreads,
+          ledger: liveLedger,
+          loans: liveLoans,
+          welfareRequests: liveWelfare,
+          disputes: liveDisputes,
+          goalsProjects: liveGoalsProjects,
+          opportunities: liveOpportunities,
+          skills: liveSkills,
+          passportShares: livePassportShares,
+          meetings: liveMeetings,
+          minutes: liveMinutes,
+          votes: liveVotes,
+          elections: liveElections,
         };
       });
     } catch {

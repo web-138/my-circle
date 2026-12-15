@@ -1,11 +1,33 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { PrismaClient } from '@prisma/client';
+import { cert, getApps, initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 
 const prisma = new PrismaClient();
+
+function initFirebaseAdminIfAvailable() {
+  const candidates = [
+    path.resolve(process.cwd(), '../serviceAccountKey.json'),
+    path.resolve(process.cwd(), 'serviceAccountKey.json'),
+  ];
+  for (const file of candidates) {
+    if (fs.existsSync(file)) {
+      const sa = JSON.parse(fs.readFileSync(file, 'utf8'));
+      if (getApps().length === 0) {
+        initializeApp({ credential: cert(sa), projectId: sa.project_id });
+      }
+      return getAuth();
+    }
+  }
+  return null;
+}
 
 const SEED_USERS = [
   {
     key: 'amina',
     firebaseUid: 'seed:amina-ochieng',
+    password: 'MyCircle@Amina2026!',
     displayName: 'Amina Ochieng',
     email: 'amina.ochieng@mycircle.ke',
     phone: '+254 712 448 920',
@@ -15,6 +37,7 @@ const SEED_USERS = [
   {
     key: 'brian',
     firebaseUid: 'seed:brian-kamau',
+    password: 'MyCircle@Brian2026!',
     displayName: 'Brian Kamau',
     email: 'brian.kamau@mycircle.ke',
     phone: '+254 722 891 304',
@@ -24,6 +47,7 @@ const SEED_USERS = [
   {
     key: 'grace',
     firebaseUid: 'seed:grace-mwangi',
+    password: 'MyCircle@Grace2026!',
     displayName: 'Grace Mwangi',
     email: 'grace.mwangi@mycircle.ke',
     phone: '+254 701 332 718',
@@ -33,6 +57,7 @@ const SEED_USERS = [
   {
     key: 'david',
     firebaseUid: 'seed:david-njoroge',
+    password: 'MyCircle@David2026!',
     displayName: 'David Njoroge',
     email: 'david.njoroge@mycircle.ke',
     phone: '+254 733 514 009',
@@ -42,6 +67,7 @@ const SEED_USERS = [
   {
     key: 'sarah',
     firebaseUid: 'seed:sarah-wanjiku',
+    password: 'MyCircle@Sarah2026!',
     displayName: 'Sarah Wanjiku',
     email: 'sarah.wanjiku@mycircle.ke',
     phone: '+254 790 612 441',
@@ -51,6 +77,7 @@ const SEED_USERS = [
   {
     key: 'platform_admin',
     firebaseUid: 'seed:platform-admin',
+    password: 'MyCircle@Admin2026!',
     displayName: 'Platform Operations Lead',
     email: 'admin@mycircle.ke',
     phone: '+254 709 440 200',
@@ -262,28 +289,69 @@ const MEMBERSHIP_MATRIX = [
 ];
 
 async function main() {
+  const fbAuth = initFirebaseAdminIfAvailable();
   const userByKey = {};
   for (const u of SEED_USERS) {
-    const user = await prisma.user.upsert({
-      where: { firebaseUid: u.firebaseUid },
-      update: {
-        displayName: u.displayName,
-        email: u.email,
-        phone: u.phone,
-        platformRole: u.platformRole ?? null,
-        staffPermissions: u.staffPermissions ?? [],
-      },
-      create: {
-        firebaseUid: u.firebaseUid,
-        displayName: u.displayName,
-        email: u.email,
-        phone: u.phone,
-        locale: u.locale,
-        discoverable: u.discoverable,
-        platformRole: u.platformRole ?? null,
-        staffPermissions: u.staffPermissions ?? [],
-      },
-    });
+    let resolvedUid = u.firebaseUid;
+    if (fbAuth) {
+      try {
+        const existingFb = await fbAuth.getUserByEmail(u.email);
+        await fbAuth.updateUser(existingFb.uid, {
+          password: u.password,
+          displayName: u.displayName,
+          emailVerified: true,
+        });
+        resolvedUid = existingFb.uid;
+        console.log(`Firebase Auth updated: ${u.email} (${resolvedUid})`);
+      } catch (err) {
+        if (err && err.code === 'auth/user-not-found') {
+          try {
+            const createdFb = await fbAuth.createUser({
+              email: u.email,
+              password: u.password,
+              displayName: u.displayName,
+              emailVerified: true,
+            });
+            resolvedUid = createdFb.uid;
+            console.log(`Firebase Auth created: ${u.email} (${resolvedUid})`);
+          } catch (createErr) {
+            console.warn(`Firebase Auth skipped for ${u.email}: ${createErr.message}`);
+          }
+        } else {
+          console.warn(`Firebase Auth lookup skipped for ${u.email}: ${err.message}`);
+        }
+      }
+    }
+
+    const existingDb =
+      (await prisma.user.findUnique({ where: { email: u.email } })) ||
+      (await prisma.user.findUnique({ where: { firebaseUid: resolvedUid } })) ||
+      (await prisma.user.findUnique({ where: { firebaseUid: u.firebaseUid } }));
+
+    const user = existingDb
+      ? await prisma.user.update({
+          where: { id: existingDb.id },
+          data: {
+            firebaseUid: resolvedUid,
+            displayName: u.displayName,
+            email: u.email,
+            phone: u.phone,
+            platformRole: u.platformRole ?? null,
+            staffPermissions: u.staffPermissions ?? [],
+          },
+        })
+      : await prisma.user.create({
+          data: {
+            firebaseUid: resolvedUid,
+            displayName: u.displayName,
+            email: u.email,
+            phone: u.phone,
+            locale: u.locale,
+            discoverable: u.discoverable,
+            platformRole: u.platformRole ?? null,
+            staffPermissions: u.staffPermissions ?? [],
+          },
+        });
     userByKey[u.key] = user;
   }
 

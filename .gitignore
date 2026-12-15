@@ -11,3 +11,4 @@ coverage/
 *.zip
 serviceAccountKey.json
 *serviceAccount*.json
+cred.md

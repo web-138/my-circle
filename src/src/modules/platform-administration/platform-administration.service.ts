@@ -147,10 +147,15 @@ export class PlatformAdministrationService {
   }
 
   async updateCircleSubscription(actorUserId: string, circleId: string, dto: UpdateSubscriptionDto) {
-    const existing = await this.prisma.circle.findUnique({ where: { id: circleId } });
+    const existing = await this.prisma.circle.findUnique({
+      where: { id: circleId },
+      include: { _count: { select: { memberships: true } }, subscription: true },
+    });
     if (!existing) throw new NotFoundException('Circle not found');
-    if (dto.memberLimit < 1) {
-      throw new BadRequestException('memberLimit must be at least 1');
+    if (!Number.isFinite(dto.memberLimit) || dto.memberLimit < existing._count.memberships || dto.memberLimit < 1) {
+      throw new BadRequestException(
+        `memberLimit must be at least current membership count (${existing._count.memberships})`,
+      );
     }
 
     const sub = await this.prisma.subscription.upsert({
@@ -166,7 +171,11 @@ export class PlatformAdministrationService {
       resourceType: 'subscription',
       resourceId: sub.id,
       eventName: 'admin.policy_enforced',
-      metadata: { tier: dto.tier, memberLimit: dto.memberLimit, status: dto.status, reason: dto.reason ?? null },
+      metadata: {
+        before: existing.subscription ? { tier: existing.subscription.tier, memberLimit: existing.subscription.memberLimit, status: existing.subscription.status } : null,
+        after: { tier: dto.tier, memberLimit: dto.memberLimit, status: dto.status },
+        reason: dto.reason ?? null,
+      },
     });
 
     return sub;
@@ -196,12 +205,25 @@ export class PlatformAdministrationService {
     if (dto.platformRole !== null && !PLATFORM_STAFF_ROLES.includes(dto.platformRole)) {
       throw new BadRequestException(`Invalid platformRole. Allowed: ${PLATFORM_STAFF_ROLES.join(', ')}`);
     }
-    if (actorUserId === targetUserId && dto.platformRole === null) {
-      throw new ForbiddenException('Staff cannot revoke their own platform role');
+    if (actorUserId === targetUserId) {
+      throw new ForbiddenException('Staff cannot modify their own platform role');
     }
 
     const target = await this.prisma.user.findUnique({ where: { id: targetUserId } });
     if (!target) throw new NotFoundException('User not found');
+    if (target.platformRole) {
+      const actor = await this.prisma.user.findUnique({ where: { id: actorUserId }, select: { platformRole: true } });
+      if (actor?.platformRole !== 'super_admin') {
+        throw new ForbiddenException('Only super_admin can moderate platform staff accounts');
+      }
+    }
+
+    if (target.platformRole === 'super_admin' && dto.platformRole !== 'super_admin') {
+      const superAdminCount = await this.prisma.user.count({ where: { platformRole: 'super_admin' } });
+      if (superAdminCount <= 1) {
+        throw new ForbiddenException('Cannot remove or demote the last super_admin');
+      }
+    }
 
     const updated = await this.prisma.user.update({
       where: { id: targetUserId },
@@ -212,16 +234,16 @@ export class PlatformAdministrationService {
       select: { id: true, displayName: true, email: true, platformRole: true, staffPermissions: true },
     });
 
+    const isGrant = Boolean(dto.platformRole);
     await this.audit.logAndEmit({
       actorUserId,
-      action: dto.platformRole ? 'admin.staff_role_granted' : 'admin.staff_role_revoked',
+      action: isGrant ? 'admin.staff_role_granted' : 'admin.staff_role_revoked',
       resourceType: 'user',
       resourceId: targetUserId,
-      eventName: 'admin.staff_access_granted',
+      eventName: isGrant ? 'admin.staff_access_granted' : 'admin.staff_role_revoked',
       metadata: {
-        previousRole: target.platformRole,
-        nextRole: dto.platformRole,
-        staffPermissions: updated.staffPermissions,
+        before: { platformRole: target.platformRole, staffPermissions: target.staffPermissions },
+        after: { platformRole: dto.platformRole, staffPermissions: updated.staffPermissions },
         reason: dto.reason ?? null,
       },
     });
@@ -244,6 +266,9 @@ export class PlatformAdministrationService {
     if (!reqRecord) throw new NotFoundException('Verification request not found');
     if (reqRecord.userId === actorUserId) {
       throw new ForbiddenException('Staff cannot review their own verification request');
+    }
+    if (reqRecord.status === 'approved' || reqRecord.status === 'rejected') {
+      throw new BadRequestException(`Verification request is already ${reqRecord.status} and cannot be overwritten`);
     }
 
     const updated = await this.prisma.verificationRequest.update({
@@ -279,6 +304,9 @@ export class PlatformAdministrationService {
   async transitionTicket(actorUserId: string, ticketId: string, dto: TransitionTicketDto) {
     const existing = await this.prisma.supportTicket.findUnique({ where: { id: ticketId } });
     if (!existing) throw new NotFoundException('Support ticket not found');
+    if (existing.status === 'closed') {
+      throw new BadRequestException('Closed tickets cannot be reopened or transitioned');
+    }
 
     const updated = await this.prisma.supportTicket.update({
       where: { id: ticketId },
@@ -356,6 +384,12 @@ export class PlatformAdministrationService {
     }
     const target = await this.prisma.user.findUnique({ where: { id: targetUserId } });
     if (!target) throw new NotFoundException('User not found');
+    if (target.platformRole) {
+      const actor = await this.prisma.user.findUnique({ where: { id: actorUserId }, select: { platformRole: true } });
+      if (actor?.platformRole !== 'super_admin') {
+        throw new ForbiddenException('Only super_admin can moderate platform staff accounts');
+      }
+    }
 
     await this.audit.logAndEmit({
       actorUserId,

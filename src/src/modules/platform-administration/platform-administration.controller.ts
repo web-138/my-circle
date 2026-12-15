@@ -22,6 +22,12 @@ export class PlatformAdministrationController {
   }
 
   @UseGuards(AuthGuard, PlatformAdminGuard)
+  @Get('me')
+  getStaffMe(@Req() req: any) {
+    return req.platformStaff;
+  }
+
+  @UseGuards(AuthGuard, PlatformAdminGuard)
   @Get('overview')
   getOverview() {
     return this.service.getOverview();
