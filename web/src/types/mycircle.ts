@@ -1,4 +1,6 @@
-export type ExperienceMode = 'public' | 'member' | 'governance';
+export type ExperienceMode = 'public' | 'member' | 'governance' | 'admin';
+
+export type AdminTab = 'overview' | 'circles' | 'users' | 'verifications' | 'support' | 'audit';
 
 export type PublicRoute =
   | '/'

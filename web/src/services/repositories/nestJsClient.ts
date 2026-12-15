@@ -583,6 +583,75 @@ export class NestJsApiClient {
   revokePassportShare(shareId: string) {
     return this.request(`/passport/${shareId}/revoke`, { method: 'POST' });
   }
+
+  // Platform Administration (DOM-023 / DEC-47)
+  getAdminMe() {
+    return this.request<{ id: string; platformRole: string; staffPermissions: string[]; email: string; displayName: string }>('/admin/me');
+  }
+
+  getAdminOverview() {
+    return this.request<Record<string, any>>('/admin/overview');
+  }
+
+  listAdminCircles() {
+    return this.request<any[]>('/admin/circles');
+  }
+
+  updateAdminCircleStatus(circleId: string, body: { status: string; reason: string }) {
+    return this.request(`/admin/circles/${circleId}/status`, { method: 'POST', body: JSON.stringify(body) });
+  }
+
+  updateAdminCircleSubscription(circleId: string, body: { tier: string; memberLimit: number; status: string; reason?: string }) {
+    return this.request(`/admin/circles/${circleId}/subscription`, { method: 'POST', body: JSON.stringify(body) });
+  }
+
+  listAdminUsers() {
+    return this.request<any[]>('/admin/users');
+  }
+
+  assignAdminStaffRole(userId: string, body: { platformRole: string | null; staffPermissions?: string[]; reason?: string }) {
+    return this.request(`/admin/users/${userId}/staff-role`, { method: 'POST', body: JSON.stringify(body) });
+  }
+
+  updateAdminUserStatus(userId: string, body: { status: string; reason: string }) {
+    return this.request(`/admin/users/${userId}/status`, { method: 'POST', body: JSON.stringify(body) });
+  }
+
+  listAdminVerifications(status?: string) {
+    return this.request<any[]>(status ? `/admin/verifications?status=${encodeURIComponent(status)}` : '/admin/verifications');
+  }
+
+  reviewAdminVerification(id: string, body: { decision: string; note?: string }) {
+    return this.request(`/admin/verifications/${id}/review`, { method: 'POST', body: JSON.stringify(body) });
+  }
+
+  listAdminTickets(status?: string) {
+    return this.request<any[]>(status ? `/admin/tickets?status=${encodeURIComponent(status)}` : '/admin/tickets');
+  }
+
+  createAdminTicket(body: { subject: string; category: string; priority: string; description: string }) {
+    return this.request('/admin/tickets', { method: 'POST', body: JSON.stringify(body) });
+  }
+
+  addAdminTicketNote(id: string, note: string) {
+    return this.request(`/admin/tickets/${id}/notes`, { method: 'POST', body: JSON.stringify({ note }) });
+  }
+
+  transitionAdminTicket(id: string, body: { status: string; priority?: string; assignedTo?: string; note?: string }) {
+    return this.request(`/admin/tickets/${id}/transition`, { method: 'POST', body: JSON.stringify(body) });
+  }
+
+  listAdminAuditLogs(limit = 50) {
+    return this.request<any[]>(`/admin/audit-logs?limit=${limit}`);
+  }
+
+  listAdminOutbox(limit = 50) {
+    return this.request<any[]>(`/admin/outbox?limit=${limit}`);
+  }
+
+  retryAdminOutbox(id: string) {
+    return this.request(`/admin/outbox/${id}/retry`, { method: 'POST' });
+  }
 }
 
 export function createNestJsApiClient(): NestJsApiClient | null {

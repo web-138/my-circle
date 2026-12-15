@@ -36,6 +36,26 @@ export class AuthGuard implements CanActivate {
       return true;
     }
 
+    const rawB64 = process.env.FIREBASE_SERVICE_ACCOUNT_BASE64;
+    const rawJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+    if (rawB64 || rawJson) {
+      try {
+        const jsonStr = rawB64 ? Buffer.from(rawB64.trim(), 'base64').toString('utf8') : rawJson!;
+        const serviceAccount = JSON.parse(jsonStr);
+        initializeApp({
+          credential: cert(serviceAccount),
+          projectId: process.env.FIREBASE_PROJECT_ID || serviceAccount.project_id,
+        });
+        this.logger.log(
+          `Firebase Admin initialized from env secret for project ${process.env.FIREBASE_PROJECT_ID || serviceAccount.project_id}`,
+        );
+        return true;
+      } catch (err) {
+        this.logger.error(`Failed to parse Firebase Admin env secret: ${(err as Error).message}`);
+        return false;
+      }
+    }
+
     const credEnv = process.env.GOOGLE_APPLICATION_CREDENTIALS || process.env.FIREBASE_SERVICE_ACCOUNT_PATH;
     const candidatePaths = [
       credEnv ? path.resolve(process.cwd(), credEnv) : null,

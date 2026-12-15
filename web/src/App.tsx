@@ -5,6 +5,7 @@ import { DemoControlBar } from './components/DemoControlBar';
 import { PublicShell } from './pages/public/PublicShell';
 import { MemberShell } from './pages/member/MemberShell';
 import { GovernanceShell } from './pages/governance/GovernanceShell';
+import { AdminShell } from './pages/admin/AdminShell';
 import { GuidedJourneyDrawer } from './components/GuidedJourneyDrawer';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { CoverageMatrixDrawer } from './components/CoverageMatrixDrawer';
@@ -22,6 +23,7 @@ function UnifiedWorkspaceRouter() {
           {state.experience === 'public' && <PublicShell />}
           {state.experience === 'member' && <MemberShell />}
           {state.experience === 'governance' && <GovernanceShell />}
+          {state.experience === 'admin' && <AdminShell />}
         </div>
 
         <CoverageMatrixDrawer />

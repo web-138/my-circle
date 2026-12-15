@@ -68,6 +68,7 @@ export function DemoControlBar() {
                 { id: 'public', label: 'Public', icon: Globe },
                 { id: 'member', label: 'Member', icon: Users },
                 { id: 'governance', label: 'Governance', icon: Landmark },
+                { id: 'admin', label: 'Admin', icon: ShieldAlert },
               ] as { id: ExperienceMode; label: string; icon: React.ComponentType<{ className?: string }> }[]
             ).map((exp) => {
               const Icon = exp.icon;
