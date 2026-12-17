@@ -6,6 +6,8 @@ import { MemberShell } from './pages/member/MemberShell';
 import { GovernanceShell } from './pages/governance/GovernanceShell';
 import { AdminShell } from './pages/admin/AdminShell';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
+import { OnboardingTourDrawer } from './components/OnboardingTourDrawer';
+import { DevToolsGate } from './components/dev/DevToolsGate';
 import { ToastViewport } from './components/ui/Primitives';
 
 function UnifiedWorkspaceRouter() {
@@ -22,6 +24,8 @@ function UnifiedWorkspaceRouter() {
         </div>
 
         <GlobalSearchModal />
+        <OnboardingTourDrawer />
+        {import.meta.env.DEV && <DevToolsGate />}
         <ToastViewport />
       </div>
     </MotionConfig>
