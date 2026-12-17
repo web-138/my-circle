@@ -11,6 +11,16 @@ export interface UpsertUserDto {
   discoverable?: boolean;
 }
 
+export interface UpdateOnboardingDto {
+  interestsJson?: string[];
+  onboardingStep?: string;
+  onboardingCompleted?: boolean;
+  phone?: string | null;
+  locale?: 'en' | 'sw';
+  discoverable?: boolean;
+  displayName?: string;
+}
+
 @Injectable()
 export class IdentityAndMembershipService {
   constructor(
@@ -38,6 +48,24 @@ export class IdentityAndMembershipService {
     });
     if (!user) throw new NotFoundException('User not found');
     return user;
+  }
+
+  async updateOnboarding(userId: string, dto: UpdateOnboardingDto) {
+    const data: Record<string, unknown> = {};
+    if (Array.isArray(dto.interestsJson)) data.interestsJson = dto.interestsJson;
+    if (typeof dto.onboardingStep === 'string') data.onboardingStep = dto.onboardingStep;
+    if (typeof dto.onboardingCompleted === 'boolean') data.onboardingCompleted = dto.onboardingCompleted;
+    if (dto.phone !== undefined) data.phone = dto.phone;
+    if (dto.locale === 'en' || dto.locale === 'sw') data.locale = dto.locale;
+    if (typeof dto.discoverable === 'boolean') data.discoverable = dto.discoverable;
+    if (typeof dto.displayName === 'string' && dto.displayName.trim()) {
+      data.displayName = dto.displayName.trim();
+    }
+
+    return this.prisma.user.update({
+      where: { id: userId },
+      data,
+    });
   }
 
   async upsertUser(dto: UpsertUserDto) {

@@ -53,6 +53,8 @@ export function MemberShell() {
     state,
     apiUser,
     activePersona,
+    progressiveOnboarding,
+    saveProgressiveOnboarding,
     enterMemberWorkspace,
     openCircleWorkspace,
     openGovernanceSuite,
@@ -468,6 +470,36 @@ export function MemberShell() {
 
         <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
           <SystemStateBanner />
+          {apiUser && !progressiveOnboarding.completed && !progressiveOnboarding.bannerDismissed && (
+            <div
+              data-testid="complete-profile-banner"
+              className="mb-5 px-4 py-3 rounded-2xl bg-amber/15 border border-amber/35 flex flex-wrap items-center justify-between gap-3 text-xs text-forest-ink"
+            >
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-forest shrink-0" />
+                <span className="font-semibold">
+                  Finish setting up your interests &amp; profile to personalize circles and opportunities.
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => enterMemberWorkspace('profile')}
+                  className="px-3 py-1.5 rounded-lg bg-forest text-paper font-bold hover:bg-forest-deep cursor-pointer"
+                >
+                  Complete Now
+                </button>
+                <button
+                  type="button"
+                  onClick={() => saveProgressiveOnboarding({ bannerDismissed: true })}
+                  aria-label="Dismiss profile completion banner"
+                  className="p-1 rounded-lg text-forest-ink/60 hover:text-forest-ink cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
           {renderContent()}
         </main>
       </div>

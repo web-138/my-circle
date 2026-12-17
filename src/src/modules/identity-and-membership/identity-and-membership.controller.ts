@@ -1,7 +1,11 @@
-import { Body, Controller, Get, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Put, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../../core/auth.guard';
 import { CircleIsolationGuard } from '../../core/circle-isolation.guard';
-import { IdentityAndMembershipService, UpsertUserDto } from './identity-and-membership.service';
+import {
+  IdentityAndMembershipService,
+  UpdateOnboardingDto,
+  UpsertUserDto,
+} from './identity-and-membership.service';
 
 @Controller()
 export class IdentityAndMembershipController {
@@ -16,6 +20,12 @@ export class IdentityAndMembershipController {
   @Get('users/me')
   getMe(@Req() req: any) {
     return this.service.getMe(req.user.id);
+  }
+
+  @UseGuards(AuthGuard)
+  @Patch('users/me/onboarding')
+  updateOnboarding(@Req() req: any, @Body() dto: UpdateOnboardingDto) {
+    return this.service.updateOnboarding(req.user.id, dto);
   }
 
   @Put('users/register')

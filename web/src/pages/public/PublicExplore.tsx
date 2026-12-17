@@ -152,7 +152,7 @@ function CircleCardSkeleton() {
  * Showcases all 8 EXP_EXPLORE_ITEMS across 4 dimensions + featured circles strip.
  */
 export function PublicExploreHub() {
-  const { navigatePublic, enterMemberWorkspace } = useApp();
+  const { navigatePublic, enterMemberWorkspace, guestMode } = useApp();
   const reduced = useReducedMotionState();
   const { circles, loading: circlesLoading, fromApi } = useDiscoverableCircles();
   const [activeTab, setActiveTab] = useState<ExploreCategoryFilter>('All');
@@ -213,6 +213,23 @@ export function PublicExploreHub() {
 
   return (
     <PageMotionShell motionKey="explore-hub" combo="scaleSoft">
+      {guestMode && (
+        <div
+          data-testid="guest-mode-banner"
+          className="bg-amber/15 border-b border-amber/30 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-forest-ink"
+        >
+          <span className="font-semibold">
+            Browsing as Guest · Sign up anytime to join circles, save interests, or vote.
+          </span>
+          <button
+            type="button"
+            onClick={() => navigatePublic('/register')}
+            className="px-3 py-1 rounded-lg bg-forest text-paper font-bold hover:bg-forest-deep transition-colors cursor-pointer"
+          >
+            Sign Up
+          </button>
+        </div>
+      )}
       <PublicPageHero
         tone="ivory"
         breadcrumb="Explore"

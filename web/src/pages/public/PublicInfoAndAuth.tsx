@@ -15,6 +15,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { ProgressiveOnboardingStepper } from '../../components/ProgressiveOnboardingStepper';
 import { PERSONAS } from '../../data/seedData';
 import { PersonaId } from '../../types/mycircle';
 import {
@@ -568,7 +569,17 @@ export function PublicContact() {
 }
 
 export function PublicAuthPage({ mode }: { mode: 'login' | 'register' | 'forgot-password' }) {
-  const { navigatePublic, enterMemberWorkspace, setExperience, simulateSignIn, syncFromBackend, pushToast, state } = useApp();
+  const {
+    navigatePublic,
+    enterMemberWorkspace,
+    enterGuestMode,
+    setExperience,
+    simulateSignIn,
+    syncFromBackend,
+    pushToast,
+    state,
+  } = useApp();
+  const [showOnboardingStepper, setShowOnboardingStepper] = useState(false);
   const [selectedPersona, setSelectedPersona] = useState<PersonaId>(state.activePersonaId);
   const [email, setEmail] = useState(PERSONAS[state.activePersonaId].email);
   const [password, setPassword] = useState('••••••••••••');
@@ -589,7 +600,11 @@ export function PublicAuthPage({ mode }: { mode: 'login' | 'register' | 'forgot-
     });
     setBusyMethod(null);
     if (ok) {
-      enterMemberWorkspace('home');
+      if (mode === 'register') {
+        setShowOnboardingStepper(true);
+      } else {
+        enterMemberWorkspace('home');
+      }
     }
   };
 
@@ -624,6 +639,8 @@ export function PublicAuthPage({ mode }: { mode: 'login' | 'register' | 'forgot-
         );
         if (me?.platformRole) {
           setExperience('admin');
+        } else if (mode === 'register' || (me && !me.onboardingCompleted && me.onboardingStep && me.onboardingStep !== 'welcome')) {
+          setShowOnboardingStepper(true);
         } else {
           enterMemberWorkspace('home');
         }
@@ -879,24 +896,41 @@ export function PublicAuthPage({ mode }: { mode: 'login' | 'register' | 'forgot-
                 </div>
               )}
 
-              <div className="pt-3 text-center text-xs text-forest-ink/70">
-                {mode === 'login' ? (
-                  <>
-                    New to MyCircle?{' '}
-                    <button type="button" onClick={() => navigatePublic('/register')} className="font-bold text-forest underline cursor-pointer">
-                      Register a demo profile
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    Already have a demo profile?{' '}
-                    <button type="button" onClick={() => navigatePublic('/login')} className="font-bold text-forest underline cursor-pointer">
-                      Sign In
-                    </button>
-                  </>
-                )}
+              <div className="pt-3 space-y-3 text-center text-xs text-forest-ink/70">
+                <div>
+                  {mode === 'login' ? (
+                    <>
+                      New to MyCircle?{' '}
+                      <button type="button" onClick={() => navigatePublic('/register')} className="font-bold text-forest underline cursor-pointer">
+                        Sign Up
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      Already have an account?{' '}
+                      <button type="button" onClick={() => navigatePublic('/login')} className="font-bold text-forest underline cursor-pointer">
+                        Sign In
+                      </button>
+                    </>
+                  )}
+                </div>
+                <div className="pt-2 border-t border-forest/10">
+                  <button
+                    type="button"
+                    onClick={enterGuestMode}
+                    data-testid="continue-as-guest-btn"
+                    className="w-full py-2.5 px-4 rounded-xl bg-ivory border border-forest/20 text-forest-ink font-semibold text-xs hover:border-forest/45 transition-colors cursor-pointer"
+                  >
+                    Continue as Guest →
+                  </button>
+                </div>
               </div>
             </form>
+          )}
+          {showOnboardingStepper && (
+            <div className="mt-6 pt-6 border-t border-forest/15">
+              <ProgressiveOnboardingStepper onComplete={() => enterMemberWorkspace('home')} />
+            </div>
           )}
         </div>
       </div>

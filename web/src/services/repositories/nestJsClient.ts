@@ -50,6 +50,9 @@ export interface MeApiResponse {
   phone: string | null;
   locale: string;
   discoverable: boolean;
+  interestsJson?: string[];
+  onboardingStep?: string;
+  onboardingCompleted?: boolean;
   platformRole?: string | null;
   staffPermissions?: string[];
   memberships: MeMembershipRecord[];
@@ -222,6 +225,21 @@ export class NestJsApiClient {
 
   getMe() {
     return this.request<MeApiResponse>('/users/me');
+  }
+
+  updateUserOnboarding(payload: {
+    interestsJson?: string[];
+    onboardingStep?: string;
+    onboardingCompleted?: boolean;
+    phone?: string | null;
+    locale?: 'en' | 'sw';
+    discoverable?: boolean;
+    displayName?: string;
+  }) {
+    return this.request<MeApiResponse>('/users/me/onboarding', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
   }
 
   // --- Circles, Members & Lifecycle Invites ---

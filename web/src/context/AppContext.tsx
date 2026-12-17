@@ -81,6 +81,25 @@ interface AppContextValue {
   apiUser: MeApiResponse | null;
   syncFromBackend: () => Promise<MeApiResponse | null>;
   signOutUser: () => Promise<void>;
+  guestMode: boolean;
+  enterGuestMode: () => void;
+  progressiveOnboarding: {
+    interests: string[];
+    step: 'welcome' | 'interests' | 'profile' | 'completed';
+    completed: boolean;
+    phone: string;
+    discoverable: boolean;
+    bannerDismissed: boolean;
+  };
+  saveProgressiveOnboarding: (patch: {
+    interests?: string[];
+    step?: 'welcome' | 'interests' | 'profile' | 'completed';
+    completed?: boolean;
+    phone?: string;
+    locale?: 'en' | 'sw';
+    discoverable?: boolean;
+    bannerDismissed?: boolean;
+  }) => Promise<void>;
   isWriteBlocked: boolean;
   writeBlockReason: string | null;
 
@@ -832,6 +851,7 @@ export function AppProvider({
       window.sessionStorage.removeItem('mycircle_firebase_uid');
     }
     setApiUser(null);
+    setGuestMode(false);
     setState((prev) => ({
       ...clearDemoState(),
       language: prev.language,
@@ -841,6 +861,135 @@ export function AppProvider({
     }));
     pushToast('Signed Out', 'Your session has ended safely.', 'info');
   }, [pushToast]);
+
+  const [guestMode, setGuestMode] = useState(false);
+
+  const [progressiveOnboarding, setProgressiveOnboarding] = useState<{
+    interests: string[];
+    step: 'welcome' | 'interests' | 'profile' | 'completed';
+    completed: boolean;
+    phone: string;
+    discoverable: boolean;
+    bannerDismissed: boolean;
+  }>(() => {
+    try {
+      const raw = window.localStorage.getItem('mycircle:progressive-onboarding:active');
+      if (raw) return JSON.parse(raw);
+    } catch {
+      // ignore
+    }
+    return {
+      interests: [],
+      step: 'welcome',
+      completed: false,
+      phone: '',
+      discoverable: false,
+      bannerDismissed: false,
+    };
+  });
+
+  // Hydrate progressive onboarding from apiUser when signed in
+  useEffect(() => {
+    if (!apiUser) return;
+    setGuestMode(false);
+    const key = `mycircle:progressive-onboarding:${apiUser.id}`;
+    let local: Partial<typeof progressiveOnboarding> = {};
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (raw) local = JSON.parse(raw);
+    } catch {
+      // ignore
+    }
+    const interests =
+      Array.isArray(apiUser.interestsJson) && apiUser.interestsJson.length > 0
+        ? apiUser.interestsJson
+        : local.interests ?? [];
+    const step = (apiUser.onboardingStep as typeof progressiveOnboarding.step) || local.step || 'welcome';
+    const completed = Boolean(apiUser.onboardingCompleted ?? local.completed ?? false);
+    const next = {
+      interests,
+      step,
+      completed,
+      phone: apiUser.phone ?? local.phone ?? '',
+      discoverable: Boolean(apiUser.discoverable ?? local.discoverable ?? false),
+      bannerDismissed: Boolean(local.bannerDismissed ?? false),
+    };
+    setProgressiveOnboarding(next);
+    try {
+      window.localStorage.setItem(key, JSON.stringify(next));
+      window.localStorage.setItem('mycircle:progressive-onboarding:active', JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  }, [apiUser]);
+
+  const enterGuestMode = useCallback(() => {
+    setGuestMode(true);
+    setState((prev) => ({
+      ...prev,
+      experience: 'public',
+      publicRoute: '/explore',
+    }));
+    pushToast('Guest Mode', 'Browsing public circles as a guest. Sign up anytime to join.', 'info');
+  }, [pushToast]);
+
+  const saveProgressiveOnboarding = useCallback(
+    async (patch: {
+      interests?: string[];
+      step?: 'welcome' | 'interests' | 'profile' | 'completed';
+      completed?: boolean;
+      phone?: string;
+      locale?: 'en' | 'sw';
+      discoverable?: boolean;
+      bannerDismissed?: boolean;
+    }) => {
+      setProgressiveOnboarding((prev) => {
+        const next = {
+          ...prev,
+          ...(patch.interests !== undefined ? { interests: patch.interests } : {}),
+          ...(patch.step !== undefined ? { step: patch.step } : {}),
+          ...(patch.completed !== undefined ? { completed: patch.completed } : {}),
+          ...(patch.phone !== undefined ? { phone: patch.phone } : {}),
+          ...(patch.discoverable !== undefined ? { discoverable: patch.discoverable } : {}),
+          ...(patch.bannerDismissed !== undefined ? { bannerDismissed: patch.bannerDismissed } : {}),
+        };
+        try {
+          const key = apiUser?.id
+            ? `mycircle:progressive-onboarding:${apiUser.id}`
+            : 'mycircle:progressive-onboarding:active';
+          window.localStorage.setItem(key, JSON.stringify(next));
+          window.localStorage.setItem('mycircle:progressive-onboarding:active', JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+
+      if (patch.locale) {
+        setState((prev) => ({ ...prev, language: patch.locale! }));
+      }
+
+      if (apiUser) {
+        try {
+          const client = createNestJsApiClient();
+          if (client) {
+            const updated = await client.updateUserOnboarding({
+              interestsJson: patch.interests,
+              onboardingStep: patch.step,
+              onboardingCompleted: patch.completed,
+              phone: patch.phone,
+              locale: patch.locale,
+              discoverable: patch.discoverable,
+            });
+            setApiUser((prev) => (prev ? { ...prev, ...updated } : prev));
+          }
+        } catch {
+          // Persisted locally; will sync when backend is reachable
+        }
+      }
+    },
+    [apiUser],
+  );
 
   useEffect(() => {
     const unsub = subscribeFirebaseAuth((fbUser) => {
@@ -3007,6 +3156,10 @@ export function AppProvider({
         apiUser,
         syncFromBackend,
         signOutUser,
+        guestMode,
+        enterGuestMode,
+        progressiveOnboarding,
+        saveProgressiveOnboarding,
         isWriteBlocked,
         writeBlockReason,
         respondInvitation,

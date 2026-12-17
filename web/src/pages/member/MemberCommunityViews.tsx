@@ -19,6 +19,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { ONBOARDING_INTERESTS, scoreByInterests } from '../../data/onboardingInterests';
 import { PERSONAS } from '../../data/seedData';
 import { PersonaId } from '../../types/mycircle';
 import {
@@ -31,6 +32,7 @@ import { ModalDialog, StatusBadge } from '../../components/ui/Primitives';
 export function MemberOpportunitiesView() {
   const {
     state,
+    progressiveOnboarding,
     toggleSaveOpportunity,
     applyOpportunity,
     withdrawOpportunity,
@@ -40,11 +42,23 @@ export function MemberOpportunitiesView() {
   const [applyTargetId, setApplyTargetId] = useState<string | null>(null);
   const [note, setNote] = useState('');
 
-  const items = state.opportunities.filter((o) => {
-    if (tab === 'saved') return o.saved;
-    if (tab === 'applications') return Boolean(o.applicationStatus);
-    return true;
-  });
+  const items = state.opportunities
+    .filter((o) => {
+      if (tab === 'saved') return o.saved;
+      if (tab === 'applications') return Boolean(o.applicationStatus);
+      return true;
+    })
+    .sort((a, b) => {
+      const scoreA = scoreByInterests(
+        `${a.title} ${a.category}`,
+        progressiveOnboarding.interests,
+      );
+      const scoreB = scoreByInterests(
+        `${b.title} ${b.category}`,
+        progressiveOnboarding.interests,
+      );
+      return scoreB - scoreA;
+    });
 
   const targetOpp = state.opportunities.find((o) => o.id === applyTargetId);
 
@@ -69,9 +83,20 @@ export function MemberOpportunitiesView() {
       />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        {items.map((opp) => (
+        {items.map((opp) => {
+          const interestMatch =
+            scoreByInterests(
+              `${opp.title} ${opp.category}`,
+              progressiveOnboarding.interests,
+            ) > 0;
+          return (
           <TactileCard key={opp.id} className="p-5 flex flex-col justify-between space-y-4">
             <div className="space-y-3">
+              {interestMatch && (
+                <div>
+                  <StatusBadge tone="amber">Matches your interests</StatusBadge>
+                </div>
+              )}
               <div className="flex items-start justify-between gap-2">
                 <div className="flex flex-wrap gap-1.5">
                   <StatusBadge tone="info">{opp.category}</StatusBadge>
@@ -133,7 +158,8 @@ export function MemberOpportunitiesView() {
               )}
             </div>
           </TactileCard>
-        ))}
+          );
+        })}
       </div>
 
       <ModalDialog
@@ -543,6 +569,9 @@ export function MemberProfilePrivacyView() {
   const {
     state,
     activePersona,
+    progressiveOnboarding,
+    saveProgressiveOnboarding,
+    pushToast,
     updateState,
     setLanguage,
     toggleReducedMotion,
@@ -614,6 +643,73 @@ export function MemberProfilePrivacyView() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-7 space-y-5">
+          {/* Progressive Onboarding: Interests & Profile Completion */}
+          <div className="mc-card rounded-2xl p-5 space-y-3" data-testid="profile-interests-card">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="font-serif text-xl font-semibold text-forest-ink">
+                  My Interests &amp; Onboarding
+                </h2>
+                <p className="text-xs text-forest-ink/70 mt-0.5">
+                  Personalizes your Opportunities Hub and Discover feed. Saved across sessions.
+                </p>
+              </div>
+              <StatusBadge tone={progressiveOnboarding.completed ? 'approved' : 'amber'}>
+                {progressiveOnboarding.completed ? 'Completed' : 'In Progress'}
+              </StatusBadge>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+              {ONBOARDING_INTERESTS.map((opt) => {
+                const selected = progressiveOnboarding.interests.includes(opt.id);
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      const next = selected
+                        ? progressiveOnboarding.interests.filter((i) => i !== opt.id)
+                        : [...progressiveOnboarding.interests, opt.id];
+                      saveProgressiveOnboarding({
+                        interests: next,
+                        step: 'completed',
+                        completed: true,
+                      });
+                    }}
+                    className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-left text-xs font-semibold transition-colors cursor-pointer ${
+                      selected
+                        ? 'bg-forest text-paper border-forest'
+                        : 'bg-ivory border-forest/15 text-forest-ink hover:border-forest/40'
+                    }`}
+                  >
+                    <span>{state.language === 'sw' ? opt.swLabel : opt.label}</span>
+                    {selected && <CheckCircle2 className="w-3.5 h-3.5 text-amber shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="pt-2 flex items-center justify-between border-t border-forest/10 text-xs">
+              <span className="text-forest-ink/65">
+                {progressiveOnboarding.interests.length} interest(s) selected
+              </span>
+              <button
+                type="button"
+                onClick={async () => {
+                  await saveProgressiveOnboarding({
+                    step: 'completed',
+                    completed: true,
+                    bannerDismissed: true,
+                  });
+                  pushToast('Interests Saved', 'Your personalized feed preferences are updated.', 'success');
+                }}
+                className="px-3 py-1.5 rounded-lg bg-forest text-paper font-bold hover:bg-forest-deep cursor-pointer"
+              >
+                Save Preferences
+              </button>
+            </div>
+          </div>
+
           {/* Privacy Toggles */}
           <div className="mc-card rounded-2xl p-5 space-y-3">
             <h2 className="font-serif text-xl font-semibold text-forest-ink">Directory Visibility Controls</h2>
