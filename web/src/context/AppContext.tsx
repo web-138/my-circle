@@ -30,6 +30,18 @@ import { mockLocalRepository } from '../services/repositories/mockLocalRepositor
 import { createNestJsApiClient, MeApiResponse } from '../services/repositories/nestJsClient';
 import { firebaseSignOut, getCurrentFirebaseIdToken, subscribeFirebaseAuth } from '../services/firebase';
 import {
+  canGuestPerform,
+  getGuestRestrictionMessage,
+  GuestModeLevel,
+  GuestRestrictedAction,
+  loadGuestLikes,
+  loadGuestMode,
+  loadGuestSaves,
+  saveGuestLikes,
+  saveGuestMode,
+  saveGuestSaves,
+} from '../services/guestSession';
+import {
   checkPersonaPermission,
   createLocalAuditEntry,
   generateNonIdentifyingReceipt,
@@ -81,6 +93,16 @@ interface AppContextValue {
   apiUser: MeApiResponse | null;
   syncFromBackend: () => Promise<MeApiResponse | null>;
   signOutUser: () => Promise<void>;
+  guestMode: GuestModeLevel;
+  enterGuestMode: (level?: 'read-only' | 'interactive') => void;
+  exitGuestMode: () => void;
+  guestLikes: string[];
+  guestSaves: string[];
+  toggleGuestLike: (itemId: string) => void;
+  toggleGuestSave: (itemId: string) => void;
+  guestPrompt: { action: GuestRestrictedAction; message: string } | null;
+  requireRegisteredAction: (action: GuestRestrictedAction) => boolean;
+  dismissGuestPrompt: () => void;
   isWriteBlocked: boolean;
   writeBlockReason: string | null;
 
@@ -841,6 +863,113 @@ export function AppProvider({
     }));
     pushToast('Signed Out', 'Your session has ended safely.', 'info');
   }, [pushToast]);
+
+  const [guestMode, setGuestModeState] = useState<GuestModeLevel>(() => loadGuestMode());
+  const [guestLikes, setGuestLikes] = useState<string[]>(() => loadGuestLikes());
+  const [guestSaves, setGuestSaves] = useState<string[]>(() => loadGuestSaves());
+  const [guestPrompt, setGuestPrompt] = useState<{
+    action: GuestRestrictedAction;
+    message: string;
+  } | null>(null);
+
+  // Preserve local guest saves when a guest registers or signs in
+  useEffect(() => {
+    if (!apiUser) return;
+    if (guestMode !== 'off') {
+      setGuestModeState('off');
+      saveGuestMode('off');
+    }
+    if (guestSaves.length > 0) {
+      setState((prev) => ({
+        ...prev,
+        opportunities: prev.opportunities.map((o) =>
+          guestSaves.includes(o.id) ? { ...o, saved: true } : o,
+        ),
+      }));
+    }
+  }, [apiUser, guestMode, guestSaves]);
+
+  const enterGuestMode = useCallback(
+    (level: 'read-only' | 'interactive' = 'interactive') => {
+      setGuestModeState(level);
+      saveGuestMode(level);
+      setState((prev) => ({
+        ...prev,
+        experience: 'public',
+        publicRoute: '/explore',
+      }));
+      pushToast(
+        level === 'read-only' ? 'Read-Only Guest Mode' : 'Interactive Guest Mode',
+        level === 'read-only'
+          ? 'Browsing public content in read-only mode.'
+          : 'You can like and save public items locally on this device.',
+        'info',
+      );
+    },
+    [pushToast],
+  );
+
+  const exitGuestMode = useCallback(() => {
+    setGuestModeState('off');
+    saveGuestMode('off');
+  }, []);
+
+  const dismissGuestPrompt = useCallback(() => {
+    setGuestPrompt(null);
+  }, []);
+
+  const requireRegisteredAction = useCallback(
+    (action: GuestRestrictedAction): boolean => {
+      if (apiUser) return true;
+      setGuestPrompt({
+        action,
+        message: getGuestRestrictionMessage(action),
+      });
+      return false;
+    },
+    [apiUser],
+  );
+
+  const toggleGuestLike = useCallback(
+    (itemId: string) => {
+      if (!apiUser && !canGuestPerform(guestMode, 'like')) {
+        setGuestPrompt({
+          action: 'like',
+          message: getGuestRestrictionMessage('like'),
+        });
+        return;
+      }
+      setGuestLikes((prev) => {
+        const next = prev.includes(itemId)
+          ? prev.filter((id) => id !== itemId)
+          : [...prev, itemId];
+        saveGuestLikes(next);
+        return next;
+      });
+    },
+    [apiUser, guestMode],
+  );
+
+  const toggleGuestSave = useCallback(
+    (itemId: string) => {
+      if (!apiUser && !canGuestPerform(guestMode, 'save')) {
+        setGuestPrompt({
+          action: 'save',
+          message: getGuestRestrictionMessage('save'),
+        });
+        return;
+      }
+      setGuestSaves((prev) => {
+        const next = prev.includes(itemId)
+          ? prev.filter((id) => id !== itemId)
+          : [...prev, itemId];
+        saveGuestSaves(next);
+        return next;
+      });
+      pushToast('Saved Locally', 'Your saved item will be preserved when you sign up.', 'info');
+    },
+    [apiUser, guestMode, pushToast],
+  );
 
   useEffect(() => {
     const unsub = subscribeFirebaseAuth((fbUser) => {
@@ -3007,6 +3136,16 @@ export function AppProvider({
         apiUser,
         syncFromBackend,
         signOutUser,
+        guestMode,
+        enterGuestMode,
+        exitGuestMode,
+        guestLikes,
+        guestSaves,
+        toggleGuestLike,
+        toggleGuestSave,
+        guestPrompt,
+        requireRegisteredAction,
+        dismissGuestPrompt,
         isWriteBlocked,
         writeBlockReason,
         respondInvitation,
