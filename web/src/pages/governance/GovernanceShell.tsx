@@ -5,6 +5,7 @@ import {
   BookOpen,
   Calendar,
   CheckSquare,
+  Compass,
   FileText,
   Gavel,
   Landmark,
@@ -52,6 +53,7 @@ export function GovernanceShell() {
     openCircleWorkspace,
     setActiveCircle,
     setSearchOpen,
+    startJourney,
   } = useApp();
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -227,6 +229,15 @@ export function GovernanceShell() {
               <BookOpen className="w-3 h-3 text-amber" />
               {circle.ruleVersion}
             </StatusBadge>
+            <button
+              onClick={() => startJourney(state.activeJourneyId ? null : 'auto')}
+              title="Open Role Onboarding Guide"
+              data-testid="role-guide-trigger"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-paper border border-forest/15 text-xs font-semibold text-forest-ink hover:border-forest/35 cursor-pointer"
+            >
+              <Compass className="w-3.5 h-3.5 text-forest" />
+              <span className="hidden md:inline">Guide</span>
+            </button>
             <button
               onClick={() => setSearchOpen(true)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-paper border border-forest/15 text-xs font-medium text-forest-ink/70 hover:border-forest/35 cursor-pointer"

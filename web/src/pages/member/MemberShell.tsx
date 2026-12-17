@@ -6,6 +6,7 @@ import {
   Briefcase,
   ChevronRight,
   CircleDollarSign,
+  Compass,
   FolderKanban,
   Globe,
   HeartHandshake,
@@ -61,6 +62,7 @@ export function MemberShell() {
     toggleReducedMotion,
     setLanguage,
     setSearchOpen,
+    startJourney,
     updateState,
     navigatePublic,
   } = useApp();
@@ -373,6 +375,17 @@ export function MemberShell() {
               <kbd className="hidden md:inline px-1.5 py-0.5 text-[10px] font-mono bg-ivory-warm rounded border border-forest/15">
                 /
               </kbd>
+            </button>
+
+            {/* Role Onboarding Guide Button */}
+            <button
+              onClick={() => startJourney(state.activeJourneyId ? null : 'auto')}
+              title={sw ? 'Mwongozo wa Jukumu' : 'Open Role Onboarding Guide'}
+              data-testid="role-guide-trigger"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-paper border border-forest/15 text-xs font-semibold text-forest-ink hover:border-forest/35 cursor-pointer"
+            >
+              <Compass className="w-3.5 h-3.5 text-forest" />
+              <span className="hidden md:inline">{sw ? 'Mwongozo' : 'Guide'}</span>
             </button>
 
             {/* EN / SW Language Toggle */}
