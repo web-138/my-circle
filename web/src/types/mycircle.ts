@@ -29,6 +29,7 @@ export type PublicRoute =
 export type MemberPersonalTab =
   | 'home'
   | 'my-circles'
+  | 'merry-go-round'
   | 'my-money'
   | 'opportunities'
   | 'skills'

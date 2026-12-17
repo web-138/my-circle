@@ -39,6 +39,7 @@ import {
   MemberProfilePrivacyView,
   MemberSkillsView,
 } from './MemberCommunityViews';
+import { MgrWorkspaceView } from './MgrWorkspaceView';
 import {
   CircleDisputesView,
   CircleGoalsProjectsView,
@@ -95,6 +96,7 @@ export function MemberShell() {
   const personalNav: { id: MemberPersonalTab; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number }[] = [
     { id: 'home', label: sw ? 'Nyumbani' : 'Home', icon: Home },
     { id: 'my-circles', label: sw ? 'Vikundi Vyangu' : 'My Circles', icon: Users, badge: state.invitations.filter((i) => i.status === 'Pending').length },
+    { id: 'merry-go-round', label: sw ? 'Mzunguko (MGR)' : 'Merry-Go-Round', icon: CircleDollarSign },
     { id: 'my-money', label: sw ? 'Fedha Zangu' : 'My Money', icon: Wallet },
     { id: 'opportunities', label: sw ? 'Fursa' : 'Opportunities', icon: Briefcase },
     { id: 'skills', label: sw ? 'Ujuzi na Ushauri' : 'Skills & Mentorship', icon: Sparkles },
@@ -272,6 +274,8 @@ export function MemberShell() {
           return <MemberHomeView />;
         case 'my-circles':
           return <MemberMyCirclesView />;
+        case 'merry-go-round':
+          return <MgrWorkspaceView />;
         case 'my-money':
           return <MemberMyMoneyView />;
         case 'opportunities':
