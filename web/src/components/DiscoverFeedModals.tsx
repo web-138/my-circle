@@ -100,23 +100,40 @@ export function ReelPlayerModal({
           </div>
         </div>
 
-        {/* Center Play/Pause Visual */}
+        {/* Center Video Player or Media Unavailable Boundary */}
         <div className="flex flex-col items-center justify-center text-center gap-4 my-auto">
-          <button
-            type="button"
-            onClick={() => setPlaying((p) => !p)}
-            aria-label={playing ? 'Pause Reel' : 'Play Reel'}
-            className="w-16 h-16 rounded-full bg-paper/15 hover:bg-paper/25 border border-paper/30 flex items-center justify-center cursor-pointer transition-transform active:scale-95"
-          >
-            {playing ? (
-              <Pause className="w-7 h-7 text-amber" />
-            ) : (
-              <Play className="w-7 h-7 text-amber ml-0.5" />
-            )}
-          </button>
-          <span className="text-[11px] font-mono text-paper/75">
-            {activeReel.durationSec ?? 30}s · {activeReel.metrics}
-          </span>
+          {(activeReel as { videoUrl?: string }).videoUrl ? (
+            <video
+              key={activeReel.id}
+              src={(activeReel as { videoUrl?: string }).videoUrl}
+              controls
+              playsInline
+              autoPlay={playing}
+              onError={() => setPlaying(false)}
+              className="w-full max-h-[340px] rounded-xl bg-black/40 object-cover"
+            />
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => setPlaying((p) => !p)}
+                aria-label={playing ? 'Pause Reel' : 'Play Reel'}
+                className="w-16 h-16 rounded-full bg-paper/15 hover:bg-paper/25 border border-paper/30 flex items-center justify-center cursor-pointer transition-transform active:scale-95"
+              >
+                {playing ? (
+                  <Pause className="w-7 h-7 text-amber" />
+                ) : (
+                  <Play className="w-7 h-7 text-amber ml-0.5" />
+                )}
+              </button>
+              <span className="text-[11px] font-mono text-paper/75">
+                {activeReel.durationSec ?? 30}s · {activeReel.metrics}
+              </span>
+              <span className="text-[10px] text-paper/55">
+                External video CDN not connected
+              </span>
+            </>
+          )}
         </div>
 
         {/* Bottom Caption & Navigation */}
