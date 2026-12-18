@@ -103,6 +103,23 @@ interface AppContextValue {
   guestPrompt: { action: GuestRestrictedAction; message: string } | null;
   requireRegisteredAction: (action: GuestRestrictedAction) => boolean;
   dismissGuestPrompt: () => void;
+  progressiveOnboarding: {
+    interests: string[];
+    step: 'welcome' | 'interests' | 'profile' | 'completed';
+    completed: boolean;
+    phone: string;
+    discoverable: boolean;
+    bannerDismissed: boolean;
+  };
+  saveProgressiveOnboarding: (patch: {
+    interests?: string[];
+    step?: 'welcome' | 'interests' | 'profile' | 'completed';
+    completed?: boolean;
+    phone?: string;
+    locale?: 'en' | 'sw';
+    discoverable?: boolean;
+    bannerDismissed?: boolean;
+  }) => Promise<void>;
   isWriteBlocked: boolean;
   writeBlockReason: string | null;
 
@@ -854,6 +871,8 @@ export function AppProvider({
       window.sessionStorage.removeItem('mycircle_firebase_uid');
     }
     setApiUser(null);
+    setGuestModeState('off');
+    saveGuestMode('off');
     setState((prev) => ({
       ...clearDemoState(),
       language: prev.language,
@@ -872,7 +891,68 @@ export function AppProvider({
     message: string;
   } | null>(null);
 
-  // Preserve local guest saves when a guest registers or signs in
+  const [progressiveOnboarding, setProgressiveOnboarding] = useState<{
+    interests: string[];
+    step: 'welcome' | 'interests' | 'profile' | 'completed';
+    completed: boolean;
+    phone: string;
+    discoverable: boolean;
+    bannerDismissed: boolean;
+  }>(() => {
+    try {
+      const raw = window.localStorage.getItem('mycircle:progressive-onboarding:active');
+      if (raw) return JSON.parse(raw);
+    } catch {
+      // ignore
+    }
+    return {
+      interests: [],
+      step: 'welcome',
+      completed: false,
+      phone: '',
+      discoverable: false,
+      bannerDismissed: false,
+    };
+  });
+
+  // Hydrate progressive onboarding from apiUser when signed in.
+  useEffect(() => {
+    if (!apiUser) return;
+    const key = `mycircle:progressive-onboarding:${apiUser.id}`;
+    let local: Partial<typeof progressiveOnboarding> = {};
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (raw) local = JSON.parse(raw);
+    } catch {
+      // ignore
+    }
+    const interests =
+      Array.isArray(apiUser.interestsJson) && apiUser.interestsJson.length > 0
+        ? apiUser.interestsJson
+        : local.interests ?? [];
+    const step =
+      (apiUser.onboardingStep as typeof progressiveOnboarding.step) ||
+      local.step ||
+      'welcome';
+    const completed = Boolean(apiUser.onboardingCompleted ?? local.completed ?? false);
+    const next = {
+      interests,
+      step,
+      completed,
+      phone: apiUser.phone ?? local.phone ?? '',
+      discoverable: Boolean(apiUser.discoverable ?? local.discoverable ?? false),
+      bannerDismissed: Boolean(local.bannerDismissed ?? false),
+    };
+    setProgressiveOnboarding(next);
+    try {
+      window.localStorage.setItem(key, JSON.stringify(next));
+      window.localStorage.setItem('mycircle:progressive-onboarding:active', JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  }, [apiUser]);
+
+  // Turn off guest mode after registration/sign-in and preserve guest saves.
   useEffect(() => {
     if (!apiUser) return;
     if (guestMode !== 'off') {
@@ -969,6 +1049,64 @@ export function AppProvider({
       pushToast('Saved Locally', 'Your saved item will be preserved when you sign up.', 'info');
     },
     [apiUser, guestMode, pushToast],
+  );
+
+  const saveProgressiveOnboarding = useCallback(
+    async (patch: {
+      interests?: string[];
+      step?: 'welcome' | 'interests' | 'profile' | 'completed';
+      completed?: boolean;
+      phone?: string;
+      locale?: 'en' | 'sw';
+      discoverable?: boolean;
+      bannerDismissed?: boolean;
+    }) => {
+      setProgressiveOnboarding((prev) => {
+        const next = {
+          ...prev,
+          ...(patch.interests !== undefined ? { interests: patch.interests } : {}),
+          ...(patch.step !== undefined ? { step: patch.step } : {}),
+          ...(patch.completed !== undefined ? { completed: patch.completed } : {}),
+          ...(patch.phone !== undefined ? { phone: patch.phone } : {}),
+          ...(patch.discoverable !== undefined ? { discoverable: patch.discoverable } : {}),
+          ...(patch.bannerDismissed !== undefined ? { bannerDismissed: patch.bannerDismissed } : {}),
+        };
+        try {
+          const key = apiUser?.id
+            ? `mycircle:progressive-onboarding:${apiUser.id}`
+            : 'mycircle:progressive-onboarding:active';
+          window.localStorage.setItem(key, JSON.stringify(next));
+          window.localStorage.setItem('mycircle:progressive-onboarding:active', JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+
+      if (patch.locale) {
+        setState((prev) => ({ ...prev, language: patch.locale! }));
+      }
+
+      if (apiUser) {
+        try {
+          const client = createNestJsApiClient();
+          if (client) {
+            const updated = await client.updateUserOnboarding({
+              interestsJson: patch.interests,
+              onboardingStep: patch.step,
+              onboardingCompleted: patch.completed,
+              phone: patch.phone,
+              locale: patch.locale,
+              discoverable: patch.discoverable,
+            });
+            setApiUser((prev) => (prev ? { ...prev, ...updated } : prev));
+          }
+        } catch {
+          // Persisted locally; will sync when backend is reachable.
+        }
+      }
+    },
+    [apiUser],
   );
 
   useEffect(() => {
@@ -3138,6 +3276,8 @@ export function AppProvider({
         signOutUser,
         guestMode,
         enterGuestMode,
+        progressiveOnboarding,
+        saveProgressiveOnboarding,
         exitGuestMode,
         guestLikes,
         guestSaves,
