@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Param, Post, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../../core/auth.guard';
 import { MerryGoRoundService } from './merry-go-round.service';
 
@@ -25,8 +25,8 @@ export class MerryGoRoundController {
 
   @UseGuards(AuthGuard)
   @Get('mgr/cycles/:cycleId/payout-eligibility')
-  getEligibility(@Param('cycleId') cycleId: string) {
-    return this.service.getCyclePayoutEligibility(cycleId);
+  getEligibility(@Req() req: any, @Param('cycleId') cycleId: string) {
+    return this.service.getCyclePayoutEligibility(cycleId, req.user.id);
   }
 
   @UseGuards(AuthGuard)
@@ -34,14 +34,9 @@ export class MerryGoRoundController {
   requestPayout(
     @Req() req: any,
     @Param('cycleId') cycleId: string,
-    @Body() body: { idempotencyKey: string; feeAmountMinor?: number },
+    @Body() body: { idempotencyKey: string },
   ) {
-    return this.service.requestPayout(
-      cycleId,
-      req.user.id,
-      body.idempotencyKey,
-      body.feeAmountMinor ?? 0,
-    );
+    return this.service.requestPayout(cycleId, req.user.id, body.idempotencyKey);
   }
 
   @UseGuards(AuthGuard)
@@ -55,7 +50,11 @@ export class MerryGoRoundController {
   }
 
   @Post('payments/mpesa/callback')
-  mpesaCallback(@Body() body: any) {
+  mpesaCallback(
+    @Headers('x-mpesa-signature') signature: string | undefined,
+    @Body() body: any,
+  ) {
+    this.service.verifyMpesaCallbackSignature(signature, body);
     return this.service.processMpesaCallback(body);
   }
 }
