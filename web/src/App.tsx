@@ -14,6 +14,7 @@ import {
 import { OnboardingTourDrawer } from './components/OnboardingTourDrawer';
 import { DevToolsGate } from './components/dev/DevToolsGate';
 import { ToastViewport } from './components/ui/Primitives';
+import { MobileAppShell } from './components/mobile/MobileAppShell';
 
 function UnifiedWorkspaceRouter() {
   const { state } = useApp();
@@ -25,13 +26,15 @@ function UnifiedWorkspaceRouter() {
           state.reducedMotion ? 'reduce-motion' : ''
         }`}
       >
-        <div className="flex-1">
-          {state.experience === 'public' && <GuestModeBanner />}
-          {state.experience === 'public' && <PublicShell />}
-          {state.experience === 'member' && <MemberShell />}
-          {state.experience === 'governance' && <GovernanceShell />}
-          {state.experience === 'admin' && <AdminShell />}
-        </div>
+        <MobileAppShell>
+          <div className="flex-1">
+            {state.experience === 'public' && <GuestModeBanner />}
+            {state.experience === 'public' && <PublicShell />}
+            {state.experience === 'member' && <MemberShell />}
+            {state.experience === 'governance' && <GovernanceShell />}
+            {state.experience === 'admin' && <AdminShell />}
+          </div>
+        </MobileAppShell>
 
         <GlobalSearchModal />
         <GuestRegistrationPromptModal />
