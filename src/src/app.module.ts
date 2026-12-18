@@ -24,6 +24,7 @@ import { SearchAndDiscoveryModule } from './modules/search-and-discovery/search-
 import { AnalyticsAndReportingModule } from './modules/analytics-and-reporting/analytics-and-reporting.module';
 import { PlatformAdministrationModule } from './modules/platform-administration/platform-administration.module';
 import { CustomerSupportModule } from './modules/customer-support/customer-support.module';
+import { MerryGoRoundModule } from './modules/merry-go-round/merry-go-round.module';
 
 @Module({
   imports: [
@@ -52,6 +53,7 @@ import { CustomerSupportModule } from './modules/customer-support/customer-suppo
     AnalyticsAndReportingModule,
     PlatformAdministrationModule,
     CustomerSupportModule,
+    MerryGoRoundModule,
   ],
 })
 export class AppModule {}
