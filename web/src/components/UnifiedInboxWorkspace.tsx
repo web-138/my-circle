@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Ban,
   Briefcase,
@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { createNestJsApiClient } from '../services/repositories/nestJsClient';
 import {
   INITIAL_UNIFIED_THREADS,
   MessageAttachment,
@@ -46,27 +47,59 @@ export function UnifiedInboxWorkspace() {
   const { state, apiUser, isWriteBlocked, pushToast, navigatePublic } = useApp();
   const isGuestOrUnauth = !apiUser && state.experience === 'public';
 
-  const [threads, setThreads] = useState<UnifiedThread[]>(() => {
-    const confidentialFromState: UnifiedThread[] = state.inbox.map((t) => ({
-      id: t.id,
-      category: t.confidential ? 'Personal' : 'Circle',
-      title: t.subject,
-      participantsLabel: `${t.category} Thread`,
-      unreadCount: t.unread ? 1 : 0,
-      lastTimestamp: t.timestamp,
-      confidential: t.confidential,
-      authorizedOnly: true,
-      messages: t.messages.map((m, idx) => ({
-        id: `${t.id}-m-${idx}`,
-        senderName: m.author,
-        isSelf: Boolean(m.isSelf),
-        body: m.body,
-        timestamp: m.time,
-        status: 'read',
-      })),
-    }));
-    return [...INITIAL_UNIFIED_THREADS, ...confidentialFromState];
-  });
+  const [threads, setThreads] = useState<UnifiedThread[]>([]);
+  const [loadingThreads, setLoadingThreads] = useState(true);
+  const [threadsError, setThreadsError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const client = createNestJsApiClient();
+    if (!client || !apiUser) {
+      setThreads([]);
+      setLoadingThreads(false);
+      return;
+    }
+    setLoadingThreads(true);
+    setThreadsError(null);
+    client
+      .listMessagingThreads()
+      .then((rows) => {
+        const mapped: UnifiedThread[] = (rows ?? []).map((r: any) => ({
+          id: r.id,
+          category: r.category ?? 'Personal',
+          title: r.title,
+          participantsLabel: `${(r.participantIds ?? []).length} participants`,
+          unreadCount: (r.messages ?? []).filter(
+            (m: any) => !(m.readByUserIds ?? []).includes(apiUser.id),
+          ).length,
+          lastTimestamp: r.updatedAt ? new Date(r.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
+          confidential: Boolean(r.confidential),
+          authorizedOnly: true,
+          blocked: (r.blockedByUserIds ?? []).includes(apiUser.id),
+          requestStatus: r.requestStatus,
+          messages: (r.messages ?? []).map((m: any) => ({
+            id: m.id,
+            senderName: m.senderUserId === apiUser.id ? 'You' : m.senderUserId,
+            isSelf: m.senderUserId === apiUser.id,
+            body: m.body,
+            timestamp: m.createdAt ? new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
+            status: (m.readByUserIds ?? []).length > 1 ? 'read' : 'delivered',
+            attachments: (m.attachments ?? []).map((a: any) => ({
+              id: a.id,
+              name: a.fileName,
+              type: a.mimeType,
+              sizeLabel: `${Math.max(1, Math.round((a.sizeBytes ?? 0) / 1024))} KB`,
+            })),
+            sharedCard: m.sharedItemJson ?? undefined,
+          })),
+        }));
+        setThreads(mapped);
+        if (mapped.length > 0) setSelectedId(mapped[0].id);
+      })
+      .catch((err) => {
+        setThreadsError(err instanceof Error ? err.message : 'Failed to load conversations.');
+      })
+      .finally(() => setLoadingThreads(false));
+  }, [apiUser]);
 
   const [activeFilter, setActiveFilter] = useState<InboxFilter>('All');
   const [searchQuery, setSearchQuery] = useState('');

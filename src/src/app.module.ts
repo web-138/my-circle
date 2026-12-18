@@ -25,6 +25,7 @@ import { AnalyticsAndReportingModule } from './modules/analytics-and-reporting/a
 import { PlatformAdministrationModule } from './modules/platform-administration/platform-administration.module';
 import { CustomerSupportModule } from './modules/customer-support/customer-support.module';
 import { MerryGoRoundModule } from './modules/merry-go-round/merry-go-round.module';
+import { MessagingModule } from './modules/messaging/messaging.module';
 
 @Module({
   imports: [
@@ -54,6 +55,7 @@ import { MerryGoRoundModule } from './modules/merry-go-round/merry-go-round.modu
     PlatformAdministrationModule,
     CustomerSupportModule,
     MerryGoRoundModule,
+    MessagingModule,
   ],
 })
 export class AppModule {}
