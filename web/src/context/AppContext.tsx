@@ -873,6 +873,8 @@ export function AppProvider({
     setApiUser(null);
     setGuestModeState('off');
     saveGuestMode('off');
+    saveGuestLikes([]);
+    saveGuestSaves([]);
     setState((prev) => ({
       ...clearDemoState(),
       language: prev.language,
@@ -992,6 +994,8 @@ export function AppProvider({
   const exitGuestMode = useCallback(() => {
     setGuestModeState('off');
     saveGuestMode('off');
+    saveGuestLikes([]);
+    saveGuestSaves([]);
   }, []);
 
   const dismissGuestPrompt = useCallback(() => {

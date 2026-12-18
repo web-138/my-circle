@@ -229,7 +229,7 @@ export function PublicExploreHub() {
 
   return (
     <PageMotionShell motionKey="explore-hub" combo="scaleSoft">
-      {guestMode && (
+      {guestMode !== 'off' && (
         <div
           data-testid="guest-mode-banner"
           className="bg-amber/15 border-b border-amber/30 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-forest-ink"
