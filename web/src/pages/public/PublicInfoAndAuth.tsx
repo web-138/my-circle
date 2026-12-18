@@ -568,7 +568,7 @@ export function PublicContact() {
 }
 
 export function PublicAuthPage({ mode }: { mode: 'login' | 'register' | 'forgot-password' }) {
-  const { navigatePublic, enterMemberWorkspace, setExperience, simulateSignIn, syncFromBackend, pushToast, state } = useApp();
+  const { navigatePublic, enterMemberWorkspace, enterGuestMode, setExperience, simulateSignIn, syncFromBackend, pushToast, state } = useApp();
   const [selectedPersona, setSelectedPersona] = useState<PersonaId>(state.activePersonaId);
   const [email, setEmail] = useState(PERSONAS[state.activePersonaId].email);
   const [password, setPassword] = useState('••••••••••••');
@@ -879,22 +879,42 @@ export function PublicAuthPage({ mode }: { mode: 'login' | 'register' | 'forgot-
                 </div>
               )}
 
-              <div className="pt-3 text-center text-xs text-forest-ink/70">
-                {mode === 'login' ? (
-                  <>
-                    New to MyCircle?{' '}
-                    <button type="button" onClick={() => navigatePublic('/register')} className="font-bold text-forest underline cursor-pointer">
-                      Register a demo profile
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    Already have a demo profile?{' '}
-                    <button type="button" onClick={() => navigatePublic('/login')} className="font-bold text-forest underline cursor-pointer">
-                      Sign In
-                    </button>
-                  </>
-                )}
+              <div className="pt-3 space-y-3 text-center text-xs text-forest-ink/70">
+                <div>
+                  {mode === 'login' ? (
+                    <>
+                      New to MyCircle?{' '}
+                      <button type="button" onClick={() => navigatePublic('/register')} className="font-bold text-forest underline cursor-pointer">
+                        Register a profile
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      Already have a profile?{' '}
+                      <button type="button" onClick={() => navigatePublic('/login')} className="font-bold text-forest underline cursor-pointer">
+                        Sign In
+                      </button>
+                    </>
+                  )}
+                </div>
+                <div className="pt-2 border-t border-forest/10 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => enterGuestMode('interactive')}
+                    data-testid="continue-guest-interactive"
+                    className="py-2 px-3 rounded-xl bg-ivory border border-forest/20 text-forest-ink font-semibold text-xs hover:border-forest cursor-pointer"
+                  >
+                    Continue as Guest
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => enterGuestMode('read-only')}
+                    data-testid="continue-guest-readonly"
+                    className="py-2 px-3 rounded-xl bg-paper border border-forest/15 text-forest-ink/75 font-semibold text-xs hover:border-forest cursor-pointer"
+                  >
+                    Read-Only Guest
+                  </button>
+                </div>
               </div>
             </form>
           )}
