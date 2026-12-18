@@ -774,3 +774,51 @@ model MgrDispute {
 
   @@map("mgr_disputes")
 }
+
+model MessagingThread {
+  id                String             @id @default(cuid())
+  category          String             @default("Personal")
+  title             String
+  participantIds    String[]
+  confidential      Boolean            @default(false)
+  requestStatus     String             @default("accepted")
+  blockedByUserIds  String[]           @default([])
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  messages          MessagingMessage[]
+  reports           MessagingReport[]
+}
+
+model MessagingMessage {
+  id             String                @id @default(cuid())
+  threadId       String
+  senderUserId   String
+  body           String
+  idempotencyKey String                @unique
+  sharedItemJson Json?
+  readByUserIds  String[]              @default([])
+  createdAt      DateTime              @default(now())
+  thread         MessagingThread       @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  attachments    MessagingAttachment[]
+}
+
+model MessagingAttachment {
+  id           String           @id @default(cuid())
+  messageId    String
+  fileName     String
+  mimeType     String
+  sizeBytes    Int
+  storageKey   String
+  uploadedById String
+  createdAt    DateTime         @default(now())
+  message      MessagingMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+}
+
+model MessagingReport {
+  id             String          @id @default(cuid())
+  threadId       String
+  reporterUserId String
+  reason         String
+  createdAt      DateTime        @default(now())
+  thread         MessagingThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+}

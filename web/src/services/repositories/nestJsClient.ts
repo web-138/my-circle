@@ -672,6 +672,54 @@ export class NestJsApiClient {
   retryAdminOutbox(id: string) {
     return this.request(`/admin/outbox/${id}/retry`, { method: 'POST' });
   }
+
+  listMessagingThreads(category?: string, search?: string) {
+    const params = new URLSearchParams();
+    if (category && category !== 'All') params.set('category', category);
+    if (search && search.trim()) params.set('search', search.trim());
+    const qs = params.toString();
+    return this.request<any[]>(`/messaging/threads${qs ? `?${qs}` : ''}`);
+  }
+
+  sendMessagingMessage(
+    threadId: string,
+    payload: {
+      body: string;
+      idempotencyKey: string;
+      attachments?: Array<{ fileName: string; mimeType: string; sizeBytes: number; storageKey: string }>;
+      sharedItem?: Record<string, unknown>;
+    },
+  ) {
+    return this.request<any>(`/messaging/threads/${threadId}/messages`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  markMessagingThreadRead(threadId: string) {
+    return this.request<any>(`/messaging/threads/${threadId}/read`, { method: 'POST' });
+  }
+
+  decideMessagingRequest(threadId: string, decision: 'accept' | 'decline') {
+    return this.request<any>(`/messaging/threads/${threadId}/request-decision`, {
+      method: 'POST',
+      body: JSON.stringify({ decision }),
+    });
+  }
+
+  toggleMessagingBlock(threadId: string, blocked: boolean) {
+    return this.request<any>(`/messaging/threads/${threadId}/block`, {
+      method: 'POST',
+      body: JSON.stringify({ blocked }),
+    });
+  }
+
+  reportMessagingThread(threadId: string, reason: string) {
+    return this.request<any>(`/messaging/threads/${threadId}/report`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    });
+  }
 }
 
 export function createNestJsApiClient(): NestJsApiClient | null {
