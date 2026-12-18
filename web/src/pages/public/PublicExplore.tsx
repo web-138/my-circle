@@ -31,6 +31,7 @@ import {
   StatusBadge,
 } from '../../components/ui/Primitives';
 import { CircleCardBannerArt } from '../../components/ui/EditorialArt';
+import { MixedDiscoverFeedSection } from '../../components/MixedDiscoverFeedSection';
 
 type ExploreCategoryFilter =
   | 'All'
@@ -231,6 +232,8 @@ export function PublicExploreHub() {
         }
         maxWidth="7xl"
       />
+      {/* Unified Mixed Discover Feed (Reels, Sponsored, Businesses, Opportunities, Communities, Announcements) */}
+      <MixedDiscoverFeedSection liveCircles={circles} />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
         {/* Search & Sort Toolbar */}
         <div className="mc-card rounded-2xl p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
