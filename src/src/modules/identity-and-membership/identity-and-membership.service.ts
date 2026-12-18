@@ -1,4 +1,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsOptional,
+  IsString,
+  Matches,
+} from 'class-validator';
 import { AuditService } from '../../core/audit.service';
 import { PrismaService } from '../../core/prisma.service';
 
@@ -11,13 +19,35 @@ export interface UpsertUserDto {
   discoverable?: boolean;
 }
 
-export interface UpdateOnboardingDto {
+export class UpdateOnboardingDto {
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
   interestsJson?: string[];
+
+  @IsOptional()
+  @IsIn(['interests', 'profile', 'completed'])
   onboardingStep?: string;
+
+  @IsOptional()
+  @IsBoolean()
   onboardingCompleted?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^\+?[0-9\s-]{7,20}$/, { message: 'Invalid phone number format.' })
   phone?: string | null;
+
+  @IsOptional()
+  @IsIn(['en', 'sw'])
   locale?: 'en' | 'sw';
+
+  @IsOptional()
+  @IsBoolean()
   discoverable?: boolean;
+
+  @IsOptional()
+  @IsString()
   displayName?: string;
 }
 
