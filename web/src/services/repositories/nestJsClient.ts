@@ -672,6 +672,42 @@ export class NestJsApiClient {
   retryAdminOutbox(id: string) {
     return this.request(`/admin/outbox/${id}/retry`, { method: 'POST' });
   }
+
+  listMgrGroups() {
+    return this.request<any[]>('/mgr/groups');
+  }
+
+  createMgrGroup(dto: {
+    name: string;
+    description: string;
+    memberLimit?: number;
+    contributionAmountMinor?: number;
+    frequency?: string;
+    thresholdPercentage?: number;
+  }) {
+    return this.request<any>('/mgr/groups', {
+      method: 'POST',
+      body: JSON.stringify(dto),
+    });
+  }
+
+  getMgrCycleEligibility(cycleId: string) {
+    return this.request<any>(`/mgr/cycles/${cycleId}/payout-eligibility`);
+  }
+
+  requestMgrPayout(cycleId: string, idempotencyKey: string) {
+    return this.request<any>(`/mgr/cycles/${cycleId}/payout-requests`, {
+      method: 'POST',
+      body: JSON.stringify({ idempotencyKey }),
+    });
+  }
+
+  approveMgrPayout(payoutId: string, reason?: string) {
+    return this.request<any>(`/mgr/payouts/${payoutId}/approve`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    });
+  }
 }
 
 export function createNestJsApiClient(): NestJsApiClient | null {

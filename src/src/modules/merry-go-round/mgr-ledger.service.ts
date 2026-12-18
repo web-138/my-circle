@@ -61,11 +61,12 @@ export function assertBalancedLedgerEntries(entries: LedgerPostingLine[]): {
 export class MgrLedgerService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async postTransaction(input: PostLedgerTransactionInput) {
+  async postTransaction(input: PostLedgerTransactionInput, txClient?: any) {
+    const db = txClient ?? this.prisma;
     assertBalancedLedgerEntries(input.entries);
 
     // Idempotency check: duplicate key returns existing immutable transaction
-    const existing = await this.prisma.ledgerTransaction.findUnique({
+    const existing = await db.ledgerTransaction.findUnique({
       where: { idempotencyKey: input.idempotencyKey },
       include: { entries: true },
     });
@@ -73,7 +74,7 @@ export class MgrLedgerService {
       return { transaction: existing, deduplicated: true };
     }
 
-    const created = await this.prisma.ledgerTransaction.create({
+    const created = await db.ledgerTransaction.create({
       data: {
         transactionType: input.transactionType,
         referenceType: input.referenceType,
