@@ -764,13 +764,6 @@ export function createNestJsApiClient(): NestJsApiClient | null {
 
   return new NestJsApiClient({
     baseUrl,
-    getAuthToken: async () => {
-      const freshToken = await getCurrentFirebaseIdToken();
-      if (freshToken) return freshToken;
-      if (typeof window !== 'undefined') {
-        return window.sessionStorage.getItem('mycircle_firebase_token');
-      }
-      return null;
-    },
+    getAuthToken: async () => getCurrentFirebaseIdToken(),
   });
 }

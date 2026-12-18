@@ -866,10 +866,6 @@ export function AppProvider({
     } catch {
       // Ignore Firebase sign-out errors
     }
-    if (typeof window !== 'undefined') {
-      window.sessionStorage.removeItem('mycircle_firebase_token');
-      window.sessionStorage.removeItem('mycircle_firebase_uid');
-    }
     setApiUser(null);
     setGuestModeState('off');
     saveGuestMode('off');
@@ -3350,6 +3346,7 @@ export function AppProvider({
             pushToast(res.error.title, res.error.message, 'warning');
             return false;
           }
+          exitGuestMode();
           setState(res.nextState);
           pushToast(
             'Simulated Demo Sign-In Active',

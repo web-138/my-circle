@@ -1,6 +1,7 @@
 import { Body, Controller, Get, NotFoundException, Param, Post, Req, UseGuards } from '@nestjs/common';
 import { AuditService } from '../../core/audit.service';
 import { AuthGuard } from '../../core/auth.guard';
+import { PlatformAdminGuard } from '../../core/platform-admin.guard';
 import { PrismaService } from '../../core/prisma.service';
 import { SafeguardService } from '../../core/safeguard.service';
 
@@ -53,7 +54,7 @@ export class TrustAndVerificationController {
     return vr;
   }
 
-  @UseGuards(AuthGuard)
+  @UseGuards(AuthGuard, PlatformAdminGuard)
   @Post(':id/approve')
   async approveVerification(@Req() req: any, @Param('id') id: string) {
     const vr = await this.prisma.verificationRequest.findUnique({ where: { id } });

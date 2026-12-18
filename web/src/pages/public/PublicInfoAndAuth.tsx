@@ -5,19 +5,14 @@ import {
   BookOpen,
   CheckCircle2,
   ChevronDown,
-  Fingerprint,
   KeyRound,
   Lock,
   Mail,
   Phone,
   Search,
-  ShieldAlert,
-  ShieldCheck,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { ProgressiveOnboardingStepper } from '../../components/ProgressiveOnboardingStepper';
-import { PERSONAS } from '../../data/seedData';
-import { PersonaId } from '../../types/mycircle';
 import {
   EXP_CREDIBILITY_PHASES,
   EXP_HELP_ARTICLES,
@@ -32,7 +27,7 @@ import {
   StaggerCascade,
   useReducedMotionState,
 } from '../../components/ui/MotionPrimitives';
-import { DemoBoundaryNotice, IntegrityBadge, PublicPageHero, StatusBadge } from '../../components/ui/Primitives';
+import { DemoBoundaryNotice, IntegrityBadge, PublicPageHero } from '../../components/ui/Primitives';
 import { CeremonialBackdropSVG } from '../../components/ui/EditorialArt';
 import {
   firebaseRegisterEmail,
@@ -568,89 +563,99 @@ export function PublicContact() {
   );
 }
 
+function isValidEmail(value: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+}
+
+function formatFirebaseAuthError(err: unknown): string {
+  const code = (err as { code?: string })?.code || '';
+  const message = (err as Error)?.message || '';
+  switch (code) {
+    case 'auth/invalid-credential':
+    case 'auth/user-not-found':
+    case 'auth/wrong-password':
+      return 'Invalid email or password. Please check your credentials and try again.';
+    case 'auth/email-already-in-use':
+      return 'An account with this email already exists. Try signing in instead.';
+    case 'auth/weak-password':
+      return 'Password must be at least 6 characters long.';
+    case 'auth/invalid-email':
+      return 'Please enter a valid email address.';
+    case 'auth/too-many-requests':
+      return 'Too many attempts. Please wait a moment and try again.';
+    case 'auth/popup-closed-by-user':
+      return 'Google sign-in was cancelled before completing.';
+    case 'auth/network-request-failed':
+      return 'Network error. Please check your connection and try again.';
+    default:
+      return message || 'Authentication failed. Please try again.';
+  }
+}
+
 export function PublicAuthPage({ mode }: { mode: 'login' | 'register' | 'forgot-password' }) {
   const {
     navigatePublic,
     enterMemberWorkspace,
     enterGuestMode,
     setExperience,
-    simulateSignIn,
     syncFromBackend,
     pushToast,
-    state,
   } = useApp();
+  const firebaseEnabled = isFirebaseConfigured();
+
   const [showOnboardingStepper, setShowOnboardingStepper] = useState(false);
-  const [selectedPersona, setSelectedPersona] = useState<PersonaId>(state.activePersonaId);
-  const [email, setEmail] = useState(PERSONAS[state.activePersonaId].email);
-  const [password, setPassword] = useState('••••••••••••');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [fullName, setFullName] = useState('');
-  const [enrollPasskey, setEnrollPasskey] = useState(false);
   const [resetSent, setResetSent] = useState(false);
   const [busyMethod, setBusyMethod] = useState<string | null>(null);
-  const firebaseEnabled = isFirebaseConfigured();
-  const [useFirebaseAuth, setUseFirebaseAuth] = useState(firebaseEnabled);
-
-  const handleSimulatedMethod = async (method: 'email' | 'google' | 'passkey-preview') => {
-    setBusyMethod(method);
-    const ok = await simulateSignIn({
-      method,
-      email,
-      personaId: selectedPersona,
-      enrollPasskeyPreview: enrollPasskey || method === 'passkey-preview',
-    });
-    setBusyMethod(null);
-    if (ok) {
-      if (mode === 'register') {
-        setShowOnboardingStepper(true);
-      } else {
-        enterMemberWorkspace('home');
-      }
-    }
-  };
+  const [formError, setFormError] = useState<string | null>(null);
 
   const handleFirebaseMethod = async (method: 'email' | 'google') => {
+    if (!firebaseEnabled) {
+      setFormError('Sign-in is temporarily unavailable. Please try again later.');
+      return;
+    }
+
+    setFormError(null);
     setBusyMethod(method);
     try {
       const user =
         method === 'google'
           ? await firebaseSignInGoogle()
           : mode === 'register'
-            ? await firebaseRegisterEmail(email, password, fullName)
-            : await firebaseSignInEmail(email, password);
+            ? await firebaseRegisterEmail(email.trim(), password, fullName.trim())
+            : await firebaseSignInEmail(email.trim(), password);
 
-      const idToken = await user.getIdToken();
-      if (typeof window !== 'undefined') {
-        window.sessionStorage.setItem('mycircle_firebase_token', idToken);
-        window.sessionStorage.setItem('mycircle_firebase_uid', user.uid);
+      const me = await syncFromBackend();
+      if (!me) {
+        const syncMsg =
+          'Signed in with Firebase, but could not load your member profile from the server. Please try again.';
+        setFormError(syncMsg);
+        pushToast('Profile Sync Failed', syncMsg, 'warning');
+        return;
       }
 
-      const ok = await simulateSignIn({
-        method,
-        email: user.email || email,
-        personaId: selectedPersona,
-        enrollPasskeyPreview: enrollPasskey,
-      });
-      if (ok) {
-        const me = await syncFromBackend();
-        pushToast(
-          'Firebase Auth Connected',
-          `Signed in via Firebase (${user.email || user.uid}).`,
-          'success',
-        );
-        if (me?.platformRole) {
-          setExperience('admin');
-        } else if (mode === 'register' || (me && !me.onboardingCompleted && me.onboardingStep && me.onboardingStep !== 'welcome')) {
-          setShowOnboardingStepper(true);
-        } else {
-          enterMemberWorkspace('home');
-        }
+      pushToast(
+        'Signed In',
+        `Welcome${me.displayName ? `, ${me.displayName}` : ''} (${user.email || user.uid}).`,
+        'success',
+      );
+      if (me.platformRole) {
+        setExperience('admin');
+      } else if (
+        mode === 'register' ||
+        (!me.onboardingCompleted && me.onboardingStep && me.onboardingStep !== 'welcome')
+      ) {
+        setShowOnboardingStepper(true);
+      } else {
+        enterMemberWorkspace('home');
       }
     } catch (err) {
-      pushToast(
-        'Firebase Auth Error',
-        (err as Error).message || 'Could not complete Firebase authentication.',
-        'warning',
-      );
+      const friendly = formatFirebaseAuthError(err);
+      setFormError(friendly);
+      pushToast('Authentication Error', friendly, 'warning');
     } finally {
       setBusyMethod(null);
     }
@@ -658,29 +663,48 @@ export function PublicAuthPage({ mode }: { mode: 'login' | 'register' | 'forgot-
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
+
+    if (!firebaseEnabled) {
+      setFormError('Sign-in is temporarily unavailable. Please try again later.');
+      return;
+    }
+
+    if (!isValidEmail(email)) {
+      setFormError('Please enter a valid email address.');
+      return;
+    }
+
     if (mode === 'forgot-password') {
-      if (firebaseEnabled && useFirebaseAuth) {
-        setBusyMethod('email');
-        try {
-          await firebaseSendPasswordReset(email);
-          setResetSent(true);
-          pushToast('Password Reset Sent', `Firebase sent a password reset link to ${email}.`, 'success');
-        } catch (err) {
-          pushToast('Reset Error', (err as Error).message, 'warning');
-        } finally {
-          setBusyMethod(null);
-        }
-        return;
+      setBusyMethod('email');
+      try {
+        await firebaseSendPasswordReset(email.trim());
+        setResetSent(true);
+        pushToast('Password Reset Sent', `If an account exists for ${email.trim()}, a reset link has been sent.`, 'success');
+      } catch (err) {
+        const friendly = formatFirebaseAuthError(err);
+        setFormError(friendly);
+        pushToast('Reset Error', friendly, 'warning');
+      } finally {
+        setBusyMethod(null);
       }
-      setResetSent(true);
-      pushToast('Reset Link Logged (Simulated)', `Simulated email recovery flow recorded for ${email}.`, 'info');
       return;
     }
-    if (firebaseEnabled && useFirebaseAuth) {
-      await handleFirebaseMethod('email');
+
+    if (mode === 'register' && !fullName.trim()) {
+      setFormError('Please enter your display name.');
       return;
     }
-    await handleSimulatedMethod('email');
+
+    if (mode === 'register' && password.length < 6) {
+      setFormError('Password must be at least 6 characters long.');
+      return;
+    }
+    if (!password) {
+      setFormError('Please enter your password.');
+      return;
+    }
+    await handleFirebaseMethod('email');
   };
 
   return (
@@ -689,7 +713,6 @@ export function PublicAuthPage({ mode }: { mode: 'login' | 'register' | 'forgot-
         <div className="lg:col-span-5 mc-card-forest text-paper p-8 relative overflow-hidden flex flex-col justify-between">
           <CeremonialBackdropSVG />
           <div className="relative z-10 space-y-4">
-            <StatusBadge tone="amber">Simulated Demo Auth · Not Live Identity</StatusBadge>
             <h1 className="font-serif text-3xl font-semibold leading-tight">
               {mode === 'login'
                 ? 'Welcome back to your circles.'
@@ -698,14 +721,10 @@ export function PublicAuthPage({ mode }: { mode: 'login' | 'register' | 'forgot-
                   : 'Recover account access securely.'}
             </h1>
             <p className="text-sm text-paper/80 leading-relaxed">
-              This frontend models Firebase Spark-compatible sign-in flows (Email, Google, and Passkey UX preview) without transmitting credentials or requiring Blaze-billed SMS OTP during pilot testing.
+              Sign in to stay connected with your circles, shared responsibilities, and community opportunities.
             </p>
           </div>
           <div className="relative z-10 pt-8 space-y-2.5 text-xs text-paper/80">
-            <p className="flex items-start gap-2">
-              <ShieldCheck className="w-4 h-4 text-amber shrink-0 mt-0.5" />
-              <span>Real Firebase Auth &amp; WebAuthn Passkey verification will be wired by the backend team via <code className="font-mono text-amber">AuthKycRepository</code>.</span>
-            </p>
             <p className="flex items-start gap-2">
               <Lock className="w-4 h-4 text-amber shrink-0 mt-0.5" />
               <span>Non-custodial financial coordination · Confidential welfare &amp; secret ballots</span>
@@ -714,40 +733,12 @@ export function PublicAuthPage({ mode }: { mode: 'login' | 'register' | 'forgot-
         </div>
 
         <div className="lg:col-span-7 p-6 sm:p-10 bg-paper space-y-5">
-          {/* Auth Mode Banner */}
-          <div className="rounded-xl bg-amber-tint/75 border border-amber/35 px-4 py-3 text-xs text-forest-ink flex items-start justify-between gap-2.5">
-            <div className="flex items-start gap-2.5">
-              <ShieldAlert className="w-4 h-4 text-amber-ink shrink-0 mt-0.5" />
-              <div>
-                {firebaseEnabled && useFirebaseAuth ? (
-                  <>
-                    <strong>Live Firebase Auth Active:</strong> Authenticating against Firebase project{' '}
-                    <code className="font-mono">mycircle-2p</code>. Select a demo persona below for local workspace role context.
-                  </>
-                ) : (
-                  <>
-                    <strong>Simulated Authentication Preview:</strong> No passwords, tokens, or real WebAuthn credentials are sent to any server. Choose any demonstration persona below to test role-gated workflows locally.
-                  </>
-                )}
-              </div>
-            </div>
-            {firebaseEnabled && (
-              <button
-                type="button"
-                onClick={() => setUseFirebaseAuth((v) => !v)}
-                className="shrink-0 px-2.5 py-1 rounded-lg bg-paper border border-forest/20 text-[11px] font-semibold text-forest cursor-pointer"
-              >
-                {useFirebaseAuth ? 'Switch to Demo' : 'Use Firebase'}
-              </button>
-            )}
-          </div>
-
           {mode === 'forgot-password' && resetSent ? (
             <div className="py-10 text-center space-y-4">
               <CheckCircle2 className="w-12 h-12 text-forest mx-auto" />
-              <h2 className="font-serif text-2xl font-semibold">Simulated Recovery Logged</h2>
+              <h2 className="font-serif text-2xl font-semibold">Password Reset Email Sent</h2>
               <p className="text-sm text-forest-ink/75">
-                In production, Firebase Auth sends a password reset link to <strong>{email}</strong> (free on Spark plan).
+                If an account exists for <strong>{email}</strong>, a password reset link has been sent to your inbox.
               </p>
               <button
                 onClick={() => navigatePublic('/login')}
@@ -759,29 +750,15 @@ export function PublicAuthPage({ mode }: { mode: 'login' | 'register' | 'forgot-
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <h2 className="font-serif text-2xl font-semibold text-forest-ink">
-                {mode === 'login' ? 'Simulated Sign In to MyCircle' : mode === 'register' ? 'Create Demo Member Profile' : 'Simulated Password Reset'}
+                {mode === 'login' ? 'Sign In to MyCircle' : mode === 'register' ? 'Create Your MyCircle Account' : 'Reset Your Password'}
               </h2>
 
-              {mode !== 'forgot-password' && (
-                <div>
-                  <label className="block text-xs font-bold text-forest-ink/75 mb-1.5">
-                    Select Demonstration Persona (Simulated Role Context)
-                  </label>
-                  <select
-                    value={selectedPersona}
-                    onChange={(e) => {
-                      const pid = e.target.value as PersonaId;
-                      setSelectedPersona(pid);
-                      setEmail(PERSONAS[pid].email);
-                    }}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-forest/20 text-sm font-medium focus:outline-none focus:border-forest"
-                  >
-                    {Object.values(PERSONAS).map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name} — {p.rolesByCircle.kbc?.join(', ') || 'Member'}
-                      </option>
-                    ))}
-                  </select>
+              {(!firebaseEnabled || formError) && (
+                <div
+                  role="alert"
+                  className="rounded-xl bg-amber-tint border border-amber/50 px-3.5 py-2.5 text-xs text-amber-ink font-medium"
+                >
+                  {formError ?? 'Sign-in is temporarily unavailable. Please try again later.'}
                 </div>
               )}
 
@@ -790,9 +767,10 @@ export function PublicAuthPage({ mode }: { mode: 'login' | 'register' | 'forgot-
                   <label className="block text-xs font-bold text-forest-ink/75 mb-1.5">Display Name *</label>
                   <input
                     required
+                    disabled={!firebaseEnabled}
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder="e.g. Amina Ochieng (Demo)"
+                    placeholder="Your name"
                     className="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-forest/20 text-sm focus:outline-none focus:border-forest"
                   />
                 </div>
@@ -802,6 +780,7 @@ export function PublicAuthPage({ mode }: { mode: 'login' | 'register' | 'forgot-
                 <label className="block text-xs font-bold text-forest-ink/75 mb-1.5">Email Address *</label>
                 <input
                   required
+                  disabled={!firebaseEnabled}
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -812,7 +791,9 @@ export function PublicAuthPage({ mode }: { mode: 'login' | 'register' | 'forgot-
               {mode !== 'forgot-password' && (
                 <div>
                   <div className="flex justify-between items-center mb-1.5">
-                    <label className="text-xs font-bold text-forest-ink/75">Password (Demo Placeholder) *</label>
+                    <label htmlFor="auth-password" className="text-xs font-bold text-forest-ink/75">
+                      Password *
+                    </label>
                     {mode === 'login' && (
                       <button
                         type="button"
@@ -823,75 +804,53 @@ export function PublicAuthPage({ mode }: { mode: 'login' | 'register' | 'forgot-
                       </button>
                     )}
                   </div>
-                  <input
-                    required
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-forest/20 text-sm focus:outline-none focus:border-forest"
-                  />
+                  <div className="relative">
+                    <input
+                      id="auth-password"
+                      required
+                      disabled={!firebaseEnabled}
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full px-3.5 py-2.5 pr-16 rounded-xl bg-ivory border border-forest/20 text-sm focus:outline-none focus:border-forest"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-forest/80 hover:text-forest px-1.5 py-0.5 rounded cursor-pointer"
+                    >
+                      {showPassword ? 'Hide' : 'Show'}
+                    </button>
+                  </div>
                 </div>
-              )}
-
-              {mode === 'register' && (
-                <label className="flex items-start gap-2.5 p-3 rounded-xl bg-ivory border border-forest/15 text-xs text-forest-ink cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={enrollPasskey}
-                    onChange={(e) => setEnrollPasskey(e.target.checked)}
-                    className="mt-0.5 accent-forest cursor-pointer"
-                  />
-                  <span>
-                    <strong>Enable Passkey Sign-In Preview (Simulated):</strong> Models passwordless WebAuthn enrollment UX; real cryptographic attestation will be wired on the backend server.
-                  </span>
-                </label>
               )}
 
               <button
                 type="submit"
-                disabled={busyMethod !== null}
+                disabled={!firebaseEnabled || busyMethod !== null}
                 className="w-full py-3 rounded-xl bg-forest text-paper font-semibold text-sm hover:bg-forest-mid transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {busyMethod === 'email'
-                  ? useFirebaseAuth
-                    ? 'Authenticating with Firebase...'
-                    : 'Simulating Sign-In...'
+                  ? 'Signing in...'
                   : mode === 'login'
-                    ? useFirebaseAuth
-                      ? 'Sign In with Email'
-                      : 'Simulate Email Sign-In'
+                    ? 'Sign In with Email'
                     : mode === 'register'
-                      ? useFirebaseAuth
-                        ? 'Create Account & Enter Workspace'
-                        : 'Create Demo Session & Enter Workspace'
-                      : useFirebaseAuth
-                        ? 'Send Password Reset Email'
-                        : 'Log Simulated Recovery Link'}
+                      ? 'Create Account & Enter Workspace'
+                      : 'Send Password Reset Email'}
               </button>
 
               {mode !== 'forgot-password' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                <div className="pt-1">
                   <button
                     type="button"
-                    disabled={busyMethod !== null}
-                    onClick={() =>
-                      firebaseEnabled && useFirebaseAuth
-                        ? handleFirebaseMethod('google')
-                        : handleSimulatedMethod('google')
-                    }
-                    className="inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-ivory border border-forest/20 text-forest-ink font-semibold text-xs hover:bg-ivory-warm disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                    disabled={!firebaseEnabled || busyMethod !== null}
+                    onClick={() => handleFirebaseMethod('google')}
+                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-ivory border border-forest/20 text-forest-ink font-semibold text-xs hover:bg-ivory-warm disabled:opacity-50 cursor-pointer whitespace-nowrap"
                   >
                     <KeyRound className="w-3.5 h-3.5 text-forest" />
-                    {useFirebaseAuth ? 'Continue with Google' : 'Google Sign-In (Simulated)'}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busyMethod !== null}
-                    onClick={() => handleSimulatedMethod('passkey-preview')}
-                    className="inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-amber-tint border border-amber/40 text-amber-ink font-semibold text-xs hover:bg-amber/20 disabled:opacity-50 cursor-pointer whitespace-nowrap"
-                  >
-                    <Fingerprint className="w-3.5 h-3.5" />
-                    Passkey Preview (Simulated)
+                    Continue with Google
                   </button>
                 </div>
               )}
@@ -914,24 +873,18 @@ Already have an account?{' '}
                     </>
                   )}
                 </div>
-                <div className="pt-2 border-t border-forest/10 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => enterGuestMode('interactive')}
-                    data-testid="continue-as-guest-btn"
-                    className="py-2 px-3 rounded-xl bg-ivory border border-forest/20 text-forest-ink font-semibold text-xs hover:border-forest cursor-pointer"
-                  >
-                    Continue as Guest
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => enterGuestMode('read-only')}
-                    data-testid="continue-guest-readonly"
-                    className="py-2 px-3 rounded-xl bg-paper border border-forest/15 text-forest-ink/75 font-semibold text-xs hover:border-forest cursor-pointer"
-                  >
-                    Read-Only Guest
-                  </button>
-                </div>
+                {mode === 'login' && (
+                  <div className="pt-3 border-t border-forest/10">
+                    <button
+                      type="button"
+                      onClick={() => enterGuestMode('read-only')}
+                      data-testid="continue-as-guest-btn"
+                      className="w-full py-2.5 px-3 rounded-xl bg-ivory border border-forest/20 text-forest-ink font-semibold text-xs hover:border-forest cursor-pointer"
+                    >
+                      Explore as Guest
+                    </button>
+                  </div>
+                )}
               </div>
             </form>
           )}

@@ -1,0 +1,10 @@
+{
+  "name": "mycircle",
+  "private": true,
+  "scripts": {
+    "dev": "bash -c 'trap \"kill 0\" EXIT; npm --prefix src run start:dev & npm --prefix web run dev & wait'",
+    "start": "npm run dev",
+    "build": "npm --prefix src run build && npm --prefix web run build",
+    "test": "npm --prefix src test"
+  }
+}

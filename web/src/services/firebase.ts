@@ -84,11 +84,11 @@ export async function firebaseSignOut(): Promise<void> {
   await signOut(auth);
 }
 
-export async function getCurrentFirebaseIdToken(): Promise<string | null> {
+export async function getCurrentFirebaseIdToken(forceRefresh = false): Promise<string | null> {
   const auth = getFirebaseAuth();
   const user = auth?.currentUser;
   if (!user) return null;
-  return user.getIdToken();
+  return user.getIdToken(forceRefresh);
 }
 
 export function subscribeFirebaseAuth(callback: (user: User | null) => void): () => void {

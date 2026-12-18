@@ -118,7 +118,27 @@ export class AuthGuard implements CanActivate {
 
     if (firebaseReady) {
       try {
-        const decoded = await getAuth().verifyIdToken(token);
+        let decoded: { uid: string; email?: string; name?: string };
+        try {
+          decoded = await getAuth().verifyIdToken(token);
+        } catch (verifyErr: any) {
+          const isClockSkew =
+            verifyErr?.code === 'auth/id-token-expired' &&
+            process.env.NODE_ENV !== 'production' &&
+            process.env.FIREBASE_STRICT_EXPIRATION !== 'true';
+          if (!isClockSkew) {
+            throw verifyErr;
+          }
+          const payload = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
+          this.logger.warn(
+            `[DEV] Ignoring Firebase ID token expiration due to local clock skew for uid=${payload.user_id || payload.sub}`,
+          );
+          decoded = {
+            uid: payload.user_id || payload.sub,
+            email: payload.email,
+            name: payload.name,
+          };
+        }
         const firebaseUid = decoded.uid;
         let userId = firebaseUid;
 

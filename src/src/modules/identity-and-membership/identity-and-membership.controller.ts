@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Put, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Get, Param, Patch, Post, Put, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../../core/auth.guard';
 import { CircleIsolationGuard } from '../../core/circle-isolation.guard';
 import {
@@ -28,9 +28,16 @@ export class IdentityAndMembershipController {
     return this.service.updateOnboarding(req.user.id, dto);
   }
 
+  @UseGuards(AuthGuard)
   @Put('users/register')
-  registerOrSync(@Body() dto: UpsertUserDto) {
-    return this.service.upsertUser(dto);
+  registerOrSync(@Req() req: any, @Body() dto: UpsertUserDto) {
+    if (req.user?.firebaseUid && dto.firebaseUid && dto.firebaseUid !== req.user.firebaseUid) {
+      throw new ForbiddenException('Cannot register or sync another user');
+    }
+    return this.service.upsertUser({
+      ...dto,
+      firebaseUid: req.user?.firebaseUid || dto.firebaseUid,
+    });
   }
 
   @UseGuards(AuthGuard, CircleIsolationGuard)
