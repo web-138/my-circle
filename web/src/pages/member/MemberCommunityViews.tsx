@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { ONBOARDING_INTERESTS, scoreByInterests } from '../../data/onboardingInterests';
+import { UnifiedInboxWorkspace } from '../../components/UnifiedInboxWorkspace';
 import { PERSONAS } from '../../data/seedData';
 import { PersonaId } from '../../types/mycircle';
 import {
@@ -442,13 +443,16 @@ export function MemberInboxView() {
   return (
     <PageMotionShell motionKey="member-inbox" combo="rise" className="space-y-5">
       <div>
-        <h1 className="font-serif text-3xl font-semibold text-forest-ink">Inbox & Confidential Threads</h1>
+        <h1 className="font-serif text-3xl font-semibold text-forest-ink">Unified Inbox &amp; Confidential Threads</h1>
         <p className="text-sm text-forest-ink/70 mt-1">
-          Welfare correspondence displays privacy-safe redacted previews until you explicitly reveal inside the thread.
+          Centralized messaging across personal 1:1 chats, circle groups, business enquiries, opportunities, and privacy-redacted welfare threads.
         </p>
       </div>
 
-      <div className="mc-card rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[520px]">
+      <UnifiedInboxWorkspace />
+
+      <div className="hidden">
+        <div className="mc-card rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[520px]">
         {/* Thread List */}
         <div className={`lg:col-span-5 border-r border-forest/10 divide-y divide-forest/10 ${mobileShowDetail ? 'hidden lg:block' : 'block'}`}>
           {state.inbox.map((thread) => {
@@ -560,6 +564,7 @@ export function MemberInboxView() {
             </>
           ) : null}
         </div>
+      </div>
       </div>
     </PageMotionShell>
   );

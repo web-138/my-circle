@@ -3,9 +3,11 @@ import { motion } from 'motion/react';
 import {
   AlertCircle,
   ArrowRight,
+  Bookmark,
   Calendar,
   CheckCircle2,
   Compass,
+  Heart,
   Lock,
   MapPin,
   RefreshCw,
@@ -31,6 +33,7 @@ import {
   StatusBadge,
 } from '../../components/ui/Primitives';
 import { CircleCardBannerArt } from '../../components/ui/EditorialArt';
+import { MixedDiscoverFeedSection } from '../../components/MixedDiscoverFeedSection';
 
 type ExploreCategoryFilter =
   | 'All'
@@ -152,7 +155,17 @@ function CircleCardSkeleton() {
  * Showcases all 8 EXP_EXPLORE_ITEMS across 4 dimensions + featured circles strip.
  */
 export function PublicExploreHub() {
-  const { navigatePublic, enterMemberWorkspace, guestMode } = useApp();
+  const {
+    apiUser,
+    navigatePublic,
+    enterMemberWorkspace,
+    guestMode,
+    guestLikes,
+    guestSaves,
+    toggleGuestLike,
+    toggleGuestSave,
+    requireRegisteredAction,
+  } = useApp();
   const reduced = useReducedMotionState();
   const { circles, loading: circlesLoading, fromApi } = useDiscoverableCircles();
   const [activeTab, setActiveTab] = useState<ExploreCategoryFilter>('All');
@@ -208,6 +221,9 @@ export function PublicExploreHub() {
   const openBriefInMemberHub = (item: ExpExploreItem) => {
     setSelectedBrief(null);
     void item;
+    if (!apiUser && !requireRegisteredAction('join-circle')) {
+      return;
+    }
     enterMemberWorkspace('opportunities');
   };
 
@@ -248,6 +264,8 @@ export function PublicExploreHub() {
         }
         maxWidth="7xl"
       />
+      {/* Unified Mixed Discover Feed (Reels, Sponsored, Businesses, Opportunities, Communities, Announcements) */}
+      <MixedDiscoverFeedSection liveCircles={circles} />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
         {/* Search & Sort Toolbar */}
         <div className="mc-card rounded-2xl p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
@@ -330,12 +348,40 @@ export function PublicExploreHub() {
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-forest-ink/80 truncate">{item.circleHost}</span>
-                    <button
-                      onClick={() => setSelectedBrief(item)}
-                      className="text-xs font-bold text-forest hover:underline inline-flex items-center gap-1 shrink-0 cursor-pointer"
-                    >
-                      Inspect Brief <ArrowRight className="w-3 h-3" />
-                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => toggleGuestLike(item.id)}
+                        aria-label={`Like ${item.title}`}
+                        title="Like locally (Interactive Guest)"
+                        className={`p-1.5 rounded-lg border cursor-pointer ${
+                          guestLikes.includes(item.id)
+                            ? 'bg-amber/25 border-amber text-forest-ink'
+                            : 'bg-ivory border-forest/15 text-forest-ink/65 hover:border-forest/40'
+                        }`}
+                      >
+                        <Heart className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleGuestSave(item.id)}
+                        aria-label={`Save ${item.title}`}
+                        title="Save locally (preserved on Sign Up)"
+                        className={`p-1.5 rounded-lg border cursor-pointer ${
+                          guestSaves.includes(item.id)
+                            ? 'bg-forest text-amber border-forest'
+                            : 'bg-ivory border-forest/15 text-forest-ink/65 hover:border-forest/40'
+                        }`}
+                      >
+                        <Bookmark className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={() => setSelectedBrief(item)}
+                        className="text-xs font-bold text-forest hover:underline inline-flex items-center gap-1 shrink-0 cursor-pointer ml-1"
+                      >
+                        Inspect Brief <ArrowRight className="w-3 h-3" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </SpotlightTiltCard>

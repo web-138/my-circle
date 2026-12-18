@@ -527,3 +527,250 @@ model MediationDossier {
 
   @@map("mediation_dossiers")
 }
+
+
+// ==========================================
+// PHASE 2A: Double-Entry Financial Ledger & Merry-Go-Round (MYCIRCLE-MGR-PRD-001)
+// All monetary values are integer minor units (KES cents: KES 1,000 = 100,000)
+// ==========================================
+
+model LedgerAccount {
+  id           String   @id @default(uuid())
+  code         String   @unique
+  name         String
+  category     String   // personal_wallet | normal_savings | merry_go_round | welfare | group_reserve | project_funds | provider_clearing | fee_income
+  ownerUserId  String?  @map("owner_user_id")
+  mgrGroupId   String?  @map("mgr_group_id")
+  currency     String   @default("KES")
+  status       String   @default("active")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  entries LedgerEntry[]
+
+  @@map("ledger_accounts")
+}
+
+model LedgerTransaction {
+  id              String   @id @default(uuid())
+  transactionType String   @map("transaction_type") // contribution | payout | reversal | refund | wallet_deposit | wallet_withdrawal | fee
+  referenceType   String   @map("reference_type")
+  referenceId     String   @map("reference_id")
+  status          String   @default("posted") // posted | reversed
+  idempotencyKey  String   @unique @map("idempotency_key")
+  reversesTxId    String?  @map("reverses_tx_id")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  entries LedgerEntry[]
+
+  @@map("ledger_transactions")
+}
+
+model LedgerEntry {
+  id                  String   @id @default(uuid())
+  ledgerTransactionId String   @map("ledger_transaction_id")
+  accountId           String   @map("account_id")
+  debitMinor          Int      @default(0) @map("debit_minor")
+  creditMinor         Int      @default(0) @map("credit_minor")
+  currency            String   @default("KES")
+  createdAt           DateTime @default(now()) @map("created_at")
+
+  transaction LedgerTransaction @relation(fields: [ledgerTransactionId], references: [id])
+  account     LedgerAccount     @relation(fields: [accountId], references: [id])
+
+  @@map("ledger_entries")
+}
+
+model MgrGroup {
+  id                      String   @id @default(uuid())
+  name                    String
+  description             String
+  creatorUserId           String   @map("creator_user_id")
+  currency                String   @default("KES")
+  memberLimit             Int      @default(10) @map("member_limit")
+  contributionAmountMinor Int      @default(100000) @map("contribution_amount_minor") // KES 1,000
+  frequency               String   @default("monthly") // weekly | biweekly | monthly
+  thresholdPercentage     Int      @default(90) @map("threshold_percentage")
+  gracePeriodDays         Int      @default(3) @map("grace_period_days")
+  allowPartialPayments    Boolean  @default(true) @map("allow_partial_payments")
+  rulesVersion            String   @default("v1.0") @map("rules_version")
+  status                  String   @default("draft") // draft | recruiting | active | paused | completed | cancelled
+  timezone                String   @default("Africa/Nairobi")
+  createdAt               DateTime @default(now()) @map("created_at")
+  updatedAt               DateTime @updatedAt @map("updated_at")
+
+  members   MgrMember[]
+  rotations MgrRotation[]
+  disputes  MgrDispute[]
+
+  @@map("mgr_groups")
+}
+
+model MgrMember {
+  id                   String    @id @default(uuid())
+  groupId              String    @map("group_id")
+  userId               String    @map("user_id")
+  displayName          String    @map("display_name")
+  role                 String    @default("member") // creator | admin | treasurer | approver | member
+  membershipStatus     String    @default("invited") // invited | accepted | active | suspended | exit_requested | exited | removed | completed
+  acceptedRulesVersion String?   @map("accepted_rules_version")
+  acceptedAt           DateTime? @map("accepted_at")
+  joinedAt             DateTime  @default(now()) @map("joined_at")
+
+  group MgrGroup @relation(fields: [groupId], references: [id])
+
+  @@unique([groupId, userId])
+  @@map("mgr_members")
+}
+
+model MgrRotation {
+  id                 String    @id @default(uuid())
+  groupId            String    @map("group_id")
+  status             String    @default("draft") // draft | awaiting_members | ready | active | paused | completed | cancelled
+  startDate          DateTime  @map("start_date")
+  endDate            DateTime? @map("end_date")
+  currentCycleNumber Int       @default(1) @map("current_cycle_number")
+  createdAt          DateTime  @default(now()) @map("created_at")
+
+  group   MgrGroup            @relation(fields: [groupId], references: [id])
+  members MgrRotationMember[]
+  cycles  MgrCycle[]
+
+  @@map("mgr_rotations")
+}
+
+model MgrRotationMember {
+  id                   String @id @default(uuid())
+  rotationId           String @map("rotation_id")
+  memberId             String @map("member_id")
+  position             Int
+  recipientCycleNumber Int    @map("recipient_cycle_number")
+
+  rotation MgrRotation @relation(fields: [rotationId], references: [id])
+
+  @@unique([rotationId, position])
+  @@unique([rotationId, recipientCycleNumber])
+  @@unique([rotationId, memberId])
+  @@map("mgr_rotation_members")
+}
+
+model MgrCycle {
+  id                         String   @id @default(uuid())
+  rotationId                 String   @map("rotation_id")
+  cycleNumber                Int      @map("cycle_number")
+  scheduledRecipientMemberId String   @map("scheduled_recipient_member_id")
+  startDate                  DateTime @map("start_date")
+  contributionDeadline       DateTime @map("contribution_deadline")
+  payoutDate                 DateTime @map("payout_date")
+  targetAmountMinor          Int      @map("target_amount_minor")
+  thresholdAmountMinor       Int      @map("threshold_amount_minor")
+  status                     String   @default("scheduled") // scheduled | collecting | threshold_reached | awaiting_payout_review | payout_approved | payout_processing | paid | threshold_missed | on_hold | cancelled
+
+  rotation    MgrRotation     @relation(fields: [rotationId], references: [id])
+  obligations MgrObligation[]
+  payouts     MgrPayout[]
+
+  @@unique([rotationId, cycleNumber])
+  @@map("mgr_cycles")
+}
+
+model MgrObligation {
+  id                  String   @id @default(uuid())
+  groupId             String   @map("group_id")
+  rotationId          String   @map("rotation_id")
+  cycleId             String   @map("cycle_id")
+  memberId            String   @map("member_id")
+  requiredAmountMinor Int      @map("required_amount_minor")
+  dueAt               DateTime @map("due_at")
+  status              String   @default("unpaid") // unpaid | pending | partially_paid | paid | overdue | disputed | reversed
+  createdAt           DateTime @default(now()) @map("created_at")
+
+  cycle       MgrCycle                    @relation(fields: [cycleId], references: [id])
+  allocations MgrContributionAllocation[]
+
+  @@unique([cycleId, memberId])
+  @@map("mgr_obligations")
+}
+
+model PaymentTransaction {
+  id                   String    @id @default(uuid())
+  provider             String    // mpesa | wallet | bank
+  providerReference    String    @map("provider_reference")
+  internalReference    String    @unique @map("internal_reference")
+  payerUserId          String    @map("payer_user_id")
+  amountMinor          Int       @map("amount_minor")
+  currency             String    @default("KES")
+  status               String    @default("pending") // pending | confirmed | failed | reversed
+  reconciliationStatus String    @default("pending") @map("reconciliation_status") // pending | reconciled | unmatched
+  initiatedAt          DateTime  @default(now()) @map("initiated_at")
+  confirmedAt          DateTime? @map("confirmed_at")
+
+  allocations MgrContributionAllocation[]
+
+  @@unique([provider, providerReference])
+  @@map("payment_transactions")
+}
+
+model MgrContributionAllocation {
+  id                   String   @id @default(uuid())
+  paymentTransactionId String   @map("payment_transaction_id")
+  obligationId         String   @map("obligation_id")
+  allocatedAmountMinor Int      @map("allocated_amount_minor")
+  createdAt            DateTime @default(now()) @map("created_at")
+
+  paymentTransaction PaymentTransaction @relation(fields: [paymentTransactionId], references: [id])
+  obligation         MgrObligation      @relation(fields: [obligationId], references: [id])
+
+  @@unique([paymentTransactionId, obligationId])
+  @@map("mgr_contribution_allocations")
+}
+
+model MgrPayout {
+  id                String    @id @default(uuid())
+  cycleId           String    @map("cycle_id")
+  recipientMemberId String    @map("recipient_member_id")
+  grossAmountMinor  Int       @map("gross_amount_minor")
+  feeAmountMinor    Int       @default(0) @map("fee_amount_minor")
+  netAmountMinor    Int       @map("net_amount_minor")
+  idempotencyKey    String    @unique @map("idempotency_key")
+  providerReference String?   @map("provider_reference")
+  status            String    @default("awaiting_approval") // awaiting_approval | approved | processing | completed | rejected | failed | reconciliation_required
+  initiatedBy       String    @map("initiated_by")
+  approvedAt        DateTime? @map("approved_at")
+  completedAt       DateTime? @map("completed_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+
+  cycle     MgrCycle            @relation(fields: [cycleId], references: [id])
+  approvals MgrPayoutApproval[]
+
+  @@map("mgr_payouts")
+}
+
+model MgrPayoutApproval {
+  id             String   @id @default(uuid())
+  payoutId       String   @map("payout_id")
+  approverUserId String   @map("approver_user_id")
+  decision       String   // approved | rejected
+  reason         String?
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  payout MgrPayout @relation(fields: [payoutId], references: [id])
+
+  @@map("mgr_payout_approvals")
+}
+
+model MgrDispute {
+  id                   String    @id @default(uuid())
+  groupId              String    @map("group_id")
+  memberId             String    @map("member_id")
+  relatedTransactionId String?   @map("related_transaction_id")
+  description          String
+  status               String    @default("open") // open | under_review | resolved | rejected
+  assignedTo           String?   @map("assigned_to")
+  resolution           String?
+  createdAt            DateTime  @default(now()) @map("created_at")
+  resolvedAt           DateTime? @map("resolved_at")
+
+  group MgrGroup @relation(fields: [groupId], references: [id])
+
+  @@map("mgr_disputes")
+}

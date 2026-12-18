@@ -902,26 +902,34 @@ export function PublicAuthPage({ mode }: { mode: 'login' | 'register' | 'forgot-
                     <>
                       New to MyCircle?{' '}
                       <button type="button" onClick={() => navigatePublic('/register')} className="font-bold text-forest underline cursor-pointer">
-                        Sign Up
+Sign Up
                       </button>
                     </>
                   ) : (
                     <>
-                      Already have an account?{' '}
+Already have an account?{' '}
                       <button type="button" onClick={() => navigatePublic('/login')} className="font-bold text-forest underline cursor-pointer">
                         Sign In
                       </button>
                     </>
                   )}
                 </div>
-                <div className="pt-2 border-t border-forest/10">
+                <div className="pt-2 border-t border-forest/10 grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={enterGuestMode}
+                    onClick={() => enterGuestMode('interactive')}
                     data-testid="continue-as-guest-btn"
-                    className="w-full py-2.5 px-4 rounded-xl bg-ivory border border-forest/20 text-forest-ink font-semibold text-xs hover:border-forest/45 transition-colors cursor-pointer"
+                    className="py-2 px-3 rounded-xl bg-ivory border border-forest/20 text-forest-ink font-semibold text-xs hover:border-forest cursor-pointer"
                   >
-                    Continue as Guest →
+                    Continue as Guest
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => enterGuestMode('read-only')}
+                    data-testid="continue-guest-readonly"
+                    className="py-2 px-3 rounded-xl bg-paper border border-forest/15 text-forest-ink/75 font-semibold text-xs hover:border-forest cursor-pointer"
+                  >
+                    Read-Only Guest
                   </button>
                 </div>
               </div>
