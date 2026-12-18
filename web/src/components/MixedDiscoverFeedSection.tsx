@@ -210,14 +210,14 @@ export function MixedDiscoverFeedSection({
             </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-2 no-scrollbar sm:grid sm:grid-cols-4 sm:overflow-visible sm:pb-0">
             {DISCOVER_REELS.map((reel, idx) => (
               <button
                 key={reel.id}
                 type="button"
                 onClick={() => setActiveReelIndex(idx)}
                 data-testid={`reel-card-${reel.id}`}
-                className="group relative aspect-[9/14] rounded-2xl overflow-hidden bg-gradient-to-b from-forest-deep via-forest to-forest-deep text-paper p-3.5 flex flex-col justify-between text-left border border-forest/20 hover:border-amber/60 transition-all cursor-pointer shadow-sm hover:shadow-md"
+                className="group relative shrink-0 w-36 sm:w-auto snap-start aspect-[9/14] rounded-2xl overflow-hidden bg-gradient-to-b from-forest-deep via-forest to-forest-deep text-paper p-3.5 flex flex-col justify-between text-left border border-forest/20 hover:border-amber/60 transition-all cursor-pointer shadow-sm hover:shadow-md"
               >
                 <div className="flex items-center justify-between gap-1">
                   <span className="px-2 py-0.5 rounded-full bg-paper/15 text-[10px] font-bold">
