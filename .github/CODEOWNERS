@@ -1,0 +1,12 @@
+# Default owners for MyCircle
+* @web-138 @GeoAziz
+
+# Backend & Security-critical paths
+/src/src/core/ @web-138 @GeoAziz
+/src/src/modules/merry-go-round/ @web-138 @GeoAziz
+/src/prisma/ @web-138 @GeoAziz
+
+# Governance & CI
+/.github/ @web-138
+/docs/02-discovery/ @web-138
+/project/decisions/ @web-138

@@ -1,0 +1,11 @@
+name: Documentation Improvement
+description: Create, update, or reconcile MyCircle documentation
+title: "[DOCS] "
+labels: ["documentation"]
+body:
+  - type: textarea
+    id: scope
+    attributes:
+      label: Documentation Scope & Affected Paths
+    validations:
+      required: true

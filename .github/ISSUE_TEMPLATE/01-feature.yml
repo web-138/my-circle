@@ -1,0 +1,29 @@
+name: Feature Request
+description: Propose a new MyCircle product capability or feature
+title: "[FEATURE] "
+labels: ["enhancement"]
+body:
+  - type: input
+    id: domain
+    attributes:
+      label: Product Domain (MC-01..MC-18)
+      placeholder: "e.g., MC-09 Financial Coordination"
+    validations:
+      required: true
+  - type: textarea
+    id: purpose
+    attributes:
+      label: Purpose & Background
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+    validations:
+      required: true
+  - type: input
+    id: decisions
+    attributes:
+      label: Related Decisions / Specs (DEC, ADR, UX)
+      placeholder: "e.g., DEC-13, ADR-001"

@@ -1,0 +1,17 @@
+name: Security Finding
+description: Report a security, auth, or financial-integrity vulnerability
+title: "[SECURITY] "
+labels: ["bug"]
+body:
+  - type: input
+    id: severity
+    attributes:
+      label: Severity (Critical / High / Medium / Low)
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Vulnerability Details & Affected Files (Do NOT paste secrets)
+    validations:
+      required: true

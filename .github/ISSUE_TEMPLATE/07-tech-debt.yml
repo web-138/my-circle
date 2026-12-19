@@ -1,0 +1,17 @@
+name: Technical Debt
+description: Track refactoring, cleanup, or architectural debt
+title: "[TECH-DEBT] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Debt Description & Impact
+    validations:
+      required: true
+  - type: textarea
+    id: remediation
+    attributes:
+      label: Proposed Remediation
+    validations:
+      required: true

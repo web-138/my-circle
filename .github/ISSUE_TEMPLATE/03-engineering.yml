@@ -1,0 +1,23 @@
+name: Engineering Task
+description: Backend, frontend, or infrastructure implementation task
+title: "[ENG] "
+labels: ["enhancement"]
+body:
+  - type: input
+    id: domain
+    attributes:
+      label: Product Domain (MC-01..MC-18)
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Technical Scope & Implementation Notes
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria & Tests
+    validations:
+      required: true
