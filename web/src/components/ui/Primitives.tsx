@@ -162,6 +162,7 @@ export function ModalDialog({
   subtitle,
   children,
   maxWidth = 'max-w-xl',
+  hasUnsavedChanges = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -169,15 +170,30 @@ export function ModalDialog({
   subtitle?: string;
   children: React.ReactNode;
   maxWidth?: string;
+  hasUnsavedChanges?: boolean;
 }) {
+  const [confirmDiscard, setConfirmDiscard] = React.useState(false);
+
+  const handleRequestClose = React.useCallback(() => {
+    if (hasUnsavedChanges && !confirmDiscard) {
+      setConfirmDiscard(true);
+      return;
+    }
+    setConfirmDiscard(false);
+    onClose();
+  }, [hasUnsavedChanges, confirmDiscard, onClose]);
+
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setConfirmDiscard(false);
+      return;
+    }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') handleRequestClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open, handleRequestClose]);
 
   return (
     <AnimatePresence>
@@ -192,7 +208,7 @@ export function ModalDialog({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={onClose}
+            onClick={handleRequestClose}
             className="fixed inset-0 bg-forest-ink/45 backdrop-blur-[2px]"
           />
           <motion.div
@@ -208,13 +224,39 @@ export function ModalDialog({
                 {subtitle && <p className="text-xs sm:text-sm text-forest-ink/70 mt-0.5">{subtitle}</p>}
               </div>
               <button
-                onClick={onClose}
+                onClick={handleRequestClose}
                 aria-label="Close modal"
                 className="p-2 rounded-lg text-forest-ink/65 hover:text-forest-ink hover:bg-forest/8 transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
+            {confirmDiscard && (
+              <div className="px-5 sm:px-6 py-3 bg-amber-tint border-b border-amber/30 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs sm:text-sm font-medium text-forest-ink">
+                  You have unsaved changes in this form. Discard them and close?
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDiscard(false)}
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-paper border border-forest/15 text-forest-ink hover:bg-ivory cursor-pointer"
+                  >
+                    Keep editing
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmDiscard(false);
+                      onClose();
+                    }}
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-status-danger-bg text-status-danger-ink hover:opacity-90 cursor-pointer"
+                  >
+                    Discard changes
+                  </button>
+                </div>
+              </div>
+            )}
             <div className="overflow-y-auto px-5 sm:px-6 py-5">{children}</div>
           </motion.div>
         </div>
