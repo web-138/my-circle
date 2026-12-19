@@ -162,6 +162,7 @@ export function ModalDialog({
   subtitle,
   children,
   maxWidth = 'max-w-xl',
+  hasUnsavedChanges = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -169,15 +170,30 @@ export function ModalDialog({
   subtitle?: string;
   children: React.ReactNode;
   maxWidth?: string;
+  hasUnsavedChanges?: boolean;
 }) {
+  const [confirmDiscard, setConfirmDiscard] = React.useState(false);
+
+  const handleRequestClose = React.useCallback(() => {
+    if (hasUnsavedChanges && !confirmDiscard) {
+      setConfirmDiscard(true);
+      return;
+    }
+    setConfirmDiscard(false);
+    onClose();
+  }, [hasUnsavedChanges, confirmDiscard, onClose]);
+
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setConfirmDiscard(false);
+      return;
+    }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') handleRequestClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open, handleRequestClose]);
 
   return (
     <AnimatePresence>
@@ -192,7 +208,7 @@ export function ModalDialog({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={onClose}
+            onClick={handleRequestClose}
             className="fixed inset-0 bg-forest-ink/45 backdrop-blur-[2px]"
           />
           <motion.div
@@ -208,13 +224,39 @@ export function ModalDialog({
                 {subtitle && <p className="text-xs sm:text-sm text-forest-ink/70 mt-0.5">{subtitle}</p>}
               </div>
               <button
-                onClick={onClose}
+                onClick={handleRequestClose}
                 aria-label="Close modal"
                 className="p-2 rounded-lg text-forest-ink/65 hover:text-forest-ink hover:bg-forest/8 transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
+            {confirmDiscard && (
+              <div className="px-5 sm:px-6 py-3 bg-amber-tint border-b border-amber/30 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs sm:text-sm font-medium text-forest-ink">
+                  You have unsaved changes in this form. Discard them and close?
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDiscard(false)}
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-paper border border-forest/15 text-forest-ink hover:bg-ivory cursor-pointer"
+                  >
+                    Keep editing
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmDiscard(false);
+                      onClose();
+                    }}
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-status-danger-bg text-status-danger-ink hover:opacity-90 cursor-pointer"
+                  >
+                    Discard changes
+                  </button>
+                </div>
+              </div>
+            )}
             <div className="overflow-y-auto px-5 sm:px-6 py-5">{children}</div>
           </motion.div>
         </div>
@@ -522,5 +564,137 @@ export function PublicPageHero({
         </div>
       </div>
     </section>
+  );
+}
+
+
+/**
+ * Standardised Empty, Loading, Error, 403 Access Denied, and 404 Not Found
+ * state primitives shared across all 5 MyCircle environments.
+ */
+export function EmptyState({
+  title,
+  description,
+  action,
+  icon: Icon = Compass,
+}: {
+  title: string;
+  description: string;
+  action?: React.ReactNode;
+  icon?: React.ComponentType<{ className?: string }>;
+}) {
+  return (
+    <div className="mc-card rounded-xl p-8 text-center flex flex-col items-center justify-center gap-3">
+      <div className="w-11 h-11 rounded-full bg-forest-tint text-forest flex items-center justify-center">
+        <Icon className="w-5 h-5" />
+      </div>
+      <h3 className="text-lg font-semibold text-forest-ink">{title}</h3>
+      <p className="text-sm text-forest-ink/70 max-w-md">{description}</p>
+      {action && <div className="mt-2">{action}</div>}
+    </div>
+  );
+}
+
+export function LoadingState({ label = 'Loading…' }: { label?: string }) {
+  return (
+    <div
+      className="mc-card rounded-xl p-8 flex flex-col items-center justify-center gap-3 text-forest-ink/70"
+      role="status"
+      aria-live="polite"
+    >
+      <div className="w-6 h-6 rounded-full border-2 border-forest/20 border-t-forest animate-spin motion-reduce:animate-none" />
+      <span className="text-sm font-medium">{label}</span>
+    </div>
+  );
+}
+
+export function ErrorState({
+  title = 'Something went wrong',
+  description,
+  onRetry,
+}: {
+  title?: string;
+  description: string;
+  onRetry?: () => void;
+}) {
+  return (
+    <div className="mc-card rounded-xl p-6 border-red-700/25 bg-status-danger-bg/40 flex flex-col gap-3" role="alert">
+      <div className="flex items-center gap-2 text-status-danger-ink font-semibold text-sm">
+        <AlertTriangle className="w-4 h-4 shrink-0" />
+        <span>{title}</span>
+      </div>
+      <p className="text-sm text-forest-ink/80">{description}</p>
+      {onRetry && (
+        <div>
+          <button
+            type="button"
+            onClick={onRetry}
+            className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-forest text-paper hover:bg-forest-deep transition-colors"
+          >
+            Try Again
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function AccessDeniedState({
+  message = 'You do not have permission to access this area.',
+  onReturn,
+  returnLabel = 'Return Safely',
+}: {
+  message?: string;
+  onReturn?: () => void;
+  returnLabel?: string;
+}) {
+  return (
+    <div className="mc-card rounded-xl p-6 max-w-xl mx-auto border-amber/50 flex flex-col gap-3" role="alert">
+      <StatusBadge tone="danger">403 Forbidden</StatusBadge>
+      <h2 className="text-xl font-semibold text-forest-ink">Access Restricted</h2>
+      <p className="text-sm text-forest-ink/75">{message}</p>
+      {onReturn && (
+        <div>
+          <button
+            type="button"
+            onClick={onReturn}
+            className="px-4 py-2 rounded-lg text-xs font-semibold bg-forest text-paper hover:bg-forest-deep transition-colors"
+          >
+            {returnLabel}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function NotFoundState({
+  title = 'Page Not Found',
+  message = 'The requested resource could not be found.',
+  onReturn,
+  returnLabel = 'Return',
+}: {
+  title?: string;
+  message?: string;
+  onReturn?: () => void;
+  returnLabel?: string;
+}) {
+  return (
+    <div className="mc-card rounded-xl p-6 max-w-xl mx-auto flex flex-col gap-3">
+      <StatusBadge tone="neutral">404 Not Found</StatusBadge>
+      <h2 className="text-xl font-semibold text-forest-ink">{title}</h2>
+      <p className="text-sm text-forest-ink/75">{message}</p>
+      {onReturn && (
+        <div>
+          <button
+            type="button"
+            onClick={onReturn}
+            className="px-4 py-2 rounded-lg text-xs font-semibold bg-forest text-paper hover:bg-forest-deep transition-colors"
+          >
+            {returnLabel}
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

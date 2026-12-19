@@ -5,7 +5,7 @@ test.describe('System Edge States & Production Safety Invariants', () => {
     page,
   }) => {
     await page.goto('/');
-    await expect(page.locator('header').first()).toBeVisible();
+    await expect(page.locator('header:visible').first()).toBeVisible();
 
     // Ensure retired POC persona switcher & DemoControlBar are absent
     await expect(page.getByText(/DemoControlBar|Guided Demo Journeys/i)).toHaveCount(0);
@@ -17,7 +17,7 @@ test.describe('System Edge States & Production Safety Invariants', () => {
     context,
   }) => {
     await page.goto('/');
-    await expect(page.locator('header').first()).toBeVisible();
+    await expect(page.locator('header:visible').first()).toBeVisible();
 
     await context.setOffline(true);
     // Verify page does not throw unhandled errors when offline
@@ -41,6 +41,6 @@ test.describe('System Edge States & Production Safety Invariants', () => {
     });
 
     await page.goto('/');
-    await expect(page.locator('header').first()).toBeVisible();
+    await expect(page.locator('header:visible').first()).toBeVisible();
   });
 });

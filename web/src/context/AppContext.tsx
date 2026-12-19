@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { buildMemberPath, parseMemberRoute, syncBrowserUrl } from '../utils/routing';
 import {
   AgendaItem,
   AppState,
@@ -304,6 +305,34 @@ export function AppProvider({
   useEffect(() => {
     saveDemoState(state);
   }, [state]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const parsed = parseMemberRoute(window.location.pathname);
+      if (!parsed) return;
+      setState((prev) => {
+        if (prev.experience === 'public') return prev;
+        if (parsed.scope === 'personal') {
+          return {
+            ...prev,
+            experience: 'member',
+            workspaceScope: 'personal',
+            memberTab: parsed.personalTab,
+          };
+        }
+        return {
+          ...prev,
+          experience: 'member',
+          workspaceScope: 'circle',
+          activeCircleId: parsed.circleId,
+          circleTab: parsed.circleTab,
+          governanceTab: parsed.govTab ?? prev.governanceTab,
+        };
+      });
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   useEffect(() => {
     if (state.reducedMotion) {
@@ -1218,36 +1247,50 @@ export function AppProvider({
       workspaceScope: 'personal',
       memberTab,
     }));
+    syncBrowserUrl(buildMemberPath({ scope: 'personal', personalTab: memberTab }));
     window.scrollTo({ top: 0, behavior: state.reducedMotion ? 'auto' : 'smooth' });
   }, [state.reducedMotion]);
 
   const openCircleWorkspace = useCallback((circleId: string, circleTab: CircleWorkspaceTab = 'overview') => {
-    if (circleTab === 'meetings') {
-      setState((prev) => ({
-        ...prev,
-        experience: 'governance',
-        activeCircleId: circleId,
-        governanceTab: 'overview',
-      }));
-    } else {
-      setState((prev) => ({
-        ...prev,
-        experience: 'member',
-        workspaceScope: 'circle',
-        activeCircleId: circleId,
+    setState((prev) => ({
+      ...prev,
+      experience: 'member',
+      workspaceScope: 'circle',
+      activeCircleId: circleId,
+      circleTab,
+      governanceTab: circleTab === 'meetings' ? 'overview' : prev.governanceTab,
+    }));
+    syncBrowserUrl(
+      buildMemberPath({
+        scope: 'circle',
+        circleId,
         circleTab,
-      }));
-    }
+        govTab: circleTab === 'meetings' ? 'overview' : undefined,
+      }),
+    );
     window.scrollTo({ top: 0, behavior: state.reducedMotion ? 'auto' : 'smooth' });
   }, [state.reducedMotion]);
 
   const openGovernanceSuite = useCallback((circleId?: string, governanceTab: GovernanceTab = 'overview') => {
-    setState((prev) => ({
-      ...prev,
-      experience: 'governance',
-      activeCircleId: circleId ?? prev.activeCircleId,
-      governanceTab,
-    }));
+    setState((prev) => {
+      const targetCircleId = circleId ?? prev.activeCircleId;
+      syncBrowserUrl(
+        buildMemberPath({
+          scope: 'circle',
+          circleId: targetCircleId,
+          circleTab: 'meetings',
+          govTab: governanceTab,
+        }),
+      );
+      return {
+        ...prev,
+        experience: 'member',
+        workspaceScope: 'circle',
+        activeCircleId: targetCircleId,
+        circleTab: 'meetings',
+        governanceTab,
+      };
+    });
     window.scrollTo({ top: 0, behavior: state.reducedMotion ? 'auto' : 'smooth' });
   }, [state.reducedMotion]);
 

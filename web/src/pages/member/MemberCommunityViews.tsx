@@ -768,18 +768,14 @@ export function MemberProfilePrivacyView() {
               </div>
             </form>
 
-            {/* Officer Dual-Control Mock Vetting Queue */}
+            {/* Officer Dual-Control Mock Vetting Queue (only rendered for authorized officers) */}
+            {canVetKyc && (
             <div className="pt-4 border-t border-forest/10 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-xs font-bold text-forest flex items-center gap-1.5">
                   <UserCheck className="w-3.5 h-3.5" />
                   Officer Mock KYC Review Queue (Dual-Control — Self-Vetting Blocked)
                 </h3>
-                {!canVetKyc && (
-                  <span className="text-[11px] text-amber-ink font-semibold">
-                    Switch to Secretary, Chair, or Election Admin to vet others
-                  </span>
-                )}
               </div>
 
               <div className="space-y-2">
@@ -848,6 +844,7 @@ export function MemberProfilePrivacyView() {
                 })}
               </div>
             </div>
+            )}
           </div>
 
           {/* Language, Motion & Offline Preferences */}

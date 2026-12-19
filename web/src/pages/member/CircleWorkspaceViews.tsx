@@ -98,7 +98,7 @@ function CircleSectionHeader({
                 </span>
                 {circle.status === 'Archived' && <StatusBadge tone="neutral">Archived</StatusBadge>}
               </div>
-              <h2 className="font-serif text-lg sm:text-xl font-medium text-paper truncate">
+              <h2 className="font-serif text-lg sm:text-xl font-medium text-paper">
                 {circle.name} — {sectionTitle}
               </h2>
             </div>
