@@ -225,7 +225,7 @@ export function PublicHome() {
             </div>
 
             {/* Right 6 Cols: Layered Editorial Frame + 5-Stage Interactive Product Stage */}
-            <div className="lg:col-span-6 rounded-2xl bg-forest-ink/55 border border-paper/15 p-3 sm:p-4 shadow-2xl space-y-3">
+            <div className="lg:col-span-6 rounded-xl bg-forest-ink/55 border border-paper/15 p-3 sm:p-4 shadow-2xl space-y-3">
               <ParallaxFrame offset={10}>
                 <HeroCommunityArtSVG activeStage={heroStageIdx} onSelectStage={setHeroStageIdx} />
               </ParallaxFrame>
@@ -442,7 +442,7 @@ export function PublicHome() {
           </div>
 
           {/* 5 Interactive Pillar Connector Chips -> smooth-scroll & activate Pillar in Section 3 */}
-          <div className="mt-8 p-4 rounded-2xl bg-ivory-warm/80 border border-forest/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="mt-8 p-4 rounded-xl bg-ivory-warm/80 border border-forest/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <span className="text-xs font-bold uppercase tracking-wider text-forest-ink/65">
               Jump directly to any Pillar below:
             </span>
@@ -554,7 +554,7 @@ export function PublicHome() {
                     aria-controls="pillar-stage-panel"
                     tabIndex={isActive ? 0 : -1}
                     onClick={() => setActivePillarId(pillar.id)}
-                    className={`w-full text-left p-4 rounded-2xl border transition-all cursor-pointer ${
+                    className={`w-full text-left p-4 rounded-xl border transition-all cursor-pointer ${
                       isActive
                         ? 'bg-forest text-paper border-forest shadow-md'
                         : 'bg-paper text-forest-ink border-forest/12 hover:border-forest/35 hover:bg-ivory/70'
@@ -607,7 +607,7 @@ export function PublicHome() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={reduced ? { opacity: 0 } : { opacity: 0, y: -10 }}
                   transition={{ duration: HOMEPAGE_MOTION.durations.stage, ease: HOMEPAGE_MOTION.ease }}
-                  className="mc-card rounded-2xl p-6 sm:p-7 space-y-5"
+                  className="mc-card rounded-xl p-6 sm:p-7 space-y-5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-mono font-bold uppercase tracking-wider text-amber-ink">
@@ -826,7 +826,7 @@ export function PublicHome() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
                 transition={{ duration: HOMEPAGE_MOTION.durations.stage, ease: HOMEPAGE_MOTION.ease }}
-                className="mc-card rounded-2xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6"
+                className="mc-card rounded-xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6"
               >
               <div className="lg:col-span-7 space-y-4">
                 <div className="flex flex-wrap items-center gap-2">
@@ -993,7 +993,7 @@ export function PublicHome() {
                     aria-controls="how-stage-panel"
                     tabIndex={active ? 0 : -1}
                     onClick={() => setActiveHowIdx(idx)}
-                    className={`w-full text-left p-4 rounded-2xl border transition-all cursor-pointer flex items-start gap-3.5 ${
+                    className={`w-full text-left p-4 rounded-xl border transition-all cursor-pointer flex items-start gap-3.5 ${
                       active
                         ? 'bg-forest text-paper border-forest shadow-md'
                         : 'bg-paper text-forest-ink border-forest/12 hover:border-forest/35'
@@ -1031,7 +1031,7 @@ export function PublicHome() {
                   animate={{ opacity: 1, x: 0 }}
                   exit={reduced ? { opacity: 0 } : { opacity: 0, x: -10 }}
                   transition={{ duration: HOMEPAGE_MOTION.durations.stage, ease: HOMEPAGE_MOTION.ease }}
-                  className="mc-card rounded-2xl p-6 sm:p-8 space-y-5"
+                  className="mc-card rounded-xl p-6 sm:p-8 space-y-5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-mono font-bold text-amber-ink">
@@ -1242,7 +1242,7 @@ export function PublicHome() {
          ===================================================================== */}
       <section className="py-16 sm:py-20 border-b border-forest/10 bg-paper/65">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mc-card rounded-3xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="mc-card rounded-xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-5 space-y-4">
               <IntegrityBadge classification="Confirmed Direction" label="Radical Honesty Over Hype" />
               <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-forest-ink leading-tight">
@@ -1262,7 +1262,7 @@ export function PublicHome() {
             <StaggerCascade inView className="lg:col-span-7 space-y-3.5">
               {EXP_CREDIBILITY_PHASES.map((ph) => (
                 <CascadeItem key={ph.phase} combo="rise">
-                  <div className="p-5 rounded-2xl bg-ivory/85 border border-forest/12 space-y-2">
+                  <div className="p-5 rounded-xl bg-ivory/85 border border-forest/12 space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-mono text-xs font-bold text-amber-ink uppercase">{ph.phase}</span>
                       <IntegrityBadge classification={ph.status} />
@@ -1282,7 +1282,7 @@ export function PublicHome() {
          ===================================================================== */}
       <section className="py-16 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="rounded-3xl bg-forest-deep text-paper p-8 sm:p-12 relative overflow-hidden border border-amber/30 shadow-xl">
+          <div className="rounded-xl bg-forest-deep text-paper p-8 sm:p-12 relative overflow-hidden border border-amber/30 shadow-xl">
             <div className="relative z-10 max-w-2xl space-y-5">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber">
                 <Sparkles className="w-3.5 h-3.5" />

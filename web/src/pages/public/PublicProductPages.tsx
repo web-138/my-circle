@@ -50,32 +50,34 @@ export function PublicHowItWorks() {
       <StaggerCascade className="space-y-5">
         {EXP_HOW_STAGES.map((s) => (
           <CascadeItem key={s.id} combo="slideLeft">
-            <SpotlightTiltCard className="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-              <div className="md:col-span-2 flex md:flex-col items-center md:items-start gap-3">
-                <span className="font-serif text-4xl sm:text-5xl font-semibold text-amber">{s.num}</span>
-                <IntegrityBadge classification={s.classification} />
-              </div>
-              <div className="md:col-span-6 space-y-2">
-                <h2 className="font-serif text-2xl font-semibold text-forest-ink">
-                  {s.title} — {s.subtitle}
-                </h2>
-                <p className="text-sm sm:text-base text-forest-ink/75 leading-relaxed">{s.description}</p>
-                <div className="flex flex-wrap gap-1.5 pt-2">
-                  {s.deliverables.map((del) => (
-                    <StatusBadge key={del} tone="approved">
-                      {del}
-                    </StatusBadge>
+            <SpotlightTiltCard className="p-6 sm:p-8">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                <div className="md:col-span-2 flex md:flex-col items-center md:items-start gap-3">
+                  <span className="font-serif text-4xl sm:text-5xl font-semibold text-amber">{s.num}</span>
+                  <IntegrityBadge classification={s.classification} />
+                </div>
+                <div className="md:col-span-6 space-y-2">
+                  <h2 className="font-serif text-2xl font-semibold text-forest-ink">
+                    {s.title} — {s.subtitle}
+                  </h2>
+                  <p className="text-sm sm:text-base text-forest-ink/75 leading-relaxed">{s.description}</p>
+                  <div className="flex flex-wrap gap-1.5 pt-2">
+                    {s.deliverables.map((del) => (
+                      <StatusBadge key={del} tone="approved">
+                        {del}
+                      </StatusBadge>
+                    ))}
+                  </div>
+                </div>
+                <div className="md:col-span-4 rounded-xl bg-ivory-warm/80 border border-forest/12 p-4 space-y-2">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-forest">{s.previewHeader}</p>
+                  {s.previewLines.map((line) => (
+                    <div key={line.label} className="text-xs border-b last:border-b-0 border-forest/10 pb-1.5 last:pb-0">
+                      <span className="font-semibold text-forest-ink block">{line.label}</span>
+                      <span className="text-forest-ink/72">{line.value}</span>
+                    </div>
                   ))}
                 </div>
-              </div>
-              <div className="md:col-span-4 rounded-xl bg-ivory-warm/80 border border-forest/12 p-4 space-y-2">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-forest">{s.previewHeader}</p>
-                {s.previewLines.map((line) => (
-                  <div key={line.label} className="text-xs border-b last:border-b-0 border-forest/10 pb-1.5 last:pb-0">
-                    <span className="font-semibold text-forest-ink block">{line.label}</span>
-                    <span className="text-forest-ink/72">{line.value}</span>
-                  </div>
-                ))}
               </div>
             </SpotlightTiltCard>
           </CascadeItem>

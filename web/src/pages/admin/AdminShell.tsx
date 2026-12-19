@@ -7,6 +7,7 @@ import {
   Download,
   FileCheck2,
   Lock,
+  Menu,
   Plus,
   RefreshCw,
   ShieldAlert,
@@ -16,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { useMobileShell } from '../../components/mobile/MobileShellContext';
 import { AdminTab } from '../../types/mycircle';
 import { createNestJsApiClient } from '../../services/repositories/nestJsClient';
 import { MetricStrip, ModalDialog, StatusBadge } from '../../components/ui/Primitives';
@@ -107,7 +109,7 @@ const INITIAL_POC_DATA = {
 
 export function AdminShell() {
   const { pushToast, setExperience } = useApp();
-  const [tab, setTab] = useState<AdminTab>('overview');
+  const { menuOpen, setMenuOpen, setAdminTab: setTab, adminTab: tab } = useMobileShell();
   const [staffPersona, setStaffPersona] = useState<StaffRole>('super_admin');
   const [liveMode, setLiveMode] = useState(false);
   const [livePermissions, setLivePermissions] = useState<string[] | null>(null);
@@ -362,25 +364,38 @@ export function AdminShell() {
     { id: 'audit', label: 'Audit Log & Outbox', count: overview.queues.pendingOutbox + overview.queues.failedOutbox },
   ];
 
+  const selectTab = (nextTab: AdminTab) => {
+    setTab(nextTab);
+    setMenuOpen(false);
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-ivory text-forest-ink">
       {/* Top Admin Header */}
       <header className="sticky top-0 z-30 bg-forest-deep text-paper border-b border-amber/30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+        <div className="max-w-7xl mx-auto w-full px-3 sm:px-6 lg:px-8 min-h-16 py-2 sm:py-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Open admin menu"
+              className="lg:hidden p-2 -ml-2 rounded-lg text-paper hover:bg-paper/10"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
             <span className="w-8 h-8 rounded-lg bg-ivory text-forest font-extrabold text-xs flex items-center justify-center">
               MC
             </span>
-            <div>
-              <p className="text-sm font-bold leading-tight">MyCircle Platform Administration</p>
-              <p className="text-[11px] text-paper/70">DOM-023 · DEC-47 Staff RBAC</p>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold leading-tight">MyCircle Platform Administration</p>
+              <p className="truncate text-[11px] text-paper/70">DOM-023 · DEC-47 Staff RBAC</p>
             </div>
-            <StatusBadge tone={liveMode ? 'approved' : 'amber'}>
+            <StatusBadge className="hidden sm:inline-flex" tone={liveMode ? 'approved' : 'amber'}>
               {liveMode ? 'Live PostgreSQL API' : 'Offline POC Mode'}
             </StatusBadge>
           </div>
 
-          <div className="flex items-center gap-2.5 flex-wrap">
+          <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:flex sm:items-center sm:gap-2.5">
             <select
               aria-label="Simulated Staff Persona"
               disabled={liveMode}
@@ -389,7 +404,7 @@ export function AdminShell() {
                 setStaffPersona(e.target.value as StaffRole);
                 pushToast('Staff Persona Switched', `Active role: ${e.target.value}`, 'info');
               }}
-              className="px-3 py-1.5 rounded-lg bg-paper/10 border border-paper/25 text-xs font-semibold text-paper disabled:opacity-60"
+              className="min-w-0 px-2 py-1.5 rounded-lg bg-paper/10 border border-paper/25 text-[11px] font-semibold text-paper disabled:opacity-60 sm:px-3 sm:text-xs"
             >
               <option value="super_admin" className="text-forest-ink">Staff: super_admin</option>
               <option value="trust_safety_officer" className="text-forest-ink">Staff: trust_safety_officer</option>
@@ -401,7 +416,7 @@ export function AdminShell() {
             {liveMode ? (
               <button
                 onClick={disconnectLiveApi}
-                className="px-3 py-1.5 rounded-lg bg-paper/10 border border-paper/25 text-xs font-semibold text-paper hover:bg-paper/20 cursor-pointer"
+                className="min-w-0 px-2 sm:px-3 py-1.5 rounded-lg bg-paper/10 border border-paper/25 text-xs font-semibold text-paper hover:bg-paper/20 cursor-pointer"
               >
                 Disconnect API
               </button>
@@ -409,7 +424,7 @@ export function AdminShell() {
               <button
                 onClick={connectLiveApi}
                 disabled={busy}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber text-forest-ink text-xs font-bold hover:bg-amber/90 cursor-pointer"
+                className="inline-flex min-w-0 items-center justify-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg bg-amber text-forest-ink text-xs font-bold hover:bg-amber/90 cursor-pointer"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${busy ? 'animate-spin' : ''}`} />
                 Connect Live API
@@ -418,13 +433,13 @@ export function AdminShell() {
 
             <button
               onClick={() => setExperience('member')}
-              className="px-3 py-1.5 rounded-lg border border-paper/25 text-xs font-semibold text-paper/85 hover:text-paper cursor-pointer"
+              className="hidden min-w-0 px-2 sm:px-3 py-1.5 rounded-lg border border-paper/25 text-xs font-semibold text-paper/85 hover:text-paper cursor-pointer sm:inline-flex"
             >
               Member Workspace
             </button>
             <button
               onClick={() => setExperience('public')}
-              className="px-3 py-1.5 rounded-lg border border-paper/25 text-xs font-semibold text-paper/85 hover:text-paper cursor-pointer"
+              className="hidden min-w-0 px-2 sm:px-3 py-1.5 rounded-lg border border-paper/25 text-xs font-semibold text-paper/85 hover:text-paper cursor-pointer sm:inline-flex"
             >
               Public Site
             </button>
@@ -434,13 +449,13 @@ export function AdminShell() {
 
       <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Sidebar */}
-        <aside className="lg:col-span-3 space-y-1.5">
+        <aside className="hidden lg:col-span-3 lg:block space-y-1.5">
           {navItems.map((item) => {
             const active = tab === item.id;
             return (
               <button
                 key={item.id}
-                onClick={() => setTab(item.id)}
+                onClick={() => selectTab(item.id)}
                 aria-current={active ? 'page' : undefined}
                 className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
                   active ? 'bg-forest text-paper' : 'bg-paper border border-forest/10 text-forest-ink hover:bg-ivory-warm'
@@ -470,19 +485,19 @@ export function AdminShell() {
         {/* Main Content */}
         <main className="lg:col-span-9 space-y-5">
           {staffPersona === 'unauthorized' ? (
-            <div className="rounded-2xl bg-status-danger-bg border border-red-700/25 p-8 text-center text-status-danger-ink space-y-2">
+            <div className="rounded-xl bg-status-danger-bg border border-red-700/25 p-8 text-center text-status-danger-ink space-y-2">
               <ShieldAlert className="w-8 h-8 mx-auto" />
               <h1 className="font-serif text-2xl font-medium">403 Forbidden — Platform Staff Authorization Required (DEC-47)</h1>
               <p className="text-sm">Member-only accounts cannot access Platform Administration views.</p>
             </div>
           ) : tab === 'audit' && !can('audit.read') ? (
-            <div className="rounded-2xl bg-status-danger-bg border border-red-700/25 p-8 text-center text-status-danger-ink space-y-2">
+            <div className="rounded-xl bg-status-danger-bg border border-red-700/25 p-8 text-center text-status-danger-ink space-y-2">
               <Lock className="w-8 h-8 mx-auto" />
               <h1 className="font-serif text-2xl font-medium">403 Restricted — audit.read Permission Required</h1>
               <p className="text-sm">Your active role ({staffPersona}) does not hold audit.read permission.</p>
             </div>
           ) : liveMode && restrictedViews[tab] ? (
-            <div className="rounded-2xl bg-status-danger-bg border border-red-700/25 p-8 text-center text-status-danger-ink">
+            <div className="rounded-xl bg-status-danger-bg border border-red-700/25 p-8 text-center text-status-danger-ink">
               <h1 className="font-serif text-2xl font-medium">Restricted by Staff RBAC (403 Forbidden)</h1>
             </div>
           ) : (
@@ -509,7 +524,7 @@ export function AdminShell() {
                   />
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="mc-card rounded-2xl p-5 space-y-3">
+                    <div className="mc-card rounded-xl p-5 space-y-3">
                       <h2 className="font-serif text-xl font-medium text-forest-ink">Regulatory &amp; Compliance Gates</h2>
                       <button
                         onClick={() => setModal({ kind: 'gate', id: 'dpa2019' })}
@@ -527,7 +542,7 @@ export function AdminShell() {
                       </button>
                     </div>
 
-                    <div className="mc-card rounded-2xl p-5 space-y-2">
+                    <div className="mc-card rounded-xl p-5 space-y-2">
                       <h2 className="font-serif text-xl font-medium text-forest-ink">Active Staff Session</h2>
                       <p className="text-sm text-forest-ink/75">
                         Role: <strong>{staffPersona}</strong>
@@ -567,7 +582,7 @@ export function AdminShell() {
                       <option value="archived">archived</option>
                     </select>
                   </div>
-                  <div className="mc-card rounded-2xl overflow-x-auto">
+                  <div className="mc-card rounded-xl overflow-x-auto">
                     <table className="w-full text-sm text-left">
                       <thead className="bg-ivory text-xs uppercase text-forest-ink/65 border-b border-forest/10">
                         <tr>
@@ -662,7 +677,7 @@ export function AdminShell() {
                       <option value="member">Member Only</option>
                     </select>
                   </div>
-                  <div className="mc-card rounded-2xl overflow-x-auto">
+                  <div className="mc-card rounded-xl overflow-x-auto">
                     <table className="w-full text-sm text-left">
                       <thead className="bg-ivory text-xs uppercase text-forest-ink/65 border-b border-forest/10">
                         <tr>
@@ -762,7 +777,7 @@ export function AdminShell() {
                       <option value="rejected">rejected</option>
                     </select>
                   </div>
-                  <div className="mc-card rounded-2xl overflow-x-auto">
+                  <div className="mc-card rounded-xl overflow-x-auto">
                     <table className="w-full text-sm text-left">
                       <thead className="bg-ivory text-xs uppercase text-forest-ink/65 border-b border-forest/10">
                         <tr>
@@ -847,7 +862,7 @@ export function AdminShell() {
                       <option value="closed">closed</option>
                     </select>
                   </div>
-                  <div className="mc-card rounded-2xl overflow-x-auto">
+                  <div className="mc-card rounded-xl overflow-x-auto">
                     <table className="w-full text-sm text-left">
                       <thead className="bg-ivory text-xs uppercase text-forest-ink/65 border-b border-forest/10">
                         <tr>
@@ -919,7 +934,7 @@ export function AdminShell() {
                     </div>
                   </div>
 
-                  <div className="mc-card rounded-2xl overflow-x-auto">
+                  <div className="mc-card rounded-xl overflow-x-auto">
                     <table className="w-full text-sm text-left">
                       <thead className="bg-ivory text-xs uppercase text-forest-ink/65 border-b border-forest/10">
                         <tr>
@@ -950,7 +965,7 @@ export function AdminShell() {
                   </div>
 
                   <h2 className="font-serif text-xl font-medium text-forest-ink">Outbox Event Queue</h2>
-                  <div className="mc-card rounded-2xl overflow-x-auto">
+                  <div className="mc-card rounded-xl overflow-x-auto">
                     <table className="w-full text-sm text-left">
                       <thead className="bg-ivory text-xs uppercase text-forest-ink/65 border-b border-forest/10">
                         <tr>
@@ -999,6 +1014,67 @@ export function AdminShell() {
           )}
         </main>
       </div>
+
+      {menuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Admin navigation">
+          <button
+            type="button"
+            aria-label="Close admin menu"
+            onClick={() => setMenuOpen(false)}
+            className="absolute inset-0 bg-forest-ink/45"
+          />
+          <aside className="relative flex h-full w-72 max-w-[85vw] flex-col gap-3 overflow-y-auto bg-paper p-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-forest/10 pb-3">
+              <h2 className="text-sm font-bold text-forest-ink">Platform Administration</h2>
+              <button
+                type="button"
+                aria-label="Close admin menu"
+                onClick={() => setMenuOpen(false)}
+                className="rounded-lg p-2 text-forest-ink hover:bg-forest/8"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            {navItems.map((item) => {
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => selectTab(item.id)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex w-full items-center justify-between rounded-xl px-3.5 py-3 text-left text-sm font-semibold ${
+                    active ? 'bg-forest text-paper' : 'bg-ivory text-forest-ink hover:bg-ivory-warm'
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  {typeof item.count === 'number' && <span>{item.count}</span>}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                setExperience('member');
+              }}
+              className="mt-auto rounded-xl border border-forest/15 px-3.5 py-3 text-left text-sm font-semibold text-forest"
+            >
+              Member Workspace
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                setExperience('public');
+              }}
+              className="rounded-xl border border-forest/15 px-3.5 py-3 text-left text-sm font-semibold text-forest"
+            >
+              Public Site
+            </button>
+          </aside>
+        </div>
+      )}
 
       {/* Slide-Over Detail Drawer */}
       {drawer && (

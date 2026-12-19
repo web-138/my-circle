@@ -52,9 +52,24 @@ export function UnifiedInboxWorkspace() {
   const [threadsError, setThreadsError] = useState<string | null>(null);
 
   useEffect(() => {
-    const client = createNestJsApiClient();
-    if (!client || !apiUser) {
+    if (state.experience === 'public') {
       setThreads([]);
+      setThreadsError(null);
+      setLoadingThreads(false);
+      return;
+    }
+
+    if (!apiUser) {
+      setThreads(INITIAL_UNIFIED_THREADS);
+      setThreadsError(null);
+      setLoadingThreads(false);
+      return;
+    }
+
+    const client = createNestJsApiClient();
+    if (!client) {
+      setThreads([]);
+      setThreadsError('Messaging is unavailable because the API is not configured.');
       setLoadingThreads(false);
       return;
     }
@@ -97,9 +112,10 @@ export function UnifiedInboxWorkspace() {
       })
       .catch((err) => {
         setThreadsError(err instanceof Error ? err.message : 'Failed to load conversations.');
+        setThreads([]);
       })
       .finally(() => setLoadingThreads(false));
-  }, [apiUser]);
+  }, [apiUser, state.experience]);
 
   const [activeFilter, setActiveFilter] = useState<InboxFilter>('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -288,6 +304,20 @@ export function UnifiedInboxWorkspace() {
 
   return (
     <div className="space-y-4" data-testid="unified-inbox-workspace">
+      {!apiUser && state.experience !== 'public' && (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-forest-ink/70">
+          <StatusBadge tone="amber">Reference Data</StatusBadge>
+          <span>Sample conversations for this local demo; messages are not delivered.</span>
+        </div>
+      )}
+      {threadsError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-amber/35 bg-amber-tint/75 px-4 py-3 text-xs text-forest-ink"
+        >
+          Unable to load live conversations: {threadsError}
+        </div>
+      )}
       {/* Category Filters & Search */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
@@ -332,9 +362,11 @@ export function UnifiedInboxWorkspace() {
             mobileShowDetail ? 'hidden lg:block' : 'block'
           }`}
         >
-          {filteredThreads.length === 0 ? (
+          {loadingThreads ? (
+            <div className="p-6 text-center text-xs text-forest-ink/60">Loading conversations...</div>
+          ) : filteredThreads.length === 0 ? (
             <div className="p-6 text-center text-xs text-forest-ink/60">
-              No conversations in this category.
+              {threadsError ? 'Conversations are unavailable right now.' : 'No conversations in this category.'}
             </div>
           ) : (
             filteredThreads.map((thread) => {

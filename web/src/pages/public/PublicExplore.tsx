@@ -113,7 +113,8 @@ function useDiscoverableCircles() {
         if (!active) return;
         setCircles(EXP_DEMO_CIRCLES);
         setFromApi(false);
-        setError((err as Error).message || 'Could not reach backend API; showing reference data.');
+        const reason = err instanceof Error ? err.message : 'Unknown connection error';
+        setError(`Live directory unavailable; showing reference data. (${reason})`);
         setLoading(false);
       });
 
@@ -131,7 +132,7 @@ function useDiscoverableCircles() {
 
 function CircleCardSkeleton() {
   return (
-    <div className="mc-card rounded-2xl overflow-hidden animate-pulse">
+    <div className="mc-card rounded-xl overflow-hidden animate-pulse">
       <div className="h-36 bg-ivory-warm" />
       <div className="p-5 space-y-3">
         <div className="flex justify-between">
@@ -268,7 +269,7 @@ export function PublicExploreHub() {
       <MixedDiscoverFeedSection liveCircles={circles} />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
         {/* Search & Sort Toolbar */}
-        <div className="mc-card rounded-2xl p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+        <div className="mc-card rounded-xl p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-forest-ink/45 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
@@ -309,7 +310,7 @@ export function PublicExploreHub() {
 
         {/* Reflowing Grid or Empty State */}
         {items.length === 0 ? (
-          <div className="mc-card rounded-2xl p-12 text-center space-y-3">
+          <div className="mc-card rounded-xl p-12 text-center space-y-3">
             <p className="font-serif text-xl font-semibold text-forest-ink">No matching ecosystem briefs</p>
             <p className="text-sm text-forest-ink/70">
               Try clearing your search query or switching back to All Briefs.
@@ -578,7 +579,7 @@ export function PublicDiscoverCircles() {
         )}
 
         {/* Search & Privacy Toolbar */}
-        <div className="mc-card rounded-2xl p-4 space-y-3">
+        <div className="mc-card rounded-xl p-4 space-y-3">
           <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-forest-ink/45 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -653,7 +654,7 @@ export function PublicDiscoverCircles() {
             ))}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="mc-card rounded-2xl p-12 text-center space-y-3">
+          <div className="mc-card rounded-xl p-12 text-center space-y-3">
             <p className="font-serif text-xl font-semibold text-forest-ink">No matching circles found</p>
             <p className="text-sm text-forest-ink/70">
               Try clearing your region or category filter to inspect all available circles.
@@ -792,7 +793,7 @@ export function PublicCircleProfile({ slug }: { slug: string }) {
   if (loading) {
     return (
       <PageMotionShell motionKey={`${slug}-loading`} combo="rise" className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <div className="mc-card rounded-3xl overflow-hidden animate-pulse">
+        <div className="mc-card rounded-xl overflow-hidden animate-pulse">
           <div className="h-52 bg-ivory-warm" />
           <div className="p-8 space-y-4">
             <div className="h-6 w-48 rounded bg-ivory-warm" />
@@ -817,7 +818,7 @@ export function PublicCircleProfile({ slug }: { slug: string }) {
           maxWidth="5xl"
         />
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <div className="mc-card rounded-2xl p-8 text-center space-y-4">
+          <div className="mc-card rounded-xl p-8 text-center space-y-4">
             <p className="text-sm text-forest-ink/75">
               Private Circles are excluded from public discovery by design (<code className="font-mono">BR-001</code>).
             </p>
@@ -849,7 +850,7 @@ export function PublicCircleProfile({ slug }: { slug: string }) {
         <span className="text-forest-ink font-semibold">{circle.name}</span>
       </nav>
 
-      <div className="mc-card rounded-3xl overflow-hidden">
+      <div className="mc-card rounded-xl overflow-hidden">
         <CircleCardBannerArt slug={circle.slug} hue={circle.accentHue} code={`${circle.category} · Est. ${circle.foundedYear}`} tall />
 
         <div className="p-6 sm:p-8 space-y-6">
@@ -910,9 +911,9 @@ export function PublicCircleProfile({ slug }: { slug: string }) {
             <motion.div
               initial={{ scale: 0.98, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              className="rounded-2xl bg-amber-tint/70 border border-amber/40 p-6 sm:p-8 text-center space-y-4"
+              className="rounded-xl bg-amber-tint/70 border border-amber/40 p-6 sm:p-8 text-center space-y-4"
             >
-              <div className="w-14 h-14 rounded-2xl bg-forest-deep text-amber flex items-center justify-center mx-auto shadow-md">
+              <div className="w-14 h-14 rounded-xl bg-forest-deep text-amber flex items-center justify-center mx-auto shadow-md">
                 <Lock className="w-7 h-7" />
               </div>
               <h2 className="font-serif text-2xl font-semibold text-forest-ink">
@@ -970,7 +971,7 @@ export function PublicCircleProfile({ slug }: { slug: string }) {
                   </ul>
                 </div>
               </div>
-              <div className="rounded-2xl bg-ivory border border-forest/12 p-5 space-y-4 h-fit">
+              <div className="rounded-xl bg-ivory border border-forest/12 p-5 space-y-4 h-fit">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-amber-ink">Key Circle Terms</h3>
                 <div className="space-y-3 text-sm">
                   <div className="flex justify-between gap-2 pb-2 border-b border-forest/10">

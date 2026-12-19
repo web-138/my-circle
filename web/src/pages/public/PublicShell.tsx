@@ -54,7 +54,7 @@ export function PublicShell() {
     route === '/help' ||
     route === '/contact';
 
-  const isTransparent = isDarkHeroRoute && !scrolled && !mobileMenuOpen && !openMega;
+  const isTransparent = false;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 36);

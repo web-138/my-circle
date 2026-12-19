@@ -5,6 +5,7 @@ import {
   Ban,
   CheckCircle2,
   ClipboardCheck,
+  Clock3,
   EyeOff,
   FileSpreadsheet,
   FolderKanban,
@@ -117,6 +118,9 @@ export function CircleOverviewView() {
   const myRoles = dynamicRoles.length ? dynamicRoles : ['Voting Member'];
   const circleVotes = state.votes.filter((v) => v.circleId === circle.id && v.status === 'Open');
   const circleProjects = state.goalsProjects.filter((g) => g.circleId === circle.id);
+  const recentGovernanceActivity = state.governanceAuditLog
+    .filter((entry) => entry.circleId === circle.id)
+    .slice(0, 5);
 
   return (
     <PageMotionShell motionKey={`circle-ov-${circle.id}`} combo="deckLift" className="space-y-6">
@@ -233,6 +237,39 @@ export function CircleOverviewView() {
           </button>
         </div>
       )}
+
+      <section className="mc-card rounded-2xl p-5 sm:p-6 space-y-4">
+        <div className="flex items-start gap-3">
+          <div className="w-9 h-9 rounded-xl bg-forest-tint text-forest flex items-center justify-center shrink-0">
+            <Clock3 className="w-4 h-4" />
+          </div>
+          <div>
+            <h2 className="font-serif text-xl font-semibold text-forest-ink">Recent governance activity</h2>
+            <p className="text-xs text-forest-ink/65">
+              Circle-level decisions and record changes; individual secret ballot choices are never shown.
+            </p>
+          </div>
+        </div>
+        <DemoBoundaryNotice scope="audit" />
+        {recentGovernanceActivity.length === 0 ? (
+          <p className="text-sm text-forest-ink/65">No governance activity has been recorded for this circle yet.</p>
+        ) : (
+          <div className="divide-y divide-forest/10">
+            {recentGovernanceActivity.map((entry) => (
+              <article key={entry.id} className="py-3 first:pt-0 last:pb-0 space-y-1">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusBadge tone="neutral">{entry.action}</StatusBadge>
+                    <span className="text-xs font-semibold text-forest-ink">{entry.actorName}</span>
+                  </div>
+                  <time className="text-[11px] text-forest-ink/55">{entry.timestamp}</time>
+                </div>
+                <p className="text-xs text-forest-ink/75">{entry.summary}</p>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
     </PageMotionShell>
   );
 }
@@ -375,7 +412,7 @@ export function CircleMoneyLoansView() {
           <div className="rounded-xl p-3.5 bg-ivory border border-forest/15">
             <div className="flex items-center justify-between">
               <span className="font-bold text-forest-ink">3. Reconciled Demo</span>
-              <span className="font-mono font-bold tabular-nums text-emerald-800">{reconciledMatchCount}</span>
+              <span className="font-mono font-bold tabular-nums text-status-approved-ink">{reconciledMatchCount}</span>
             </div>
             <p className="text-[11px] text-forest-ink/65 mt-1">
               Committed with preserved original declaration &amp; duplicate-receipt lock ({duplicateBlockedCount} blocked).
@@ -1152,7 +1189,7 @@ export function CircleDisputesView() {
                               isCurrent
                                 ? 'bg-forest text-paper border-forest'
                                 : isDone
-                                ? 'bg-emerald-50 text-emerald-950 border-emerald-200'
+                                ? 'bg-status-approved-bg text-status-approved-ink border-status-approved-ink/20'
                                 : 'bg-ivory text-forest-ink/55 border-forest/10'
                             }`}
                           >
@@ -1435,12 +1472,12 @@ export function CircleMembersView() {
                       <span className="tabular-nums font-medium">{inv.expiresAt.slice(0, 10)}</span>
                     </p>
                     {inv.redeemedByName && (
-                      <p className="text-[11px] text-emerald-800">
+                      <p className="text-[11px] text-status-approved-ink">
                         Redeemed by {inv.redeemedByName} on {inv.redeemedAt?.slice(0, 10)} (code permanently locked)
                       </p>
                     )}
                     {inv.revokedBy && (
-                      <p className="text-[11px] text-red-800">
+                      <p className="text-[11px] text-status-danger-ink">
                         Revoked by {inv.revokedBy} on {inv.revokedAt?.slice(0, 10)}
                       </p>
                     )}

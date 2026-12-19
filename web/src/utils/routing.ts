@@ -2,6 +2,7 @@ import {
   CircleWorkspaceTab,
   GovernanceTab,
   MemberPersonalTab,
+  PublicRoute,
 } from '../types/mycircle';
 
 export type ParsedMemberRoute =
@@ -19,7 +20,11 @@ export type ParsedMemberRoute =
 
 const PERSONAL_PATH_MAP: Record<string, MemberPersonalTab> = {
   '/home': 'home',
+  '/feed': 'feed',
   '/circles': 'my-circles',
+  '/people': 'people',
+  '/events': 'events',
+  '/merry-go-round': 'merry-go-round',
   '/money': 'my-money',
   '/passport': 'passport',
   '/opportunities': 'opportunities',
@@ -30,8 +35,11 @@ const PERSONAL_PATH_MAP: Record<string, MemberPersonalTab> = {
 
 const PERSONAL_TAB_TO_PATH: Record<MemberPersonalTab, string> = {
   home: '/home',
+  feed: '/feed',
   'my-circles': '/circles',
-  'merry-go-round': '/money',
+  people: '/people',
+  events: '/events',
+  'merry-go-round': '/merry-go-round',
   'my-money': '/money',
   opportunities: '/opportunities',
   skills: '/skills',
@@ -73,6 +81,37 @@ const VALID_GOV_TABS = new Set<GovernanceTab>([
   'minutes',
   'admin',
 ]);
+
+const PUBLIC_EXACT_PATHS = new Set<string>([
+  '/',
+  '/how-it-works',
+  '/explore',
+  '/discover',
+  '/features',
+  '/solutions',
+  '/about',
+  '/trust',
+  '/pricing',
+  '/help',
+  '/contact',
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/privacy',
+  '/terms',
+  '/community-guidelines',
+  '/cookies',
+  '/accessibility',
+  '/support',
+]);
+
+export function parsePublicRoute(pathname: string): PublicRoute | null {
+  const clean = pathname.replace(/\/+$/, '') || '/';
+  if (PUBLIC_EXACT_PATHS.has(clean)) return clean as PublicRoute;
+  if (/^\/solutions\/[^/]+$/.test(clean)) return clean as `/solutions/${string}`;
+  if (/^\/circles\/[^/]+$/.test(clean)) return clean as `/circles/${string}`;
+  return null;
+}
 
 export function parseMemberRoute(pathname: string): ParsedMemberRoute | null {
   const clean = pathname.replace(/\/+$/, '') || '/';
@@ -125,12 +164,24 @@ export function buildMemberPath(route: ParsedMemberRoute): string {
   return `/circles/${encodeURIComponent(route.circleId)}/${segment}`;
 }
 
-export function syncBrowserUrl(path: string, replace = false): void {
+export function syncBrowserUrl(
+  path: string,
+  replace = false,
+  experience: 'public' | 'member' = 'member',
+): void {
   if (typeof window === 'undefined') return;
-  if (window.location.pathname === path) return;
+  const currentState =
+    window.history.state && typeof window.history.state === 'object'
+      ? (window.history.state as Record<string, unknown>)
+      : {};
+  const nextState = { ...currentState, myCircleExperience: experience };
+  if (window.location.pathname === path) {
+    window.history.replaceState(nextState, '', path);
+    return;
+  }
   if (replace) {
-    window.history.replaceState(null, '', path);
+    window.history.replaceState(nextState, '', path);
   } else {
-    window.history.pushState(null, '', path);
+    window.history.pushState(nextState, '', path);
   }
 }

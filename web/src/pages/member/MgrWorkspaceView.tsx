@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  AlertTriangle,
   CheckCircle2,
   Coins,
   Plus,
@@ -10,7 +9,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PageMotionShell } from '../../components/ui/MotionPrimitives';
-import { formatKES, StatusBadge } from '../../components/ui/Primitives';
+import { EmptyState, ErrorState, formatKES, LoadingState, StatusBadge } from '../../components/ui/Primitives';
 import { createNestJsApiClient } from '../../services/repositories/nestJsClient';
 
 interface MgrGroupDto {
@@ -48,6 +47,8 @@ export function MgrWorkspaceView() {
     grossPayoutBasisMinor: number;
     shortfallMinor: number;
   } | null>(null);
+  const [eligibilityLoading, setEligibilityLoading] = useState(false);
+  const [eligibilityError, setEligibilityError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showCreateForm, setShowCreateForm] = useState(false);
@@ -60,6 +61,11 @@ export function MgrWorkspaceView() {
     const client = createNestJsApiClient();
     if (!client || !apiUser) {
       setGroups([]);
+      setError(
+        !client
+          ? 'Backend API is not configured. Configure the API before loading Merry-Go-Round groups.'
+          : 'Sign in to load Merry-Go-Round groups.'
+      );
       setLoading(false);
       return;
     }
@@ -68,15 +74,15 @@ export function MgrWorkspaceView() {
     try {
       const data = await client.listMgrGroups();
       setGroups(data);
-      if (data.length > 0 && !selectedGroupId) {
-        setSelectedGroupId(data[0].id);
-      }
+      setSelectedGroupId((current) =>
+        data.some((group) => group.id === current) ? current : data[0]?.id ?? null
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load Merry-Go-Round groups.');
     } finally {
       setLoading(false);
     }
-  }, [apiUser, selectedGroupId]);
+  }, [apiUser]);
 
   useEffect(() => {
     void loadGroups();
@@ -86,15 +92,41 @@ export function MgrWorkspaceView() {
   const activeCycle = activeGroup?.rotations?.[0]?.cycles?.[0] ?? null;
 
   useEffect(() => {
+    let cancelled = false;
     const client = createNestJsApiClient();
-    if (!client || !activeCycle) {
-      setEligibility(null);
-      return;
+    setEligibility(null);
+    setEligibilityError(null);
+    if (!activeCycle) {
+      setEligibilityLoading(false);
+      return () => {
+        cancelled = true;
+      };
     }
+    if (!client) {
+      setEligibility(null);
+      setEligibilityLoading(false);
+      setEligibilityError('Backend API is not configured; payout eligibility is unavailable.');
+      return () => {
+        cancelled = true;
+      };
+    }
+    setEligibilityLoading(true);
     client
       .getMgrCycleEligibility(activeCycle.id)
-      .then(setEligibility)
-      .catch(() => setEligibility(null));
+      .then((data) => {
+        if (!cancelled) setEligibility(data);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setEligibilityError(err instanceof Error ? err.message : 'Failed to load payout eligibility.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setEligibilityLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [activeCycle]);
 
   const handleCreateGroup = async (e: React.FormEvent) => {
@@ -129,9 +161,16 @@ export function MgrWorkspaceView() {
   };
 
   const handleRequestPayout = async () => {
+    if (isWriteBlocked) {
+      pushToast('Action Blocked', 'Write actions are disabled in your current mode.', 'warning');
+      return;
+    }
     if (!activeCycle) return;
     const client = createNestJsApiClient();
-    if (!client) return;
+    if (!client) {
+      pushToast('API Unavailable', 'Backend API is not configured.', 'warning');
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await client.requestMgrPayout(activeCycle.id, `mgr-payout-${activeCycle.id}-${Date.now()}`);
@@ -146,8 +185,15 @@ export function MgrWorkspaceView() {
 
   const handleApprovePayout = async () => {
     if (!lastPayoutId) return;
+    if (isWriteBlocked) {
+      pushToast('Action Blocked', 'Write actions are disabled in your current mode.', 'warning');
+      return;
+    }
     const client = createNestJsApiClient();
-    if (!client) return;
+    if (!client) {
+      pushToast('API Unavailable', 'Backend API is not configured.', 'warning');
+      return;
+    }
     setSubmitting(true);
     try {
       await client.approveMgrPayout(lastPayoutId, 'Approved via MGR Workspace');
@@ -163,8 +209,8 @@ export function MgrWorkspaceView() {
     <PageMotionShell motionKey="mgr-workspace" className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Merry-Go-Round Workspace</h1>
-          <p className="text-sm text-slate-600">
+          <h1 className="font-serif text-2xl font-semibold text-forest-ink">Merry-Go-Round Workspace</h1>
+          <p className="text-sm text-forest-ink/70">
             Ring-fenced double-entry ledger, M-Pesa reconciliation, and dual-control payouts.
           </p>
         </div>
@@ -172,7 +218,7 @@ export function MgrWorkspaceView() {
           <button
             type="button"
             onClick={() => void loadGroups()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-forest/20 bg-paper px-3 py-2 text-sm font-semibold text-forest-ink hover:bg-ivory"
           >
             <RefreshCw className="h-4 w-4" />
             Refresh
@@ -180,7 +226,8 @@ export function MgrWorkspaceView() {
           <button
             type="button"
             onClick={() => setShowCreateForm((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-forest px-4 py-2 text-sm font-semibold text-paper hover:bg-forest-mid disabled:opacity-50"
+            disabled={isWriteBlocked}
           >
             <Plus className="h-4 w-4" />
             New MGR Group
@@ -191,38 +238,50 @@ export function MgrWorkspaceView() {
       {showCreateForm && (
         <form
           onSubmit={handleCreateGroup}
-          className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4"
+          className="mc-card rounded-2xl p-5 space-y-4"
         >
-          <h2 className="text-base font-semibold text-slate-900">Create Merry-Go-Round Group</h2>
+          <h2 className="font-serif text-xl font-semibold text-forest-ink">Create Merry-Go-Round Group</h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            <input
-              type="text"
-              required
-              value={newGroupName}
-              onChange={(e) => setNewGroupName(e.target.value)}
-              placeholder="Group name (e.g. Kilimani Savings Circle)"
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-            <input
-              type="text"
-              value={newGroupDesc}
-              onChange={(e) => setNewGroupDesc(e.target.value)}
-              placeholder="Description"
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
+            <div className="space-y-1.5">
+              <label htmlFor="mgr-group-name" className="text-xs font-semibold text-forest-ink/70">
+                Group name *
+              </label>
+              <input
+                id="mgr-group-name"
+                type="text"
+                required
+                value={newGroupName}
+                onChange={(e) => setNewGroupName(e.target.value)}
+                placeholder="e.g. Kilimani Savings Circle"
+                className="w-full rounded-xl border border-forest/20 bg-ivory px-3 py-2.5 text-sm text-forest-ink"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="mgr-group-description" className="text-xs font-semibold text-forest-ink/70">
+                Description
+              </label>
+              <input
+                id="mgr-group-description"
+                type="text"
+                value={newGroupDesc}
+                onChange={(e) => setNewGroupDesc(e.target.value)}
+                placeholder="Description"
+                className="w-full rounded-xl border border-forest/20 bg-ivory px-3 py-2.5 text-sm text-forest-ink"
+              />
+            </div>
           </div>
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setShowCreateForm(false)}
-              className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700"
+              className="rounded-xl border border-forest/20 px-3 py-2 text-sm font-semibold text-forest-ink"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={submitting}
-              className="rounded-lg bg-emerald-600 px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
+              disabled={submitting || isWriteBlocked}
+              className="rounded-xl bg-forest px-4 py-2 text-sm font-semibold text-paper disabled:opacity-50"
             >
               {submitting ? 'Creating...' : 'Create Group'}
             </button>
@@ -231,68 +290,102 @@ export function MgrWorkspaceView() {
       )}
 
       {loading ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-          Loading Merry-Go-Round groups from ledger...
-        </div>
+        <LoadingState label="Loading Merry-Go-Round groups from ledger..." />
       ) : error ? (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-700 flex items-center gap-2">
-          <AlertTriangle className="h-5 w-5 shrink-0" />
-          <span>{error}</span>
-        </div>
+        <ErrorState description={error} onRetry={() => void loadGroups()} />
       ) : !activeGroup ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center space-y-2">
-          <Users className="mx-auto h-8 w-8 text-slate-400" />
-          <p className="text-sm font-medium text-slate-800">No Merry-Go-Round groups found</p>
-          <p className="text-xs text-slate-500">Create a new MGR group to provision a ring-fenced pool.</p>
-        </div>
+        <EmptyState
+          title="No Merry-Go-Round groups found"
+          description="Create a new MGR group to provision a ring-fenced pool."
+          icon={Users}
+          action={
+            <button
+              type="button"
+              onClick={() => setShowCreateForm(true)}
+              disabled={isWriteBlocked}
+              className="rounded-xl bg-forest px-4 py-2 text-sm font-semibold text-paper hover:bg-forest-mid disabled:opacity-50"
+            >
+              Create MGR Group
+            </button>
+          }
+        />
       ) : (
         <div className="space-y-6">
+          {groups.length > 1 && (
+            <div className="max-w-md space-y-1.5">
+              <label htmlFor="mgr-group-select" className="text-xs font-semibold uppercase tracking-wide text-forest-ink/65">
+                Merry-Go-Round group
+              </label>
+              <select
+                id="mgr-group-select"
+                value={activeGroup.id}
+                onChange={(event) => {
+                  setSelectedGroupId(event.target.value);
+                  setLastPayoutId(null);
+                }}
+                className="w-full rounded-xl border border-forest/20 bg-paper px-3 py-2.5 text-sm text-forest-ink"
+              >
+                {groups.map((group) => (
+                  <option key={group.id} value={group.id}>{group.name}</option>
+                ))}
+              </select>
+            </div>
+          )}
           <div className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="flex items-center justify-between text-xs text-slate-500">
+            <div className="mc-card rounded-2xl p-4">
+              <div className="flex items-center justify-between text-xs text-forest-ink/60">
                 <span>Active Group</span>
                 <StatusBadge>{activeGroup.status}</StatusBadge>
               </div>
-              <p className="mt-2 text-lg font-bold text-slate-900">{activeGroup.name}</p>
-              <p className="text-xs text-slate-500">
+              <p className="mt-2 text-lg font-bold text-forest-ink">{activeGroup.name}</p>
+              <p className="text-xs text-forest-ink/65">
                 {activeGroup.members?.length ?? 0} / {activeGroup.memberLimit} members ·{' '}
                 {formatKES(Math.round(activeGroup.contributionAmountMinor / 100))} / {activeGroup.frequency}
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="flex items-center justify-between text-xs text-slate-500">
+            <div className="mc-card rounded-2xl p-4">
+              <div className="flex items-center justify-between text-xs text-forest-ink/60">
                 <span>Confirmed Cycle Pool</span>
-                <Coins className="h-4 w-4 text-emerald-600" />
+                <Coins className="h-4 w-4 text-status-approved-ink" />
               </div>
-              <p className="mt-2 text-lg font-bold text-slate-900">
-                {eligibility ? formatKES(Math.round(eligibility.confirmedEligibleMinor / 100)) : 'KES 0'}
+              <p className="mt-2 text-lg font-bold text-forest-ink">
+                {eligibilityLoading
+                  ? 'Loading...'
+                  : eligibility
+                    ? formatKES(Math.round(eligibility.confirmedEligibleMinor / 100))
+                    : activeCycle
+                      ? 'Unavailable'
+                      : 'No active cycle'}
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-forest-ink/65">
                 Threshold: {activeGroup.thresholdPercentage}%
               </p>
+              {eligibilityError && (
+                <p role="alert" className="mt-2 text-xs text-status-danger-ink">{eligibilityError}</p>
+              )}
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="flex items-center justify-between text-xs text-slate-500">
+            <div className="mc-card rounded-2xl p-4">
+              <div className="flex items-center justify-between text-xs text-forest-ink/60">
                 <span>Dual-Control Payout</span>
-                <ShieldCheck className="h-4 w-4 text-indigo-600" />
+                <ShieldCheck className="h-4 w-4 text-amber-ink" />
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
                   type="button"
-                  disabled={!activeCycle || submitting || !eligibility?.eligible}
+                  disabled={!activeCycle || submitting || isWriteBlocked || !eligibility?.eligible}
                   onClick={() => void handleRequestPayout()}
-                  className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                  className="rounded-xl bg-forest px-3 py-2 text-xs font-semibold text-paper disabled:opacity-50"
                 >
                   Request Payout
                 </button>
                 {lastPayoutId && (
                   <button
                     type="button"
-                    disabled={submitting}
+                    disabled={submitting || isWriteBlocked}
                     onClick={() => void handleApprovePayout()}
-                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-xl bg-amber px-3 py-2 text-xs font-semibold text-forest-ink disabled:opacity-50"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     Approve Payout

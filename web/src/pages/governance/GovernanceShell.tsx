@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { useMobileShell } from '../../components/mobile/MobileShellContext';
 import { MyCircleLogo } from '../../components/ui/EditorialArt';
 import { StatusBadge, SystemStateBanner } from '../../components/ui/Primitives';
 import { GovernanceTab } from '../../types/mycircle';
@@ -56,7 +57,7 @@ export function GovernanceShell({ embedded = false }: { embedded?: boolean }) {
     startJourney,
   } = useApp();
 
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const { menuOpen: mobileNavOpen, setMenuOpen: setMobileNavOpen } = useMobileShell();
 
   const circle = state.circles.find((c) => c.id === state.activeCircleId) ?? state.circles[0];
   const roles = activePersona.rolesByCircle[circle.id] ?? ['Voting Member'];
@@ -179,7 +180,11 @@ export function GovernanceShell({ embedded = false }: { embedded?: boolean }) {
   if (embedded) {
     return (
       <div className="space-y-5">
-        <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-paper border border-forest/12 overflow-x-auto">
+        <div
+          role="tablist"
+          aria-label="Governance sections"
+          className="flex flex-nowrap items-center gap-1.5 p-1.5 rounded-xl bg-paper border border-forest/12 max-w-full overflow-x-auto overscroll-x-contain"
+        >
           {GOV_NAV.map((item) => {
             const Icon = item.icon;
             const active = state.governanceTab === item.id;
@@ -187,8 +192,10 @@ export function GovernanceShell({ embedded = false }: { embedded?: boolean }) {
               <button
                 key={item.id}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 onClick={() => openGovernanceSuite(state.activeCircleId, item.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                className={`inline-flex shrink-0 items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                   active
                     ? 'bg-forest text-paper shadow-xs'
                     : 'text-forest-ink/75 hover:bg-forest/8 hover:text-forest-ink'

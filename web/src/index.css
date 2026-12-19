@@ -3,9 +3,9 @@
 @theme {
   /* MyCircle Approved Brand Palette */
   --color-forest: #174C3C;
-  --color-forest-deep: #0F3529;
-  --color-forest-ink: #0B261E;
-  --color-forest-mid: #1F614D;
+  --color-forest-deep: #10372b;
+  --color-forest-ink: #17231f;
+  --color-forest-mid: #23634f;
   --color-forest-tint: #E9F0ED;
   --color-forest-soft: #E6F2EC;
 
@@ -14,9 +14,9 @@
   --color-paper: #FCFBF8;
 
   --color-amber: #C79A52;
-  --color-amber-ink: #7A5618;
+  --color-amber-ink: #6e4e1a;
   --color-amber-deep: #875E1D;
-  --color-amber-tint: #FBF5E8;
+  --color-amber-tint: #f6efe2;
 
   /* Semantic WCAG AA Status Colors */
   --color-status-approved-bg: #E6F4EC;

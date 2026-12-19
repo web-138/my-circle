@@ -103,7 +103,7 @@ export const INITIAL_UNIFIED_THREADS: UnifiedThread[] = [
     category: 'Circle',
     title: 'Kilimani Builders Collective · General Group',
     participantsLabel: '42 Circle Members · Group Chat',
-    unreadCount: 3,
+    unreadCount: 1,
     lastTimestamp: '18m ago',
     authorizedOnly: true,
     messages: [
@@ -156,7 +156,7 @@ export const INITIAL_UNIFIED_THREADS: UnifiedThread[] = [
     category: 'Opportunity',
     title: 'Solar Borehole EPC Tender · Q&A',
     participantsLabel: 'Opportunity Thread · Rift Valley Agri Co-op',
-    unreadCount: 1,
+    unreadCount: 0,
     lastTimestamp: '1h ago',
     messages: [
       {
@@ -174,7 +174,7 @@ export const INITIAL_UNIFIED_THREADS: UnifiedThread[] = [
     category: 'Request',
     title: 'SunGrid Kenya · Bulk Solar Quote',
     participantsLabel: 'Message Request · External Business',
-    unreadCount: 1,
+    unreadCount: 0,
     lastTimestamp: '3h ago',
     isRequest: true,
     messages: [
