@@ -1,0 +1,11 @@
+name: Research / Spike
+description: Timeboxed investigation, validation, or architectural spike
+title: "[RESEARCH] "
+labels: ["question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Research Question & Expected Output
+    validations:
+      required: true

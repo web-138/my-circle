@@ -1,0 +1,17 @@
+name: Bug Report
+description: Report a functional, UI, or mobile responsiveness defect
+title: "[BUG] "
+labels: ["bug"]
+body:
+  - type: input
+    id: domain
+    attributes:
+      label: Product Domain (MC-01..MC-18)
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce & Expected vs Actual Behaviour
+    validations:
+      required: true
