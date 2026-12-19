@@ -524,3 +524,135 @@ export function PublicPageHero({
     </section>
   );
 }
+
+
+/**
+ * Standardised Empty, Loading, Error, 403 Access Denied, and 404 Not Found
+ * state primitives shared across all 5 MyCircle environments.
+ */
+export function EmptyState({
+  title,
+  description,
+  action,
+  icon: Icon = Compass,
+}: {
+  title: string;
+  description: string;
+  action?: React.ReactNode;
+  icon?: React.ComponentType<{ className?: string }>;
+}) {
+  return (
+    <div className="mc-card rounded-xl p-8 text-center flex flex-col items-center justify-center gap-3">
+      <div className="w-11 h-11 rounded-full bg-forest-tint text-forest flex items-center justify-center">
+        <Icon className="w-5 h-5" />
+      </div>
+      <h3 className="text-lg font-semibold text-forest-ink">{title}</h3>
+      <p className="text-sm text-forest-ink/70 max-w-md">{description}</p>
+      {action && <div className="mt-2">{action}</div>}
+    </div>
+  );
+}
+
+export function LoadingState({ label = 'Loading…' }: { label?: string }) {
+  return (
+    <div
+      className="mc-card rounded-xl p-8 flex flex-col items-center justify-center gap-3 text-forest-ink/70"
+      role="status"
+      aria-live="polite"
+    >
+      <div className="w-6 h-6 rounded-full border-2 border-forest/20 border-t-forest animate-spin motion-reduce:animate-none" />
+      <span className="text-sm font-medium">{label}</span>
+    </div>
+  );
+}
+
+export function ErrorState({
+  title = 'Something went wrong',
+  description,
+  onRetry,
+}: {
+  title?: string;
+  description: string;
+  onRetry?: () => void;
+}) {
+  return (
+    <div className="mc-card rounded-xl p-6 border-red-700/25 bg-status-danger-bg/40 flex flex-col gap-3" role="alert">
+      <div className="flex items-center gap-2 text-status-danger-ink font-semibold text-sm">
+        <AlertTriangle className="w-4 h-4 shrink-0" />
+        <span>{title}</span>
+      </div>
+      <p className="text-sm text-forest-ink/80">{description}</p>
+      {onRetry && (
+        <div>
+          <button
+            type="button"
+            onClick={onRetry}
+            className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-forest text-paper hover:bg-forest-deep transition-colors"
+          >
+            Try Again
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function AccessDeniedState({
+  message = 'You do not have permission to access this area.',
+  onReturn,
+  returnLabel = 'Return Safely',
+}: {
+  message?: string;
+  onReturn?: () => void;
+  returnLabel?: string;
+}) {
+  return (
+    <div className="mc-card rounded-xl p-6 max-w-xl mx-auto border-amber/50 flex flex-col gap-3" role="alert">
+      <StatusBadge tone="danger">403 Forbidden</StatusBadge>
+      <h2 className="text-xl font-semibold text-forest-ink">Access Restricted</h2>
+      <p className="text-sm text-forest-ink/75">{message}</p>
+      {onReturn && (
+        <div>
+          <button
+            type="button"
+            onClick={onReturn}
+            className="px-4 py-2 rounded-lg text-xs font-semibold bg-forest text-paper hover:bg-forest-deep transition-colors"
+          >
+            {returnLabel}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function NotFoundState({
+  title = 'Page Not Found',
+  message = 'The requested resource could not be found.',
+  onReturn,
+  returnLabel = 'Return',
+}: {
+  title?: string;
+  message?: string;
+  onReturn?: () => void;
+  returnLabel?: string;
+}) {
+  return (
+    <div className="mc-card rounded-xl p-6 max-w-xl mx-auto flex flex-col gap-3">
+      <StatusBadge tone="neutral">404 Not Found</StatusBadge>
+      <h2 className="text-xl font-semibold text-forest-ink">{title}</h2>
+      <p className="text-sm text-forest-ink/75">{message}</p>
+      {onReturn && (
+        <div>
+          <button
+            type="button"
+            onClick={onReturn}
+            className="px-4 py-2 rounded-lg text-xs font-semibold bg-forest text-paper hover:bg-forest-deep transition-colors"
+          >
+            {returnLabel}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
