@@ -41,6 +41,7 @@ import {
 } from '../../components/ui/Primitives';
 import { CeremonialBackdropSVG } from '../../components/ui/EditorialArt';
 import { CircleInviteRole, GoalProjectItem, StatementMatchStage } from '../../types/mycircle';
+import { hasCircleCapability } from '../../utils/permissions';
 import {
   canIssuerAssignRole,
   canPersonaIssueAnyInvite,
@@ -62,7 +63,7 @@ function CircleSectionHeader({
   const { state, activePersona, enterMemberWorkspace, openCircleWorkspace } = useApp();
   const circle = state.circles.find((c) => c.id === state.activeCircleId) ?? state.circles[0];
   const dynamicRoles = getEffectiveCircleRoles(state, activePersona.id, circle.id);
-  const myRoles = dynamicRoles.length ? dynamicRoles : activePersona.rolesByCircle[circle.id] ?? ['Voting Member'];
+  const myRoles = dynamicRoles;
 
   return (
     <div className="space-y-3">
@@ -95,7 +96,7 @@ function CircleSectionHeader({
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-semibold text-paper/80">{circle.name}</span>
                 <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-amber/25 text-[#E2BA78]">
-                  Role: {myRoles.join(' · ')}
+                  Role: {myRoles.length ? myRoles.join(' · ') : 'No assigned role'}
                 </span>
                 {circle.status === 'Archived' && <StatusBadge tone="neutral">Archived</StatusBadge>}
               </div>
@@ -115,7 +116,7 @@ export function CircleOverviewView() {
   const { state, activePersona, openCircleWorkspace, openGovernanceSuite } = useApp();
   const circle = state.circles.find((c) => c.id === state.activeCircleId) ?? state.circles[0];
   const dynamicRoles = getEffectiveCircleRoles(state, activePersona.id, circle.id);
-  const myRoles = dynamicRoles.length ? dynamicRoles : ['Voting Member'];
+  const myRoles = dynamicRoles;
   const circleVotes = state.votes.filter((v) => v.circleId === circle.id && v.status === 'Open');
   const circleProjects = state.goalsProjects.filter((g) => g.circleId === circle.id);
   const recentGovernanceActivity = state.governanceAuditLog
@@ -133,7 +134,7 @@ export function CircleOverviewView() {
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge tone="amber">{circle.ruleVersion}</StatusBadge>
               <StatusBadge tone={circle.status === 'Archived' ? 'neutral' : 'approved'}>{circle.status}</StatusBadge>
-              <span className="text-xs text-paper/75">Your Roles: <strong className="text-paper">{myRoles.join(' · ')}</strong></span>
+              <span className="text-xs text-paper/75">Your Roles: <strong className="text-paper">{myRoles.length ? myRoles.join(' · ') : 'No assigned role'}</strong></span>
             </div>
             <h1 className="font-serif text-3xl sm:text-4xl font-semibold">{circle.name}</h1>
             <p className="text-sm text-paper/80 max-w-2xl">{circle.description}</p>
@@ -286,6 +287,7 @@ export function CircleMoneyLoansView() {
     isWriteBlocked,
   } = useApp();
   const circle = state.circles.find((c) => c.id === state.activeCircleId) ?? state.circles[0];
+  const circleRoles = getEffectiveCircleRoles(state, activePersona.id, circle.id);
   const entries = state.ledger.filter((l) => l.circleId === circle.id);
   const loans = state.loans.filter((l) => l.circleId === circle.id);
   const circleMatchRows = state.statementMatchRows.filter((r) => r.circleId === circle.id);
@@ -307,7 +309,7 @@ export function CircleMoneyLoansView() {
       ? circleMatchRows.filter((r) => r.confidence === 'Duplicate Already Reconciled')
       : circleMatchRows.filter((r) => r.stage === stageFilter);
 
-  const canReconcile = activePersona.permissions.canReconcileMoney;
+  const canReconcile = hasCircleCapability(circleRoles, 'circle:reconcile', circle);
 
   const handleIngestStatement = async () => {
     if (!rawStatement.trim()) return;
@@ -737,8 +739,9 @@ export function CircleMoneyLoansView() {
 export function CircleWelfareView() {
   const { state, activePersona, submitWelfareRequest, advanceWelfareStatus, isWriteBlocked } = useApp();
   const circle = state.circles.find((c) => c.id === state.activeCircleId) ?? state.circles[0];
+  const circleRoles = getEffectiveCircleRoles(state, activePersona.id, circle.id);
   const requests = state.welfareRequests.filter((w) => w.circleId === circle.id);
-  const canReview = activePersona.permissions.canReviewWelfare;
+  const canReview = hasCircleCapability(circleRoles, 'circle:welfare:review', circle);
 
   const [openModal, setOpenModal] = useState(false);
   const [cat, setCat] = useState<'Medical Support' | 'Bereavement' | 'Emergency Relocation' | 'Education Hardship'>('Medical Support');
@@ -1040,6 +1043,7 @@ export function CircleDisputesView() {
     isWriteBlocked,
   } = useApp();
   const circle = state.circles.find((c) => c.id === state.activeCircleId) ?? state.circles[0];
+  const circleRoles = getEffectiveCircleRoles(state, activePersona.id, circle.id);
   const disputes = state.disputes.filter((d) => d.circleId === circle.id);
   const dossiers = state.mediationDossiers.filter((d) => d.circleId === circle.id);
 
@@ -1057,10 +1061,7 @@ export function CircleDisputesView() {
     'Settled / Closed',
   ] as const;
 
-  const canFacilitate =
-    activePersona.permissions.canReviewProposals ||
-    activePersona.permissions.canReviewWelfare ||
-    activePersona.permissions.canManageElections;
+  const canFacilitate = hasCircleCapability(circleRoles, 'circle:disputes:review', circle);
 
   return (
     <PageMotionShell motionKey={`circle-disp-${circle.id}`} combo="rise" className="space-y-6">
@@ -1360,6 +1361,7 @@ export function CircleMembersView() {
   } = useApp();
   const circle = state.circles.find((c) => c.id === state.activeCircleId) ?? state.circles[0];
   const p = state.privacy;
+  const circleRoles = getEffectiveCircleRoles(state, activePersona.id, circle.id);
 
   const [issueOpen, setIssueOpen] = useState(false);
   const [targetContact, setTargetContact] = useState('');
@@ -1367,7 +1369,9 @@ export function CircleMembersView() {
   const [expiresHours, setExpiresHours] = useState('72');
 
   const circleInvites = state.circleInviteCodes.filter((ic) => ic.circleId === circle.id);
-  const officerCanIssue = canPersonaIssueAnyInvite(activePersona);
+  const officerCanIssue =
+    canPersonaIssueAnyInvite(activePersona, circleRoles) &&
+    hasCircleCapability(circleRoles, 'circle:members:invite', circle);
 
   const handleIssueInvite = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1397,7 +1401,7 @@ export function CircleMembersView() {
         </div>
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
           <button
-            disabled={isWriteBlocked}
+            disabled={isWriteBlocked || !officerCanIssue}
             onClick={() => setIssueOpen(true)}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-forest text-paper text-xs font-bold hover:bg-forest-mid disabled:opacity-50 cursor-pointer"
           >
@@ -1483,7 +1487,7 @@ export function CircleMembersView() {
                     )}
                   </div>
 
-                  {effectiveStatus === 'Active' && (
+                  {effectiveStatus === 'Active' && officerCanIssue && (
                     <button
                       disabled={isWriteBlocked}
                       onClick={() => revokeCircleInvite(inv.id)}
@@ -1590,7 +1594,7 @@ export function CircleMembersView() {
                 className="w-full px-3 py-2.5 rounded-xl bg-ivory border border-forest/20 text-sm"
               >
                 {INVITE_ROLE_OPTIONS.map((roleOpt) => {
-                  const permitted = officerCanIssue && canIssuerAssignRole(activePersona, roleOpt);
+                  const permitted = officerCanIssue && canIssuerAssignRole(activePersona, roleOpt, circleRoles);
                   return (
                     <option key={roleOpt} value={roleOpt}>
                       {roleOpt} {permitted ? '✓ Permitted' : '⊘ Exceeds Authority'}
@@ -1616,7 +1620,7 @@ export function CircleMembersView() {
             </div>
           </div>
 
-          {!canIssuerAssignRole(activePersona, assignedRole) && (
+          {!canIssuerAssignRole(activePersona, assignedRole, circleRoles) && (
             <div className="rounded-xl bg-amber-tint/70 border border-amber/35 p-3 text-xs text-forest-ink flex items-start gap-2">
               <AlertTriangle className="w-4 h-4 text-amber-ink shrink-0 mt-0.5" />
               <span>

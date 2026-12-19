@@ -38,6 +38,10 @@ export function MgrWorkspaceView() {
 
   const [groups, setGroups] = useState<MgrGroupDto[]>([]);
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
+  const [selectedCycleId, setSelectedCycleId] = useState<string | null>(null);
+  const [obligations, setObligations] = useState<any[]>([]);
+  const [payouts, setPayouts] = useState<any[]>([]);
+  const [contributionAmountKes, setContributionAmountKes] = useState('');
   const [eligibility, setEligibility] = useState<{
     targetAmountMinor: number;
     thresholdPercentage: number;
@@ -89,7 +93,8 @@ export function MgrWorkspaceView() {
   }, [loadGroups]);
 
   const activeGroup = groups.find((g) => g.id === selectedGroupId) ?? groups[0] ?? null;
-  const activeCycle = activeGroup?.rotations?.[0]?.cycles?.[0] ?? null;
+  const cycles = activeGroup?.rotations?.[0]?.cycles ?? [];
+  const activeCycle = cycles.find((c) => c.id === selectedCycleId) ?? cycles[0] ?? null;
 
   useEffect(() => {
     let cancelled = false;

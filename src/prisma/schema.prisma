@@ -8,30 +8,36 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum DiscoverContentType {
+  reel
+  announcement
+}
+
 // ==========================================
 // PHASE 1: Core Community Infrastructure
 // ==========================================
 
 model User {
-  id             String   @id @default(uuid())
-  firebaseUid    String   @unique @map("firebase_uid")
-  phone          String?
-  email          String?  @unique
-  displayName    String   @map("display_name")
-  locale         String   @default("en")
-  isMinor        Boolean  @default(false) @map("is_minor")
-  guardianUserId String?  @map("guardian_user_id")
+  id                  String   @id @default(uuid())
+  firebaseUid         String   @unique @map("firebase_uid")
+  phone               String?
+  email               String?  @unique
+  displayName         String   @map("display_name")
+  locale              String   @default("en")
+  isMinor             Boolean  @default(false) @map("is_minor")
+  guardianUserId      String?  @map("guardian_user_id")
   discoverable        Boolean  @default(false)
   passkeyEnrolled     Boolean  @default(false) @map("passkey_enrolled")
   interestsJson       Json     @default("[]") @map("interests_json")
   onboardingStep      String   @default("welcome") @map("onboarding_step")
   onboardingCompleted Boolean  @default(false) @map("onboarding_completed")
   platformRole        String?  @map("platform_role")
-  staffPermissions Json    @default("[]") @map("staff_permissions")
-  createdAt       DateTime @default(now()) @map("created_at")
+  staffPermissions    Json     @default("[]") @map("staff_permissions")
+  createdAt           DateTime @default(now()) @map("created_at")
 
   memberships          CircleMembership[]
   verificationRequests VerificationRequest[]
+  discoverContent      DiscoverContent[]     @relation("DiscoverContentAuthor")
 
   @@map("users")
 }
@@ -46,13 +52,14 @@ model Circle {
   status     String   @default("active")
   createdAt  DateTime @default(now()) @map("created_at")
 
-  memberships   CircleMembership[]
-  roles         Role[]
-  announcements Announcement[]
-  invitations   Invitation[]
-  subscription  Subscription?
-  sourceConns   CircleConnection[] @relation("SourceCircle")
-  targetConns   CircleConnection[] @relation("TargetCircle")
+  memberships     CircleMembership[]
+  roles           Role[]
+  announcements   Announcement[]
+  invitations     Invitation[]
+  subscription    Subscription?
+  sourceConns     CircleConnection[] @relation("SourceCircle")
+  targetConns     CircleConnection[] @relation("TargetCircle")
+  discoverContent DiscoverContent[]
 
   @@map("circles")
 }
@@ -74,11 +81,11 @@ model CircleMembership {
 }
 
 model Role {
-  id              String   @id @default(uuid())
-  circleId        String   @map("circle_id")
+  id              String  @id @default(uuid())
+  circleId        String  @map("circle_id")
   name            String
-  isCore          Boolean  @default(false) @map("is_core")
-  permissionsJson Json     @default("[]") @map("permissions_json")
+  isCore          Boolean @default(false) @map("is_core")
+  permissionsJson Json    @default("[]") @map("permissions_json")
 
   circle      Circle           @relation(fields: [circleId], references: [id])
   memberships MembershipRole[]
@@ -125,6 +132,31 @@ model Announcement {
   circle Circle @relation(fields: [circleId], references: [id])
 
   @@map("announcements")
+}
+
+model DiscoverContent {
+  id            String              @id @default(uuid())
+  circleId      String              @map("circle_id")
+  authorUserId  String              @map("author_user_id")
+  type          DiscoverContentType
+  title         String
+  subtitle      String?
+  summary       String
+  categoryLabel String              @map("category_label")
+  tags          Json                @default("[]")
+  region        String
+  mediaUrl      String?             @map("media_url")
+  durationSec   Int?                @map("duration_sec")
+  status        String              @default("published")
+  createdAt     DateTime            @default(now()) @map("created_at")
+  updatedAt     DateTime            @updatedAt @map("updated_at")
+
+  circle Circle @relation(fields: [circleId], references: [id])
+  author User   @relation("DiscoverContentAuthor", fields: [authorUserId], references: [id])
+
+  @@index([status, createdAt])
+  @@index([circleId, createdAt])
+  @@map("discover_content")
 }
 
 model Invitation {
@@ -191,7 +223,7 @@ model PaymentIntent {
   id             String   @id @default(uuid())
   circleId       String   @map("circle_id")
   userId         String   @map("user_id")
-  provider       String   // mpesa | airtel | bank | card
+  provider       String // mpesa | airtel | bank | card
   idempotencyKey String   @unique @map("idempotency_key")
   amountKes      Int      @map("amount_kes")
   status         String   @default("pending") // pending | verified | failed
@@ -264,14 +296,14 @@ model Vote {
 }
 
 model Dispute {
-  id              String   @id @default(uuid())
-  circleId        String   @map("circle_id")
-  filedByUserId   String   @map("filed_by_user_id")
-  againstUserId   String?  @map("against_user_id")
-  reviewerUserId  String?  @map("reviewer_user_id") // BR-007: != filedByUserId & != againstUserId
-  summary         String
-  status          String   @default("intake") // intake | mediation | resolved | appealed
-  createdAt       DateTime @default(now()) @map("created_at")
+  id             String   @id @default(uuid())
+  circleId       String   @map("circle_id")
+  filedByUserId  String   @map("filed_by_user_id")
+  againstUserId  String?  @map("against_user_id")
+  reviewerUserId String?  @map("reviewer_user_id") // BR-007: != filedByUserId & != againstUserId
+  summary        String
+  status         String   @default("intake") // intake | mediation | resolved | appealed
+  createdAt      DateTime @default(now()) @map("created_at")
 
   @@map("disputes")
 }
@@ -336,7 +368,7 @@ model Notification {
   id        String   @id @default(uuid())
   userId    String   @map("user_id")
   circleId  String?  @map("circle_id")
-  category  String   // financial | governance | security | general
+  category  String // financial | governance | security | general
   title     String
   read      Boolean  @default(false)
   createdAt DateTime @default(now()) @map("created_at")
@@ -345,12 +377,12 @@ model Notification {
 }
 
 model CollectiveOrder {
-  id         String   @id @default(uuid())
-  circleId   String   @map("circle_id")
-  supplier   String
-  totalKes   Int      @map("total_kes")
-  status     String   @default("proposed")
-  createdAt  DateTime @default(now()) @map("created_at")
+  id        String   @id @default(uuid())
+  circleId  String   @map("circle_id")
+  supplier  String
+  totalKes  Int      @map("total_kes")
+  status    String   @default("proposed")
+  createdAt DateTime @default(now()) @map("created_at")
 
   @@map("collective_orders")
 }
@@ -421,15 +453,15 @@ model StatementBatch {
 }
 
 model StatementMatchRow {
-  id           String   @id @default(uuid())
-  batchId      String   @map("batch_id")
-  circleId     String   @map("circle_id")
-  refCode      String   @map("ref_code")
-  amountKes    Int      @map("amount_kes")
-  stage        String   @default("staged") // staged | reviewed | committed
-  approved     Boolean  @default(false)
-  treasurerNote String? @map("treasurer_note")
-  createdAt    DateTime @default(now()) @map("created_at")
+  id            String   @id @default(uuid())
+  batchId       String   @map("batch_id")
+  circleId      String   @map("circle_id")
+  refCode       String   @map("ref_code")
+  amountKes     Int      @map("amount_kes")
+  stage         String   @default("staged") // staged | reviewed | committed
+  approved      Boolean  @default(false)
+  treasurerNote String?  @map("treasurer_note")
+  createdAt     DateTime @default(now()) @map("created_at")
 
   batch StatementBatch @relation(fields: [batchId], references: [id])
 
@@ -449,45 +481,45 @@ model ReconciledReceipt {
 }
 
 model ConstitutionVersion {
-  id              String   @id @default(uuid())
-  circleId        String   @map("circle_id")
+  id              String    @id @default(uuid())
+  circleId        String    @map("circle_id")
   version         Int
-  status          String   @default("draft") // draft | adopted (immutable once adopted)
-  noticeDays      Int      @default(14) @map("notice_days")
-  frameworkLabel  String   @default("Kenyan Chama Standard") @map("framework_label")
-  clausesJson     Json     @default("[]") @map("clauses_json")
-  adoptionSummary String?  @map("adoption_summary")
+  status          String    @default("draft") // draft | adopted (immutable once adopted)
+  noticeDays      Int       @default(14) @map("notice_days")
+  frameworkLabel  String    @default("Kenyan Chama Standard") @map("framework_label")
+  clausesJson     Json      @default("[]") @map("clauses_json")
+  adoptionSummary String?   @map("adoption_summary")
   adoptedAt       DateTime? @map("adopted_at")
-  createdAt       DateTime @default(now()) @map("created_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
 
   @@unique([circleId, version])
   @@map("constitution_versions")
 }
 
 model MeetingMinutes {
-  id           String   @id @default(uuid())
-  circleId     String   @map("circle_id")
-  meetingId    String   @map("meeting_id")
-  stage        String   @default("draft") // draft | reviewed | locked
-  sectionsJson Json     @default("[]") @map("sections_json")
-  amendments   Json     @default("[]")
+  id           String    @id @default(uuid())
+  circleId     String    @map("circle_id")
+  meetingId    String    @map("meeting_id")
+  stage        String    @default("draft") // draft | reviewed | locked
+  sectionsJson Json      @default("[]") @map("sections_json")
+  amendments   Json      @default("[]")
   lockedAt     DateTime? @map("locked_at")
-  createdAt    DateTime @default(now()) @map("created_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
 
   @@map("meeting_minutes")
 }
 
 model DispatchedSittingNotice {
-  id               String   @id @default(uuid())
-  circleId         String   @map("circle_id")
-  meetingId        String   @map("meeting_id")
-  noticeType       String   @map("notice_type")
-  channel          String
-  language         String   @default("en")
-  daysBeforeSitting Int     @map("days_before_sitting")
-  previewText      String   @map("preview_text")
-  dispatchedBy     String   @map("dispatched_by")
-  createdAt        DateTime @default(now()) @map("created_at")
+  id                String   @id @default(uuid())
+  circleId          String   @map("circle_id")
+  meetingId         String   @map("meeting_id")
+  noticeType        String   @map("notice_type")
+  channel           String
+  language          String   @default("en")
+  daysBeforeSitting Int      @map("days_before_sitting")
+  previewText       String   @map("preview_text")
+  dispatchedBy      String   @map("dispatched_by")
+  createdAt         DateTime @default(now()) @map("created_at")
 
   @@map("dispatched_sitting_notices")
 }
@@ -528,22 +560,21 @@ model MediationDossier {
   @@map("mediation_dossiers")
 }
 
-
 // ==========================================
 // PHASE 2A: Double-Entry Financial Ledger & Merry-Go-Round (MYCIRCLE-MGR-PRD-001)
 // All monetary values are integer minor units (KES cents: KES 1,000 = 100,000)
 // ==========================================
 
 model LedgerAccount {
-  id           String   @id @default(uuid())
-  code         String   @unique
-  name         String
-  category     String   // personal_wallet | normal_savings | merry_go_round | welfare | group_reserve | project_funds | provider_clearing | fee_income
-  ownerUserId  String?  @map("owner_user_id")
-  mgrGroupId   String?  @map("mgr_group_id")
-  currency     String   @default("KES")
-  status       String   @default("active")
-  createdAt    DateTime @default(now()) @map("created_at")
+  id          String   @id @default(uuid())
+  code        String   @unique
+  name        String
+  category    String // personal_wallet | normal_savings | merry_go_round | welfare | group_reserve | project_funds | provider_clearing | fee_income
+  ownerUserId String?  @map("owner_user_id")
+  mgrGroupId  String?  @map("mgr_group_id")
+  currency    String   @default("KES")
+  status      String   @default("active")
+  createdAt   DateTime @default(now()) @map("created_at")
 
   entries LedgerEntry[]
 
@@ -693,7 +724,7 @@ model MgrObligation {
 
 model PaymentTransaction {
   id                   String    @id @default(uuid())
-  provider             String    // mpesa | wallet | bank
+  provider             String // mpesa | wallet | bank
   providerReference    String    @map("provider_reference")
   internalReference    String    @unique @map("internal_reference")
   payerUserId          String    @map("payer_user_id")
@@ -749,7 +780,7 @@ model MgrPayoutApproval {
   id             String   @id @default(uuid())
   payoutId       String   @map("payout_id")
   approverUserId String   @map("approver_user_id")
-  decision       String   // approved | rejected
+  decision       String // approved | rejected
   reason         String?
   createdAt      DateTime @default(now()) @map("created_at")
 
@@ -776,17 +807,17 @@ model MgrDispute {
 }
 
 model MessagingThread {
-  id                String             @id @default(cuid())
-  category          String             @default("Personal")
-  title             String
-  participantIds    String[]
-  confidential      Boolean            @default(false)
-  requestStatus     String             @default("accepted")
-  blockedByUserIds  String[]           @default([])
-  createdAt         DateTime           @default(now())
-  updatedAt         DateTime           @updatedAt
-  messages          MessagingMessage[]
-  reports           MessagingReport[]
+  id               String             @id @default(cuid())
+  category         String             @default("Personal")
+  title            String
+  participantIds   String[]
+  confidential     Boolean            @default(false)
+  requestStatus    String             @default("accepted")
+  blockedByUserIds String[]           @default([])
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  messages         MessagingMessage[]
+  reports          MessagingReport[]
 }
 
 model MessagingMessage {

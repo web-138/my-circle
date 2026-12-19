@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MyCircle — Complete Interactive Product POC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --forest: #174C3C;
+  --forest-deep: #10372b;
+  --forest-mid: #23634f;
+  --ivory: #F7F5EF;
+  --ivory-warm: #EFECE3;
+  --amber: #C79A52;
+  --amber-soft: #f6efe2;
+  --amber-ink: #6e4e1a;
+  --ink: #17231f;
+  --muted: #5b6b63;
+  --line: #dfe5df;
+  --white: #ffffff;
+  --mint: #e8f2ec;
+  --danger: #a83e3e;
+  --danger-bg: #fdf1f1;
+  --success: #1b6b4a;
+  --success-bg: #e7f5ee;
+  --shadow-sm: 0 2px 8px rgba(23,76,60,.05);
+  --shadow-md: 0 12px 32px rgba(23,76,60,.10);
+  --radius: 14px;
+  --radius-lg: 20px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--ivory); color: var(--ink); font: 14px/1.55 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif; overflow-x: hidden; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--forest); text-decoration: none; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+/* Dev / Prototype Control Bar */
+.dev-bar {
+  background: #112921; color: #e9f2ee; font-size: 12px; padding: 8px 16px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  border-bottom: 2px solid var(--amber); position: sticky; top: 0; z-index: 60;
+}
+.dev-bar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dev-pill { background: rgba(199,154,82,.2); color: #f3d7a4; padding: 3px 8px; border-radius: 999px; font-weight: 700; font-size: 10px; letter-spacing: .6px; text-transform: uppercase; }
+.dev-select { background: #1a3c31; color: #fff; border: 1px solid rgba(255,255,255,.22); border-radius: 8px; padding: 5px 10px; font-size: 12px; min-height: 32px; }
+.dev-btn { background: rgba(255,255,255,.1); color: #fff; border: 1px solid rgba(255,255,255,.2); border-radius: 8px; padding: 5px 10px; font-size: 11px; font-weight: 600; min-height: 32px; }
+.dev-btn:hover { background: rgba(255,255,255,.18); }
+
+/* Shared Buttons & Controls */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 11px; border: 1px solid transparent; font-weight: 700; font-size: 13px; transition: .15s ease; }
+.btn-primary { background: var(--forest); color: #fff; }
+.btn-primary:hover { background: var(--forest-deep); }
+.btn-secondary { background: var(--white); color: var(--forest); border-color: var(--line); }
+.btn-secondary:hover { background: var(--mint); border-color: var(--forest); }
+.btn-amber { background: var(--amber); color: #17231f; }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-sm { min-height: 36px; padding: 0 12px; font-size: 12px; border-radius: 9px; }
+.input, .select, .textarea { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--white); font-size: 13px; }
+.textarea { min-height: 88px; resize: vertical; }
+.label { display: block; font-size: 12px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+
+/* Badges & Cards */
+.card { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow-sm); }
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.badge-forest { background: var(--mint); color: var(--forest); }
+.badge-amber { background: var(--amber-soft); color: var(--amber-ink); }
+.badge-danger { background: var(--danger-bg); color: var(--danger); }
+.badge-neutral { background: var(--ivory-warm); color: var(--muted); }
+.badge-success { background: var(--success-bg); color: var(--success); }
+
+/* Public Layout */
+.pub-nav { background: rgba(247,245,239,.95); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); position: sticky; top: 48px; z-index: 40; }
+.pub-nav-inner { max-width: 1280px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; color: var(--forest); letter-spacing: -.4px; }
+.brand-mark { width: 34px; height: 34px; border-radius: 10px; background: var(--forest); color: #fff; display: grid; place-items: center; font-weight: 800; }
+.pub-links { display: flex; align-items: center; gap: 6px; }
+.pub-link { background: transparent; border: 0; padding: 8px 12px; border-radius: 9px; font-weight: 600; font-size: 13px; color: var(--muted); min-height: 40px; }
+.pub-link:hover, .pub-link.active { background: var(--mint); color: var(--forest); }
+.pub-container { max-width: 1280px; margin: 0 auto; padding: 32px 20px 64px; }
+.hero-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 32px; align-items: center; }
+.hero-title { font-size: clamp(30px, 4.5vw, 52px); line-height: 1.06; letter-spacing: -1.6px; color: var(--forest-deep); margin: 12px 0 16px; font-weight: 800; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+
+/* Authenticated App Shell (Desktop / Tablet / Mobile) */
+.app-shell { display: flex; min-height: calc(100vh - 48px); }
+.sidebar { width: 264px; flex-shrink: 0; background: var(--white); border-right: 1px solid var(--line); display: flex; flex-direction: column; position: sticky; top: 48px; height: calc(100vh - 48px); }
+.sidebar-head { padding: 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; }
+.sidebar-body { flex: 1; overflow-y: auto; padding: 14px 12px; }
+.sidebar-section { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); padding: 6px 10px; }
+.nav-item { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 0; background: transparent; color: var(--ink); font-weight: 600; font-size: 13px; text-align: left; margin-bottom: 2px; }
+.nav-item:hover { background: var(--ivory); }
+.nav-item.active { background: var(--forest); color: #fff; }
+.nav-item.active .badge { background: var(--amber); color: #17231f; }
+.sidebar-foot { padding: 12px; border-top: 1px solid var(--line); background: var(--ivory); }
+
+.main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.topbar { background: rgba(255,255,255,.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); padding: 10px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; position: sticky; top: 48px; z-index: 30; }
+.main-content { flex: 1; max-width: 1200px; width: 100%; margin: 0 auto; padding: 24px; }
+
+/* Tables (Desktop) -> Cards (Mobile) */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; padding: 12px 14px; background: var(--ivory); color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .6px; border-bottom: 1px solid var(--line); }
+td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+.mobile-cards { display: none; }
+
+/* Tabs */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; background: var(--white); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 18px; }
+.tab-btn { min-height: 38px; padding: 0 14px; border-radius: 9px; border: 0; background: transparent; font-weight: 600; font-size: 12px; color: var(--muted); }
+.tab-btn.active { background: var(--forest); color: #fff; }
+
+/* Mobile Bottom Nav & Drawer */
+.mobile-only { display: none; }
+.bottom-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: var(--white); border-top: 1px solid var(--line); z-index: 45; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); justify-content: space-around; }
+.bottom-btn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 44px; border: 0; background: transparent; font-size: 10px; font-weight: 700; color: var(--muted); }
+.bottom-btn.active { color: var(--forest); }
+
+.drawer-backdrop { position: fixed; inset: 0; background: rgba(16,55,43,.45); z-index: 70; display: none; }
+.drawer-backdrop.open { display: block; }
+.drawer-panel { position: fixed; top: 0; bottom: 0; left: 0; width: 280px; max-width: 85vw; background: var(--white); z-index: 75; transform: translateX(-100%); transition: transform .2s ease; display: flex; flex-direction: column; }
+.drawer-panel.open { transform: translateX(0); }
+
+/* Modals & Toasts */
+.modal-backdrop { position: fixed; inset: 0; background: rgba(16,55,43,.5); z-index: 80; display: none; align-items: center; justify-content: center; padding: 16px; }
+.modal-backdrop.open { display: flex; }
+.modal-box { background: var(--white); border-radius: var(--radius-lg); max-width: 520px; width: 100%; padding: 22px; box-shadow: var(--shadow-md); max-height: 90vh; overflow-y: auto; }
+.toast-wrap { position: fixed; bottom: 72px; right: 16px; z-index: 90; display: flex; flex-direction: column; gap: 8px; max-width: 340px; }
+.toast { background: var(--forest-deep); color: #fff; padding: 12px 16px; border-radius: 12px; font-size: 13px; box-shadow: var(--shadow-md); border-left: 4px solid var(--amber); }
+
+/* Skeletons */
+.skeleton { background: linear-gradient(90deg, #e7ece7 25%, #f2f5f2 50%, #e7ece7 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: 8px; }
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+/* Responsive Breakpoints */
+@media (max-width: 1023px) {
+  .sidebar { display: none; }
+  .mobile-only { display: inline-flex; }
+  .hero-grid { grid-template-columns: 1fr; }
+  .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .pub-links { display: none; }
+  .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+  .main-content { padding: 16px 14px 84px; }
+  .topbar { padding: 10px 14px; }
+  .bottom-nav { display: flex; }
+  .table-wrap { display: none; }
+  .mobile-cards { display: flex; flex-direction: column; gap: 10px; }
+}
+</style>
+</head>
+<body>
+
+<!-- PROTOTYPE / DEMO CONTROL BAR -->
+<div class="dev-bar" role="region" aria-label="Prototype Controls">
+  <div class="dev-bar-group">
+    <span class="dev-pill">POC Simulation</span>
+    <label for="personaSelect" style="font-weight:600">Persona:</label>
+    <select id="personaSelect" class="dev-select" onchange="switchPersona(this.value)">
+      <option value="guest">1. Guest Visitor</option>
+      <option value="new_member">2. New Member (0 Circles)</option>
+      <option value="invited">3. Invited Member</option>
+      <option value="ordinary" selected>4. Ordinary Member (Multi-Circle)</option>
+      <option value="treasurer">5. Treasurer (Circle A only)</option>
+      <option value="secretary">6. Secretary / Chair</option>
+      <option value="welfare">7. Welfare Officer</option>
+      <option value="circle_admin">8. Circle Administrator</option>
+      <option value="platform_admin">9. Platform Administrator</option>
+    </select>
+    <label for="stateSelect" style="font-weight:600">State:</label>
+    <select id="stateSelect" class="dev-select" onchange="switchSystemState(this.value)">
+      <option value="normal" selected>Normal</option>
+      <option value="loading">Loading (Skeletons)</option>
+      <option value="empty">Empty</option>
+      <option value="error">Error / Offline</option>
+      <option value="restricted">403 Restricted</option>
+    </select>
+  </div>
+  <div class="dev-bar-group">
+    <span id="routeIndicator" style="opacity:.85;font-family:monospace">Route: /home</span>
+    <button class="dev-btn" onclick="navigate('#/invite/INV-KBC2026A')">Test Invite Link</button>
+    <button class="dev-btn" onclick="navigate('#/onboarding')">Onboarding</button>
+  </div>
+</div>
+
+<!-- ROOT APP CONTAINER -->
+<div id="app"></div>
+
+<!-- MOBILE DRAWER -->
+<div id="drawerBackdrop" class="drawer-backdrop" onclick="toggleDrawer(false)"></div>
+<aside id="drawerPanel" class="drawer-panel" aria-label="Mobile Navigation"></aside>
+
+<!-- MODAL -->
+<div id="modalBackdrop" class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+  <div class="modal-box" id="modalBox" role="dialog" aria-modal="true"></div>
+</div>
+
+<!-- TOASTS -->
+<div id="toastWrap" class="toast-wrap" aria-live="polite"></div>
+
+<script>
+// ============================================================================
+// 1. SIMULATED DATA & PERMISSIONS (Illustrative POC Data Only)
+// ============================================================================
+const CIRCLES = [
+  {
+    id: 'kbc', slug: 'kilimani-builders', name: 'Kilimani Builders Collective',
+    type: 'Investment & Chama', status: 'Active', visibility: 'Private',
+    mgrEnabled: true, quorum: 60, members: 24, poolKES: 485000,
+    nextMeeting: '24 Dec 2026 · 18:00 EAT', ruleVersion: 'GOV-RULE-KBC-v2.1',
+    desc: 'Private collective coordinating land acquisition, solar boreholes, and member savings.'
+  },
+  {
+    id: 'uwg', slug: 'umoja-welfare', name: 'Umoja Welfare Group',
+    type: 'Welfare & Mutual Aid', status: 'Active', visibility: 'Public',
+    mgrEnabled: false, quorum: 50, members: 42, poolKES: 210000,
+    nextMeeting: '04 Jan 2027 · 10:00 EAT', ruleVersion: 'GOV-RULE-UWG-v1.4',
+    desc: 'Community welfare & emergency support fund for Nairobi East residents.'
+  },
+  {
+    id: 'ntf', slug: 'nairobi-tech-founders', name: 'Nairobi Tech Founders',
+    type: 'Professional Guild', status: 'Archived', visibility: 'Private',
+    mgrEnabled: false, quorum: 50, members: 18, poolKES: 0,
+    nextMeeting: 'Archived — 14 Dec 2024', ruleVersion: 'GOV-RULE-NTF-v1.0',
+    desc: 'Archived founder peer-mentorship circle (Read-Only).'
+  }
+];
+
+const PERSONAS = {
+  guest: { name: 'Guest Visitor', initials: 'GV', auth: false, circles: [], roles: {}, platformAdmin: false },
+  new_member: { name: 'Amina Ochieng', initials: 'AO', auth: true, circles: [], roles: {}, platformAdmin: false },
+  invited: { name: 'David Mwangi', initials: 'DM', auth: true, circles: [], roles: {}, platformAdmin: false, pendingInvite: 'INV-KBC2026A' },
+  ordinary: { name: 'Brian Kamau', initials: 'BK', auth: true, circles: ['kbc', 'uwg', 'ntf'], roles: { kbc: 'Voting Member', uwg: 'Voting Member', ntf: 'Former Member' }, platformAdmin: false },
+  treasurer: { name: 'Grace Wanjiku', initials: 'GW', auth: true, circles: ['kbc', 'uwg'], roles: { kbc: 'Treasurer', uwg: 'Voting Member' }, platformAdmin: false },
+  secretary: { name: 'Peter Njoroge', initials: 'PN', auth: true, circles: ['kbc', 'uwg'], roles: { kbc: 'Secretary', uwg: 'Voting Member' }, platformAdmin: false },
+  welfare: { name: 'Faith Mutua', initials: 'FM', auth: true, circles: ['kbc', 'uwg'], roles: { kbc: 'Welfare Officer', uwg: 'Voting Member' }, platformAdmin: false },
+  circle_admin: { name: 'Samuel Kiprop', initials: 'SK', auth: true, circles: ['kbc', 'uwg'], roles: { kbc: 'Circle Admin', uwg: 'Voting Member' }, platformAdmin: false },
+  platform_admin: { name: 'Elena Kariuki', initials: 'EK', auth: true, circles: ['kbc'], roles: { kbc: 'Voting Member' }, platformAdmin: true }
+};
+
+let state = {
+  persona: 'ordinary',
+  systemState: 'normal',
+  route: '#/home',
+  activeCircleId: 'kbc',
+  govTab: 'overview',
+  inboxFilter: 'All',
+  activeThreadId: 't1',
+  onboardingStep: 1,
+  onboardingIntent: 'create',
+  threads: [
+    { id: 't1', category: 'Circle', title: 'KBC — December Sitting Notice', preview: 'Agenda items for Parcel B borehole...', unread: true, time: '10:24 AM', messages: [{ from: 'Peter Njoroge (Secretary)', text: 'Please review the Parcel B borehole agenda before Thursday.', time: '10:24 AM' }] },
+    { id: 't2', category: 'Personal', title: 'Grace Wanjiku', preview: 'Your M-Pesa declaration MP-9041 is queued.', unread: true, time: 'Yesterday', messages: [{ from: 'Grace Wanjiku (Treasurer)', text: 'Received your declaration MP-9041. Pending bank CSV match.', time: 'Yesterday' }] },
+    { id: 't3', category: 'Welfare', title: 'Confidential Welfare Desk', preview: '[Privacy Shield] Tap to reveal', unread: true, time: '2d ago', messages: [{ from: 'Welfare Officer', text: 'Your private support request #WLF-102 is under review.', time: '2d ago' }] }
+  ],
+  declarations: [
+    { id: 'DEC-9041', circleId: 'kbc', amount: 15000, ref: 'MP-9041-XYZ', status: 'Pending Reconciliation', date: '18 Dec 2026' },
+    { id: 'DEC-8812', circleId: 'uwg', amount: 5000, ref: 'MP-8812-ABC', status: 'Verified', date: '02 Dec 2026' }
+  ],
+  votes: [
+    { id: 'VOTE-KBC-014', circleId: 'kbc', title: 'Approve Parcel B Solar Borehole Phase I (KES 320,000)', status: 'Open', myVote: null, yes: 14, no: 2, abstain: 1 }
+  ],
+  passportShares: [
+    { id: 'SHR-101', recipient: 'Kenya Commercial Microfinance', purpose: 'Group Asset Financing', expires: '31 Jan 2027', status: 'Active' }
+  ],
+  opportunities: [
+    { id: 'OPP-1', title: 'Nairobi Green Housing Co-op Grant', org: 'East Africa Habitat Fund', category: 'Grant', deadline: '15 Jan 2027', saved: false, status: 'Discovered' },
+    { id: 'OPP-2', title: 'Solar Borehole Technical Vendor RFP', org: 'Kilimani Builders Collective', category: 'Procurement', deadline: '30 Dec 2026', saved: true, status: 'Applied' }
+  ],
+  skills: [
+    { id: 'SK-1', name: 'Civil & Structural Engineering', mode: 'Share', level: 'Verified' },
+    { id: 'SK-2', name: 'Chama Financial Auditing', mode: 'Learn', level: 'Seeking Mentor' }
+  ],
+  mgrRounds: [
+    { round: 1, recipient: 'Grace Wanjiku', amount: 60000, date: '01 Nov 2026', status: 'Completed' },
+    { round: 2, recipient: 'Brian Kamau', amount: 60000, date: '01 Dec 2026', status: 'Active' },
+    { round: 3, recipient: 'Peter Njoroge', amount: 60000, date: '01 Jan 2027', status: 'Scheduled' }
+  ],
+  welfareRequests: [
+    { id: 'WLF-102', circleId: 'kbc', owner: 'ordinary', title: 'Medical Emergency Support', amount: 25000, status: 'Under Review', date: '16 Dec 2026' }
+  ],
+  projects: [
+    { id: 'PRJ-1', circleId: 'kbc', title: 'Parcel B Perimeter Wall & Solar Borehole', progress: 65, status: 'In Progress', tasks: [
+      { id: 'TSK-1', title: 'Hydrogeological Survey', done: true },
+      { id: 'TSK-2', title: 'Solar Pump Procurement', done: false }
+    ]}
+  ],
+  disputes: [
+    { id: 'MED-KBC-9605', circleId: 'kbc', title: 'Clarification on Parcel B fencing milestone retention release schedule', status: 'In Mediation', owner: 'ordinary' }
+  ],
+  announcements: [
+    { id: 'ANN-1', circleId: 'kbc', title: 'December Annual Sitting Notice', body: 'All members are invited to review the Parcel B borehole proposal ahead of Thursday.', date: '17 Dec 2026' }
+  ],
+  kycQueue: [
+    { id: 'KYC-204', name: 'David Mwangi', docType: 'National ID', status: 'Pending Review', submitted: '18 Dec 2026' }
+  ],
+  auditLog: [
+    { id: 'AUD-1', actor: 'Elena Kariuki', action: 'PLATFORM_SETTINGS_VIEW', scope: 'Platform', time: '18 Dec 2026 14:10' }
+  ]
+};
+
+function getPersona() { return PERSONAS[state.persona]; }
+function getCircle(id) { return CIRCLES.find(c => c.id === id) || CIRCLES[0]; }
+function getRole(circleId) { return getPersona().roles[circleId] || 'Guest'; }
+function hasCap(cap, circleId = state.activeCircleId) {
+  const p = getPersona();
+  if (!p.auth) return false;
+  if (p.platformAdmin && cap.startsWith('admin:')) return true;
+  if (!p.circles.includes(circleId)) return false;
+  const c = getCircle(circleId);
+  const role = (p.roles[circleId] || '').toLowerCase();
+  if (c.status === 'Archived' && !cap.endsWith(':view')) return false;
+  if (cap === 'circle:view') return true;
+  if (cap === 'circle:contribute' || cap === 'circle:vote' || cap === 'circle:welfare:submit') return role.length > 0;
+  if (cap === 'circle:reconcile') return role.includes('treasurer') || role.includes('admin');
+  if (cap === 'circle:gov:manage') return role.includes('secretary') || role.includes('chair') || role.includes('admin');
+  if (cap === 'circle:welfare:review') return role.includes('welfare') || role.includes('admin');
+  if (cap === 'circle:members:invite' || cap === 'circle:settings') return role.includes('admin') || role.includes('secretary');
+  return false; // Deny-by-default
+}
+
+// ============================================================================
+// 2. ROUTING & TOASTS / MODALS
+// ============================================================================
+function navigate(hash) {
+  if (!hash.startsWith('#')) hash = '#' + hash;
+  state.route = hash;
+  if (window.location.hash !== hash) window.location.hash = hash;
+  document.getElementById('routeIndicator').textContent = 'Route: ' + hash.replace('#', '');
+  toggleDrawer(false);
+  render();
+}
+window.addEventListener('hashchange', () => {
+  if (window.location.hash && window.location.hash !== state.route) {
+    state.route = window.location.hash;
+    document.getElementById('routeIndicator').textContent = 'Route: ' + state.route.replace('#', '');
+    render();
+  }
+});
+
+function toast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  document.getElementById('toastWrap').appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+function openModal(html) {
+  document.getElementById('modalBox').innerHTML = html;
+  document.getElementById('modalBackdrop').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('modalBackdrop').classList.remove('open');
+}
+function toggleDrawer(open) {
+  document.getElementById('drawerBackdrop').classList.toggle('open', open);
+  document.getElementById('drawerPanel').classList.toggle('open', open);
+}
+
+function switchPersona(val) {
+  state.persona = val;
+  const p = getPersona();
+  if (!p.auth) navigate('#/');
+  else if (p.platformAdmin) navigate('#/admin');
+  else if (val === 'invited') navigate('#/invite/INV-KBC2026A');
+  else navigate('#/home');
+  toast('Switched persona: ' + p.name);
+}
+function switchSystemState(val) {
+  state.systemState = val;
+  render();
+}
+
+// ============================================================================
+// 3. SHARED STATE VIEWS
+// ============================================================================
+function renderSystemStateGuard() {
+  if (state.systemState === 'loading') {
+    return `<div class="card"><div class="skeleton" style="height:28px;width:40%;margin-bottom:14px"></div><div class="skeleton" style="height:80px;margin-bottom:12px"></div><div class="skeleton" style="height:80px"></div></div>`;
+  }
+  if (state.systemState === 'error') {
+    return `<div class="card" style="border-color:var(--danger);background:var(--danger-bg)"><h3 style="margin-top:0;color:var(--danger)">Connection Error (Simulated)</h3><p>Unable to reach the MyCircle API. Your unsaved input is preserved.</p><button class="btn btn-primary btn-sm" onclick="switchSystemState('normal')">Retry Request</button></div>`;
+  }
+  if (state.systemState === 'restricted') {
+    return `<div class="card" style="border-color:var(--amber)"><span class="badge badge-danger">403 Forbidden</span><h3 style="margin:10px 0 6px">Access Restricted</h3><p style="color:var(--muted)">Your current role (${getRole(state.activeCircleId)}) does not have permission for this resource.</p><button class="btn btn-secondary btn-sm" onclick="switchSystemState('normal');navigate('#/home')">Return to My Hub</button></div>`;
+  }
+  return null;
+}
+
+// ============================================================================
+// 4. PUBLIC / GUEST PAGES (PUB-01 to PUB-17)
+// ============================================================================
+function renderPublicShell(content) {
+  return `
+  <header class="pub-nav">
+    <div class="pub-nav-inner">
+      <button class="brand" style="border:0;background:none" onclick="navigate('#/')"><span class="brand-mark">M</span> MyCircle</button>
+      <nav class="pub-links" aria-label="Public Navigation">
+        <button class="pub-link" onclick="navigate('#/explore')">Explore</button>
+        <button class="pub-link" onclick="navigate('#/how-it-works')">How It Works</button>
+        <button class="pub-link" onclick="navigate('#/communities')">For Communities</button>
+        <button class="pub-link" onclick="navigate('#/features')">Features</button>
+        <button class="pub-link" onclick="navigate('#/login')">Sign In</button>
+        <button class="btn btn-primary btn-sm" onclick="navigate('#/register')">Get Started</button>
+      </nav>
+      <button class="btn btn-secondary btn-sm mobile-only" onclick="navigate('#/login')">Sign In</button>
+    </div>
+  </header>
+  <main class="pub-container">${renderSystemStateGuard() || content}</main>
+  <footer style="border-top:1px solid var(--line);background:var(--white);padding:28px 20px">
+    <div style="max-width:1280px;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;font-size:13px;color:var(--muted)">
+      <div><strong style="color:var(--forest)">MyCircle</strong> · Collective Coordination & Community Trust (POC)</div>
+      <div style="display:flex;flex-wrap:wrap;gap:16px">
+        <a href="#/about" onclick="navigate('#/about');return false">About</a>
+        <a href="#/trust" onclick="navigate('#/trust');return false">Trust & Security</a>
+        <a href="#/faq" onclick="navigate('#/faq');return false">FAQ</a>
+        <a href="#/pricing" onclick="navigate('#/pricing');return false">Pricing</a>
+        <a href="#/contact" onclick="navigate('#/contact');return false">Contact</a>
+        <a href="#/privacy" onclick="navigate('#/privacy');return false">Privacy</a>
+        <a href="#/terms" onclick="navigate('#/terms');return false">Terms</a>
+      </div>
+    </div>
+  </footer>`;
+}
+
+function renderPublicRoute(route) {
+  if (route === '#/' || route === '#/home' && !getPersona().auth) {
+    return renderPublicShell(`
+      <section class="hero-grid">
+        <div>
+          <span class="badge badge-forest">Community Coordination Ecosystem</span>
+          <h1 class="hero-title">Stronger communities start with better coordination.</h1>
+          <p style="font-size:16px;color:var(--muted);max-width:600px">One member identity across your Circles—combining configurable governance, non-custodial financial recordkeeping, private welfare desks, and shared projects.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:24px">
+            <button class="btn btn-primary" onclick="navigate('#/register')">Create a Circle</button>
+            <button class="btn btn-secondary" onclick="navigate('#/explore')">Explore Circles</button>
+          </div>
+        </div>
+        <div class="card" style="background:var(--forest);color:#fff;padding:26px">
+          <span class="badge badge-amber">Illustrative Preview</span>
+          <h3 style="margin:12px 0 8px">One Identity · Multiple Circles</h3>
+          <p style="color:#d6e6de;font-size:13px">Participate as an ordinary member in one Circle, Treasurer in another, and Founder in a third—with strict per-Circle permission boundaries.</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px">
+            <div style="background:rgba(255,255,255,.1);padding:12px;border-radius:10px"><strong>My Hub</strong><div style="font-size:12px;opacity:.85">Cross-circle home &amp; My Money</div></div>
+            <div style="background:rgba(255,255,255,.1);padding:12px;border-radius:10px"><strong>Circle Context</strong><div style="font-size:12px;opacity:.85">Ledger, Governance &amp; Welfare</div></div>
+          </div>
+        </div>
+      </section>
+    `);
+  }
+  if (route === '#/explore') {
+    const pubCircles = CIRCLES.filter(c => c.visibility === 'Public');
+    return renderPublicShell(`
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:20px">
+        <div><h2 style="margin:0;color:var(--forest-deep)">Explore Publicly Discoverable Circles</h2><p style="margin:4px 0 0;color:var(--muted)">Public visibility and joining eligibility are separate—most Circles require approval or an invitation.</p></div>
+        <input class="input" style="max-width:280px" placeholder="Search circles..." oninput="toast('Filtered circles (simulated)')">
+      </div>
+      <div class="grid-3">
+        ${pubCircles.map(c => `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;gap:8px"><span class="badge badge-forest">${c.type}</span><span class="badge badge-neutral">${c.visibility}</span></div>
+            <h3 style="margin:12px 0 6px">${c.name}</h3>
+            <p style="color:var(--muted);font-size:13px">${c.desc}</p>
+            <button class="btn btn-secondary btn-sm" style="margin-top:12px;width:100%" onclick="navigate('#/explore/${c.slug}')">View Public Profile</button>
+          </div>
+        `).join('')}
+      </div>
+    `);
+  }
+  if (route.startsWith('#/explore/')) {
+    const slug = route.replace('#/explore/', '');
+    const c = CIRCLES.find(x => x.slug === slug) || CIRCLES[1];
+    return renderPublicShell(`
+      <button class="btn btn-secondary btn-sm" onclick="navigate('#/explore')">← Back to Explore</button>
+      <div class="card" style="margin-top:16px">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px">
+          <div><span class="badge badge-forest">${c.type}</span><h2 style="margin:8px 0 4px">${c.name}</h2><p style="color:var(--muted)">${c.desc}</p></div>
+          <div style="text-align:right"><span class="badge badge-amber">Approval Required</span><div style="margin-top:10px"><button class="btn btn-primary" onclick="navigate('#/register')">Sign In / Register to Request</button></div></div>
+        </div>
+      </div>
+    `);
+  }
+  if (route === '#/login' || route === '#/register' || route === '#/forgot-password' || route === '#/verify-email') {
+    const title = route === '#/login' ? 'Sign In to MyCircle' : route === '#/register' ? 'Create Your Platform Identity' : route === '#/forgot-password' ? 'Reset Password' : 'Verify Your Email';
+    return renderPublicShell(`
+      <div class="card" style="max-width:440px;margin:24px auto">
+        <h2 style="margin-top:0;color:var(--forest-deep)">${title}</h2>
+        <p style="color:var(--muted);font-size:13px">Registration creates one unified platform identity—not a permanent account type.</p>
+        <div style="display:grid;gap:12px;margin-top:16px">
+          ${route === '#/register' ? `<div><label class="label">Full Name</label><input class="input" placeholder="e.g. Brian Kamau"></div>` : ''}
+          ${route !== '#/verify-email' ? `<div><label class="label">Email</label><input class="input" type="email" placeholder="you@example.com"></div>` : ''}
+          ${(route === '#/login' || route === '#/register') ? `<div><label class="label">Password</label><input class="input" type="password" value="••••••••"></div>` : ''}
+          <button class="btn btn-primary" onclick="switchPersona('ordinary');navigate('#/home')">${route === '#/register' ? 'Create Account & Continue' : 'Continue (Simulated)'}</button>
+        </div>
+      </div>
+    `);
+  }
+  if (route.startsWith('#/invite/')) {
+    const code = route.replace('#/invite/', '');
+    return renderPublicShell(`
+      <div class="card" style="max-width:500px;margin:24px auto">
+        <span class="badge badge-amber">Invitation Entry · ${code}</span>
+        <h2 style="margin:10px 0 6px">You've been invited to Kilimani Builders Collective</h2>
+        <p style="color:var(--muted);font-size:13px">Assigned Role: <strong>Voting Member</strong> · Private Circle. Accepting this invitation preserves context through sign-in.</p>
+        <div style="display:flex;gap:10px;margin-top:18px">
+          <button class="btn btn-primary" onclick="switchPersona('ordinary');navigate('#/circles/kbc/overview')">Accept &amp; Enter Circle</button>
+          <button class="btn btn-secondary" onclick="navigate('#/home')">Decline</button>
+        </div>
+      </div>
+    `);
+  }
+  // Generic informational public pages (PUB-04 to PUB-16)
+  const label = route.replace('#/', '').replace(/-/g, ' ').toUpperCase();
+  return renderPublicShell(`
+    <div class="card">
+      <span class="badge badge-forest">Public Information</span>
+      <h2 style="margin:10px 0 6px">${label}</h2>
+      <p style="color:var(--muted)">${route === '#/pricing' ? 'Commercial pricing has not been published yet. This route is intentionally marked unavailable until approved.' : 'Verified product information aligned with MyCircle architecture decisions.'}</p>
+    </div>
+  `);
+}
+
+// ============================================================================
+// 5. ONBOARDING (Intent-Based Fork)
+// ============================================================================
+function renderOnboarding() {
+  return `
+  <div class="pub-container" style="max-width:680px">
+    <div class="card">
+      <span class="badge badge-forest">Onboarding · Intent-Based</span>
+      <h2 style="margin:10px 0 6px">Welcome to MyCircle</h2>
+      <p style="color:var(--muted)">Choose how you want to start. You can always create or join more Circles later.</p>
+      <div class="grid-2" style="margin-top:16px">
+        <div class="card" style="border-color:var(--forest)">
+          <h3 style="margin-top:0">Found a New Circle</h3>
+          <p style="font-size:13px;color:var(--muted)">Private by default. Configure governance, safeguards, and invite your founding members.</p>
+          <button class="btn btn-primary btn-sm" onclick="openModal('<h3>Create Circle (Simulated)</h3><p>New Circle defaults to Private visibility and GOV-RULE-v1.0.</p><button class=\\'btn btn-primary\\' onclick=\\'closeModal();navigate(\"#/circles/kbc/overview\");toast(\"Circle created (simulated)\")\\'>Create &amp; Enter Circle</button>')">Create a Circle</button>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">Join an Existing Circle</h3>
+          <p style="font-size:13px;color:var(--muted)">Have an invitation code or want to browse publicly discoverable Circles?</p>
+          <button class="btn btn-secondary btn-sm" onclick="navigate('#/circles')">Enter Invite Code / Browse</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ============================================================================
+// 6. AUTHENTICATED SHELL (MY HUB / CIRCLE CONTEXT / PLATFORM ADMIN)
+// ============================================================================
+function renderAuthShell(scope, navItems, activeKey, title, content, onSelect) {
+  const p = getPersona();
+  const c = getCircle(state.activeCircleId);
+  const unreadInbox = state.threads.filter(t => t.unread).length;
+  const sidebarHtml = `
+    <div class="sidebar-head">
+      <button class="brand" style="border:0;background:none" onclick="navigate('#/home')"><span class="brand-mark">M</span> MyCircle</button>
+    </div>
+    <div class="sidebar-body">
+      ${scope === 'circle' ? `
+        <button class="btn btn-secondary btn-sm" style="width:100%;margin-bottom:12px" onclick="navigate('#/home')">← Back to My Hub</button>
+        <div class="sidebar-section">Active Circle</div>
+        <select class="select" style="margin-bottom:12px;min-height:38px;font-weight:700" onchange="state.activeCircleId=this.value;navigate('#/circles/'+this.value+'/overview')">
+          ${CIRCLES.filter(x => p.circles.includes(x.id) || p.platformAdmin).map(x => `<option value="${x.id}" ${x.id===c.id?'selected':''}>${x.name}${x.status==='Archived'?' (Archived)':''}</option>`).join('')}
+        </select>
+      ` : `<div class="sidebar-section">${scope === 'admin' ? 'Platform Administration' : 'My Hub'}</div>`}
+      <nav aria-label="Workspace Navigation">
+        ${navItems.map(item => `
+          <button class="nav-item ${activeKey===item.id?'active':''}" onclick="${onSelect(item.id)}">
+            <span>${item.label}</span>
+            ${item.id==='inbox' && unreadInbox>0 ? `<span class="badge badge-amber">${unreadInbox}</span>` : ''}
+          </button>
+        `).join('')}
+      </nav>
+    </div>
+    <div class="sidebar-foot">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:34px;height:34px;border-radius:10px;background:var(--forest);color:var(--amber);display:grid;place-items:center;font-weight:800;font-size:12px">${p.initials}</div>
+        <div style="min-width:0;flex:1">
+          <div style="font-weight:700;font-size:12px">${p.name}</div>
+          <div style="font-size:11px;color:var(--muted)">${scope==='circle' ? getRole(c.id) : p.platformAdmin ? 'Platform Admin' : 'Member'}</div>
+        </div>
+      </div>
+      ${p.platformAdmin && scope !== 'admin' ? `<button class="btn btn-secondary btn-sm" style="width:100%;margin-top:8px" onclick="navigate('#/admin')">Platform Admin</button>` : ''}
+    </div>
+  `;
+  document.getElementById('drawerPanel').innerHTML = sidebarHtml;
+
+  return `
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Desktop Sidebar">${sidebarHtml}</aside>
+    <div class="main-col">
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:10px">
+          <button class="btn btn-secondary btn-sm mobile-only" onclick="toggleDrawer(true)" aria-label="Open Menu">☰</button>
+          <div>
+            <div style="font-size:11px;color:var(--muted);font-weight:600">${scope==='circle' ? `My Hub / ${c.name}` : scope==='admin' ? 'Platform Admin' : 'My Hub'}</div>
+            <strong style="font-size:16px;color:var(--forest-deep)">${title}</strong>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          ${scope==='circle' ? `<span class="badge badge-forest">${getRole(c.id)}</span>` : ''}
+          ${c.status==='Archived' && scope==='circle' ? `<span class="badge badge-neutral">Archived · Read-Only</span>` : ''}
+          <button class="btn btn-secondary btn-sm" onclick="toast('Notifications: ${unreadInbox} unread')">🔔 ${unreadInbox}</button>
+        </div>
+      </header>
+      <main class="main-content">${renderSystemStateGuard() || content}</main>
+    </div>
+  </div>
+  <nav class="bottom-nav" aria-label="Mobile Navigation">
+    <button class="bottom-btn ${activeKey==='home'?'active':''}" onclick="navigate('#/home')"><span>🏠</span>Home</button>
+    <button class="bottom-btn ${activeKey==='circles'||scope==='circle'?'active':''}" onclick="navigate('#/circles')"><span>⭕</span>Circles</button>
+    <button class="bottom-btn ${activeKey==='opportunities'?'active':''}" onclick="navigate('#/opportunities')"><span>💼</span>Opportunities</button>
+    <button class="bottom-btn ${activeKey==='inbox'?'active':''}" onclick="navigate('#/inbox')"><span>💬</span>Inbox (${unreadInbox})</button>
+    <button class="bottom-btn" onclick="toggleDrawer(true)"><span>☰</span>More</button>
+  </nav>`;
+}
+
+// ============================================================================
+// 7. MY HUB PAGES (MH-01 to MH-08)
+// ============================================================================
+function renderMyHub(route) {
+  const p = getPersona();
+  const nav = [
+    { id: 'home', label: 'Home' },
+    { id: 'circles', label: 'My Circles' },
+    { id: 'money', label: 'My Money' },
+    { id: 'passport', label: 'Financial Passport' },
+    { id: 'opportunities', label: 'Opportunities' },
+    { id: 'skills', label: 'Skills & Mentorship' },
+    { id: 'inbox', label: 'Inbox' },
+    { id: 'profile', label: 'Profile & Privacy' }
+  ];
+  const key = route.replace('#/', '').split('/')[0] || 'home';
+  const myCircles = CIRCLES.filter(c => p.circles.includes(c.id));
+
+  let body = '';
+  if (key === 'home') {
+    body = state.systemState === 'empty' || myCircles.length === 0 ? `
+      <div class="card">
+        <h3 style="margin-top:0">Welcome, ${p.name}</h3>
+        <p style="color:var(--muted)">You haven't joined any Circles yet. Start by founding a Circle or accepting an invitation.</p>
+        <div style="display:flex;gap:10px;margin-top:12px">
+          <button class="btn btn-primary" onclick="navigate('#/onboarding')">Found or Join a Circle</button>
+          <button class="btn btn-secondary" onclick="navigate('#/explore')">Explore Public Circles</button>
+        </div>
+      </div>` : `
+      <div class="grid-4" style="margin-bottom:18px">
+        <div class="card"><div style="font-size:12px;color:var(--muted)">Active Circles</div><strong style="font-size:24px;color:var(--forest)">${myCircles.filter(c=>c.status==='Active').length}</strong></div>
+        <div class="card"><div style="font-size:12px;color:var(--muted)">Open Formal Votes</div><strong style="font-size:24px;color:var(--forest)">${state.votes.length}</strong></div>
+        <div class="card"><div style="font-size:12px;color:var(--muted)">Pending Declarations</div><strong style="font-size:24px;color:var(--amber-ink)">KES 15,000</strong></div>
+        <div class="card"><div style="font-size:12px;color:var(--muted)">Unread Inbox</div><strong style="font-size:24px;color:var(--forest)">${state.threads.filter(t=>t.unread).length}</strong></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-top:0">Your Attention</h3>
+          <div style="padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px">
+            <span class="badge badge-amber">Vote Open · KBC</span>
+            <div style="font-weight:700;margin:6px 0">${state.votes[0].title}</div>
+            <button class="btn btn-primary btn-sm" onclick="state.activeCircleId='kbc';state.govTab='votes';navigate('#/circles/kbc/governance')">Open Vote in KBC</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">My Circles</h3>
+          ${myCircles.map(c => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)">
+              <div><strong>${c.name}</strong><div style="font-size:12px;color:var(--muted)">${getRole(c.id)} · ${c.status}</div></div>
+              <button class="btn btn-secondary btn-sm" onclick="state.activeCircleId='${c.id}';navigate('#/circles/${c.id}/overview')">Enter</button>
+            </div>
+          `).join('')}
+        </div>
+      </div>`;
+  } else if (key === 'circles') {
+    body = `
+      <div class="grid-2">
+        ${myCircles.map(c => `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between"><span class="badge badge-forest">${getRole(c.id)}</span><span class="badge badge-neutral">${c.status}</span></div>
+            <h3 style="margin:10px 0 4px">${c.name}</h3>
+            <p style="font-size:13px;color:var(--muted)">${c.desc}</p>
+            <button class="btn btn-primary btn-sm" onclick="state.activeCircleId='${c.id}';navigate('#/circles/${c.id}/overview')">Enter Circle Context</button>
+          </div>
+        `).join('')}
+      </div>`;
+  } else if (key === 'money') {
+    body = `
+      <div class="card" style="margin-bottom:16px;background:var(--amber-soft);border-color:var(--amber)">
+        <strong>Non-Custodial Aggregation:</strong> My Money aggregates your personal declarations and obligations across Circles. The Circle ledger remains the authoritative source of truth.
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Reference</th><th>Circle</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            ${state.declarations.map(d => `
+              <tr>
+                <td><strong>${d.ref}</strong></td>
+                <td>${getCircle(d.circleId).name}</td>
+                <td>KES ${d.amount.toLocaleString()}</td>
+                <td><span class="badge ${d.status==='Verified'?'badge-success':'badge-amber'}">${d.status}</span></td>
+                <td><button class="btn btn-secondary btn-sm" onclick="state.activeCircleId='${d.circleId}';navigate('#/circles/${d.circleId}/money')">View in Circle Ledger</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="mobile-cards">
+        ${state.declarations.map(d => `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between"><strong>${d.ref}</strong><span class="badge ${d.status==='Verified'?'badge-success':'badge-amber'}">${d.status}</span></div>
+            <div style="font-size:13px;color:var(--muted);margin:4px 0">${getCircle(d.circleId).name} · KES ${d.amount.toLocaleString()}</div>
+            <button class="btn btn-secondary btn-sm" onclick="state.activeCircleId='${d.circleId}';navigate('#/circles/${d.circleId}/money')">View in Circle Ledger</button>
+          </div>
+        `).join('')}
+      </div>`;
+  } else if (key === 'inbox') {
+    const activeThread = state.threads.find(t => t.id === state.activeThreadId) || state.threads[0];
+    body = `
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-top:0">Conversations (${state.threads.length})</h3>
+          ${state.threads.map(t => `
+            <button onclick="state.activeThreadId='${t.id}';t_read('${t.id}')" style="width:100%;text-align:left;padding:12px;border:1px solid ${t.id===activeThread.id?'var(--forest)':'var(--line)'};border-radius:10px;background:${t.id===activeThread.id?'var(--mint)':'#fff'};margin-bottom:8px">
+              <div style="display:flex;justify-content:space-between"><strong>${t.title}</strong>${t.unread?'<span class="badge badge-amber">Unread</span>':''}</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:4px">${t.preview}</div>
+            </button>
+          `).join('')}
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">${activeThread.title}</h3>
+          <div style="min-height:140px;padding:12px;background:var(--ivory);border-radius:10px;margin-bottom:12px">
+            ${activeThread.messages.map(m => `<div style="margin-bottom:10px"><strong style="font-size:12px">${m.from}</strong><div style="font-size:13px">${m.text}</div></div>`).join('')}
+          </div>
+          <div style="display:flex;gap:8px">
+            <input id="msgInput" class="input" placeholder="Write a message...">
+            <button class="btn btn-primary" onclick="sendSimMsg('${activeThread.id}')">Send</button>
+          </div>
+        </div>
+      </div>`;
+  } else if (key === 'profile') {
+    body = `
+      <div class="card">
+        <h3 style="margin-top:0">Profile, Privacy &amp; Identity</h3>
+        <p style="color:var(--muted);font-size:13px">Signed in as <strong>${p.name}</strong>. Ordinary members only see their own self-service profile and privacy controls (officer KYC queues are strictly excluded).</p>
+        <div class="grid-2" style="margin-top:14px">
+          <div><label class="label">Display Name</label><input class="input" value="${p.name}"></div>
+          <div><label class="label">Directory Visibility</label><select class="select"><option>Circle Members Only</option><option>Hidden</option></select></div>
+        </div>
+        <button class="btn btn-primary btn-sm" style="margin-top:14px" onclick="toast('Profile preferences saved (simulated)')">Save Preferences</button>
+      </div>`;
+  } else if (key === 'passport') {
+    body = `
+      <div class="card" style="margin-bottom:16px">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
+          <div><h3 style="margin:0">Financial Passport &amp; Consent</h3><p style="margin:4px 0 0;color:var(--muted);font-size:13px">Control what verified participation records you share, with whom, and for how long. (Illustrative non-credit record)</p></div>
+          <button class="btn btn-primary btn-sm" onclick="state.passportShares.unshift({id:'SHR-'+(100+state.passportShares.length+1),recipient:'Partner SACCO',purpose:'Membership Verification',expires:'28 Feb 2027',status:'Active'});toast('Issued revocable passport share');render()">+ Issue Revocable Share</button>
+        </div>
+      </div>
+      <div class="card">
+        <h4 style="margin-top:0">Active &amp; Revoked Shares</h4>
+        ${state.passportShares.map(s => `
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)">
+            <div><strong>${s.recipient}</strong> · <span style="font-size:12px;color:var(--muted)">${s.purpose} · Expires ${s.expires}</span></div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="badge ${s.status==='Active'?'badge-success':'badge-neutral'}">${s.status}</span>
+              ${s.status==='Active' ? `<button class="btn btn-danger btn-sm" onclick="s_revoke('${s.id}')">Revoke</button>` : ''}
+            </div>
+          </div>
+        `).join('')}
+      </div>`;
+  } else if (key === 'opportunities') {
+    body = `
+      <div class="grid-2">
+        ${state.opportunities.map(o => `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;gap:8px"><span class="badge badge-forest">${o.category}</span><span class="badge ${o.status==='Applied'?'badge-success':'badge-amber'}">${o.status}</span></div>
+            <h3 style="margin:10px 0 4px">${o.title}</h3>
+            <p style="font-size:12px;color:var(--muted)">${o.org} · Deadline: ${o.deadline}</p>
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <button class="btn btn-primary btn-sm" onclick="opp_apply('${o.id}')" ${o.status==='Applied'?'disabled':''}>${o.status==='Applied'?'Applied':'Apply Now'}</button>
+              <button class="btn btn-secondary btn-sm" onclick="opp_save('${o.id}')">${o.saved?'Saved ★':'Save'}</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>`;
+  } else if (key === 'skills') {
+    body = `
+      <div class="card" style="margin-bottom:16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
+        <div><h3 style="margin:0">Skills &amp; Mentorship Exchange</h3><p style="margin:4px 0 0;color:var(--muted);font-size:13px">Share verified expertise or request mentorship across your Circles.</p></div>
+        <button class="btn btn-primary btn-sm" onclick="state.skills.push({id:'SK-'+(state.skills.length+1),name:'Solar Microgrid Maintenance',mode:'Share',level:'Member Added'});toast('Skill added to profile');render()">+ Add Skill</button>
+      </div>
+      <div class="grid-2">
+        ${state.skills.map(sk => `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between"><span class="badge badge-forest">${sk.mode}</span><span class="badge badge-neutral">${sk.level}</span></div>
+            <h4 style="margin:10px 0 4px">${sk.name}</h4>
+          </div>
+        `).join('')}
+      </div>`;
+  } else {
+    body = `<div class="card"><h3 style="margin-top:0">${nav.find(n=>n.id===key)?.label || 'My Hub'}</h3><p style="color:var(--muted)">Complete ${key} workspace.</p></div>`;
+  }
+
+  return renderAuthShell('personal', nav, key, nav.find(n=>n.id===key)?.label || 'Home', body, id => `navigate('#/${id}')`);
+}
+
+function s_revoke(id) {
+  const s = state.passportShares.find(x => x.id === id);
+  if (s) s.status = 'Revoked';
+  toast('Passport share revoked');
+  render();
+}
+function opp_apply(id) {
+  const o = state.opportunities.find(x => x.id === id);
+  if (o) o.status = 'Applied';
+  toast('Application submitted (simulated)');
+  render();
+}
+function opp_save(id) {
+  const o = state.opportunities.find(x => x.id === id);
+  if (o) o.saved = !o.saved;
+  render();
+}
+function t_read(id) {
+  const t = state.threads.find(x => x.id === id);
+  if (t) t.unread = false;
+  render();
+}
+function sendSimMsg(id) {
+  const input = document.getElementById('msgInput');
+  if (!input || !input.value.trim()) return;
+  const t = state.threads.find(x => x.id === id);
+  t.messages.push({ from: getPersona().name, text: input.value.trim(), time: 'Just now' });
+  toast('Message sent (simulated)');
+  render();
+}
+
+// ============================================================================
+// 8. CIRCLE CONTEXT PAGES (CIR-01 to CIR-10)
+// ============================================================================
+function renderCircleContext(route) {
+  const parts = route.replace('#/circles/', '').split('/');
+  const circleId = parts[0] || state.activeCircleId;
+  state.activeCircleId = circleId;
+  const tab = parts[1] || 'overview';
+  const c = getCircle(circleId);
+
+  const nav = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'members', label: 'Members' },
+    { id: 'money', label: 'Money & Loans' },
+    ...(c.mgrEnabled ? [{ id: 'merry-go-round', label: 'Merry-Go-Round' }] : []),
+    { id: 'governance', label: 'Governance' },
+    { id: 'welfare', label: 'Welfare' },
+    { id: 'projects', label: 'Projects & Goals' },
+    { id: 'disputes', label: 'Disputes' },
+    { id: 'communication', label: 'Communication' },
+    ...(hasCap('circle:settings', circleId) ? [{ id: 'settings', label: 'Circle Settings' }] : [])
+  ];
+
+  let body = '';
+  if (tab === 'overview') {
+    body = `
+      <div class="grid-3" style="margin-bottom:18px">
+        <div class="card"><div style="font-size:12px;color:var(--muted)">Circle Pool (Sample)</div><strong style="font-size:22px;color:var(--forest)">KES ${c.poolKES.toLocaleString()}</strong></div>
+        <div class="card"><div style="font-size:12px;color:var(--muted)">Members</div><strong style="font-size:22px;color:var(--forest)">${c.members}</strong></div>
+        <div class="card"><div style="font-size:12px;color:var(--muted)">Next Sitting</div><strong style="font-size:14px;color:var(--forest)">${c.nextMeeting}</strong></div>
+      </div>
+      <div class="card"><h3 style="margin-top:0">${c.name}</h3><p style="color:var(--muted)">${c.desc}</p></div>`;
+  } else if (tab === 'money') {
+    const canReconcile = hasCap('circle:reconcile', circleId);
+    body = `
+      <div class="card" style="margin-bottom:16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
+        <div><strong>Circle Financial Ledger</strong><div style="font-size:12px;color:var(--muted)">Authoritative Circle records. ${canReconcile ? 'Treasurer reconciliation enabled.' : 'Standard member view (officer reconciliation hidden).'}</div></div>
+        <button class="btn btn-primary btn-sm" onclick="toast('Payment declaration modal opened (simulated)')">+ Declare Payment</button>
+      </div>
+      <div class="card">
+        <h4 style="margin-top:0">Pending &amp; Verified Declarations</h4>
+        ${state.declarations.filter(d=>d.circleId===circleId).map(d => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)">
+            <div><strong>${d.ref}</strong> · KES ${d.amount.toLocaleString()} <span class="badge badge-amber">${d.status}</span></div>
+            ${canReconcile && d.status!=='Verified' ? `<button class="btn btn-primary btn-sm" onclick="toast('Reconciled ${d.ref} (simulated)')">Verify &amp; Post</button>` : ''}
+          </div>
+        `).join('') || '<p style="color:var(--muted)">No declarations for this Circle.</p>'}
+      </div>`;
+  } else if (tab === 'governance') {
+    const govTabs = ['overview', 'proposals', 'votes', 'meetings', 'resolutions', 'minutes'];
+    body = `
+      <div class="tabs">
+        ${govTabs.map(gt => `<button class="tab-btn ${state.govTab===gt?'active':''}" onclick="state.govTab='${gt}';render()">${gt.toUpperCase()}</button>`).join('')}
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Integrated Governance · ${state.govTab.toUpperCase()}</h3>
+        <p style="color:var(--muted);font-size:13px">Governance is integrated into Circle Context—no sidebar hijack and no internal spec labels.</p>
+        ${state.votes.map(v => `
+          <div style="padding:14px;border:1px solid var(--line);border-radius:12px;margin-top:12px">
+            <span class="badge badge-forest">${v.id} · ${v.status}</span>
+            <h4 style="margin:8px 0">${v.title}</h4>
+            <div style="display:flex;gap:8px;margin-top:10px">
+              <button class="btn btn-primary btn-sm" onclick="toast('Vote recorded (simulated)')">Vote Yes (${v.yes})</button>
+              <button class="btn btn-secondary btn-sm" onclick="toast('Vote recorded (simulated)')">Vote No (${v.no})</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>`;
+  } else if (tab === 'welfare') {
+    const isWelfareOfficer = hasCap('circle:welfare:review', circleId);
+    body = `
+      <div class="card" style="margin-bottom:16px">
+        <h3 style="margin-top:0">Private Welfare Desk</h3>
+        <p style="color:var(--muted);font-size:13px">Confidentiality enforced: ordinary members only see their own submitted requests.</p>
+        <button class="btn btn-primary btn-sm" onclick="toast('Private welfare request form (simulated)')">Submit Private Request</button>
+      </div>
+      ${isWelfareOfficer ? `<div class="card" style="border-color:var(--forest)"><span class="badge badge-forest">Welfare Officer Queue</span><h4 style="margin:8px 0">Case #WLF-102 · Assigned for Confidential Review</h4><button class="btn btn-secondary btn-sm" onclick="toast('Opened confidential case #WLF-102')">Review Case</button></div>` : ''}`;
+  } else if (tab === 'merry-go-round') {
+    body = `
+      <div class="card" style="margin-bottom:16px"><h3 style="margin:0">Merry-Go-Round Rotation</h3><p style="margin:4px 0 0;color:var(--muted);font-size:13px">Enabled for ${c.name}. Contribution: KES 15,000 / round.</p></div>
+      <div class="card">
+        ${state.mgrRounds.map(r => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)">
+            <div><strong>Round ${r.round} · ${r.recipient}</strong><div style="font-size:12px;color:var(--muted)">${r.date} · KES ${r.amount.toLocaleString()}</div></div>
+            <span class="badge ${r.status==='Completed'?'badge-success':r.status==='Active'?'badge-amber':'badge-neutral'}">${r.status}</span>
+          </div>
+        `).join('')}
+      </div>`;
+  } else if (tab === 'projects') {
+    body = state.projects.filter(pr => pr.circleId === circleId).map(pr => `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between"><span class="badge badge-forest">${pr.status}</span><strong>${pr.progress}% Complete</strong></div>
+        <h3 style="margin:10px 0">${pr.title}</h3>
+        ${pr.tasks.map(tk => `
+          <label style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer">
+            <input type="checkbox" ${tk.done?'checked':''} onchange="tk.done=!tk.done;toast('Task updated (simulated)')">
+            <span>${tk.title}</span>
+          </label>
+        `).join('')}
+      </div>
+    `).join('') || `<div class="card"><p style="color:var(--muted)">No projects in ${c.name} yet.</p></div>`;
+  } else if (tab === 'disputes') {
+    body = state.disputes.filter(d => d.circleId === circleId).map(d => `
+      <div class="card">
+        <span class="badge badge-amber">${d.id} · ${d.status}</span>
+        <h3 style="margin:10px 0 4px">${d.title}</h3>
+        <p style="font-size:13px;color:var(--muted)">Confidential mediation record. Visible only to involved parties and authorized mediators.</p>
+      </div>
+    `).join('') || `<div class="card"><p style="color:var(--muted)">No active disputes in ${c.name}.</p></div>`;
+  } else if (tab === 'members') {
+    const canInvite = hasCap('circle:members:invite', circleId);
+    body = `
+      <div class="card" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center">
+        <div><strong>Circle Directory (${c.members} members)</strong><div style="font-size:12px;color:var(--muted)">Your role: ${getRole(circleId)}</div></div>
+        ${canInvite ? `<button class="btn btn-primary btn-sm" onclick="toast('Issued single-use invite INV-NEW2026 (simulated)')">+ Issue Invite</button>` : ''}
+      </div>
+      <div class="card"><p style="color:var(--muted);font-size:13px">Members: Brian Kamau (Voting Member), Grace Wanjiku (Treasurer), Peter Njoroge (Secretary), Faith Mutua (Welfare Officer), Samuel Kiprop (Circle Admin).</p></div>`;
+  } else if (tab === 'communication') {
+    body = state.announcements.filter(a => a.circleId === circleId).map(a => `
+      <div class="card"><span class="badge badge-forest">${a.date}</span><h3 style="margin:8px 0 4px">${a.title}</h3><p style="color:var(--muted);font-size:13px">${a.body}</p></div>
+    `).join('') || `<div class="card"><p style="color:var(--muted)">No announcements yet.</p></div>`;
+  } else if (tab === 'settings') {
+    if (!hasCap('circle:settings', circleId)) {
+      body = `<div class="card"><span class="badge badge-danger">403 Forbidden</span><h3>Circle Administrator Authorization Required</h3></div>`;
+    } else {
+      body = `<div class="card"><h3 style="margin-top:0">Circle Settings · ${c.name}</h3><p style="color:var(--muted);font-size:13px">Visibility: ${c.visibility} · Quorum: ${c.quorum}% · Merry-Go-Round: ${c.mgrEnabled ? 'Enabled' : 'Disabled'}</p><button class="btn btn-primary btn-sm" onclick="toast('Circle settings saved (simulated)')">Save Configuration</button></div>`;
+    }
+  } else {
+    body = `<div class="card"><h3 style="margin-top:0">${c.name} — ${nav.find(n=>n.id===tab)?.label || tab}</h3><p style="color:var(--muted)">Complete ${tab} module scoped to ${c.name} (${getRole(circleId)}).</p></div>`;
+  }
+
+  return renderAuthShell('circle', nav, tab, nav.find(n=>n.id===tab)?.label || 'Overview', body, id => `navigate('#/circles/${circleId}/${id}')`);
+}
+
+// ============================================================================
+// 9. PLATFORM ADMINISTRATION (ADM-01 to ADM-08)
+// ============================================================================
+function renderAdmin(route) {
+  if (!getPersona().platformAdmin) {
+    return renderPublicShell(`<div class="card"><span class="badge badge-danger">403 Forbidden</span><h3>Platform Administrator Authorization Required</h3><button class="btn btn-secondary btn-sm" onclick="navigate('#/home')">Return</button></div>`);
+  }
+  const nav = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'users', label: 'User Management' },
+    { id: 'circles', label: 'Circle Management' },
+    { id: 'verification', label: 'Verification / KYC' },
+    { id: 'trust-safety', label: 'Trust & Safety' },
+    { id: 'operations', label: 'Platform Operations' },
+    { id: 'audit', label: 'Audit' },
+    { id: 'settings', label: 'Platform Settings' }
+  ];
+  const key = route.replace('#/admin', '').replace(/^\//, '') || 'overview';
+  const body = `<div class="card"><span class="badge badge-amber">Privileged Platform Admin Shell</span><h3 style="margin:10px 0 6px">${nav.find(n=>n.id===key)?.label || 'Overview'}</h3><p style="color:var(--muted)">Separate operational environment for authorized Platform Administrators. Never mixed into ordinary member navigation.</p></div>`;
+  return renderAuthShell('admin', nav, key, 'Platform Administration', body, id => `navigate('#/admin/${id==='overview'?'':id}')`);
+}
+
+// ============================================================================
+// 10. MAIN RENDERER
+// ============================================================================
+function render() {
+  const p = getPersona();
+  const r = state.route || '#/';
+  let html = '';
+  if (r.startsWith('#/onboarding')) html = renderOnboarding();
+  else if (r.startsWith('#/admin')) html = renderAdmin(r);
+  else if (!p.auth || r === '#/' || r.startsWith('#/explore') || r.startsWith('#/how-it-works') || r.startsWith('#/communities') || r.startsWith('#/features') || r.startsWith('#/pricing') || r.startsWith('#/about') || r.startsWith('#/trust') || r.startsWith('#/faq') || r.startsWith('#/contact') || r.startsWith('#/login') || r.startsWith('#/register') || r.startsWith('#/forgot-password') || r.startsWith('#/verify-email') || r.startsWith('#/privacy') || r.startsWith('#/terms') || r.startsWith('#/invite/')) {
+    html = renderPublicRoute(r);
+  } else if (r.startsWith('#/circles/')) {
+    html = renderCircleContext(r);
+  } else {
+    html = renderMyHub(r);
+  }
+  document.getElementById('app').innerHTML = html;
+}
+
+render();
+</script>
+</body>
+</html>

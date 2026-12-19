@@ -75,6 +75,7 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     rolesByCircle: {
       kbc: ['Secretary', 'Voting Member'],
       uwg: ['Welfare Officer', 'Secretary'],
+      rac: ['Secretary'],
       ntf: ['Former Secretary (Archived)'],
     },
     permissions: {

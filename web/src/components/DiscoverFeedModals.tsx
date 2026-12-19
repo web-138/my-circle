@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   BadgeCheck,
@@ -29,6 +29,8 @@ export function ReelPlayerModal({
 }: ReelPlayerModalProps) {
   const [playing, setPlaying] = useState(true);
   const [progress, setProgress] = useState(0);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   const activeReel = activeIndex !== null ? reels[activeIndex] ?? null : null;
 
@@ -55,6 +57,10 @@ export function ReelPlayerModal({
 
   useEffect(() => {
     if (activeIndex === null) return;
+    const previousFocus = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+    closeButtonRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onChangeIndex(null);
       if (e.key === 'ArrowRight' && activeIndex < reels.length - 1) {
@@ -63,9 +69,31 @@ export function ReelPlayerModal({
       if (e.key === 'ArrowLeft' && activeIndex > 0) {
         onChangeIndex(activeIndex - 1);
       }
+      if (e.key === 'Tab') {
+        const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), video[controls], [tabindex]:not([tabindex="-1"])',
+        );
+        if (!focusable?.length) {
+          e.preventDefault();
+          dialogRef.current?.focus();
+          return;
+        }
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      previousFocus?.focus();
+    };
   }, [activeIndex, reels.length, onChangeIndex]);
 
   if (!activeReel || activeIndex === null) return null;
@@ -77,6 +105,8 @@ export function ReelPlayerModal({
       role="dialog"
       aria-modal="true"
       aria-label={`Watching Reel: ${activeReel.title}`}
+      ref={dialogRef}
+      tabIndex={-1}
     >
       <div className="relative w-full max-w-[360px] aspect-[9/16] max-h-[85vh] rounded-3xl overflow-hidden bg-gradient-to-b from-forest-deep via-forest to-forest-deep text-paper shadow-2xl border border-paper/20 flex flex-col justify-between p-5">
         {/* Top Progress & Controls */}
@@ -91,6 +121,7 @@ export function ReelPlayerModal({
             <StatusBadge tone="amber">{activeReel.categoryLabel}</StatusBadge>
             <button
               type="button"
+              ref={closeButtonRef}
               onClick={() => onChangeIndex(null)}
               aria-label="Close Reel player"
               className="p-1.5 rounded-full bg-paper/15 hover:bg-paper/25 text-paper cursor-pointer"

@@ -646,18 +646,110 @@ export const INVITE_ROLE_REQUIRED_PERMISSIONS: Record<CircleInviteRole, PersonaP
   'Welfare Officer': ['canReviewWelfare'],
 };
 
-export function canIssuerAssignRole(issuer: Persona, role: CircleInviteRole): boolean {
-  const required = INVITE_ROLE_REQUIRED_PERMISSIONS[role] ?? [];
-  return required.every((perm) => issuer.permissions[perm]);
+function permissionsForCircleRoles(circleRoles: readonly string[]): Set<PersonaPermissionKey> {
+  const permissions = new Set<PersonaPermissionKey>();
+  const roleNames = new Set(circleRoles.map((role) => role.trim().toLowerCase()));
+  const permissionsByRole: Record<string, PersonaPermissionKey[]> = {
+    'committee member': [
+      'canScheduleMeetings',
+      'canManageAttendance',
+      'canReviewProposals',
+      'canModerateDiscussion',
+      'canCloseVotes',
+    ],
+    secretary: ['canScheduleMeetings', 'canManageAttendance', 'canReviewProposals', 'canModerateDiscussion', 'canFinaliseMinutes'],
+    treasurer: ['canReconcileMoney'],
+    'welfare officer': ['canReviewWelfare'],
+    chairperson: [
+      'canScheduleMeetings',
+      'canManageAttendance',
+      'canReviewProposals',
+      'canModerateDiscussion',
+      'canCloseVotes',
+      'canFinaliseMinutes',
+      'canEditGovRules',
+    ],
+    'founder/chairperson': [
+      'canScheduleMeetings',
+      'canManageAttendance',
+      'canReviewProposals',
+      'canModerateDiscussion',
+      'canCloseVotes',
+      'canFinaliseMinutes',
+      'canEditGovRules',
+    ],
+    'election admin': ['canCloseVotes', 'canManageElections', 'canEditGovRules'],
+    'committee admin': [
+      'canScheduleMeetings',
+      'canManageAttendance',
+      'canReviewProposals',
+      'canModerateDiscussion',
+      'canCloseVotes',
+      'canManageElections',
+      'canEditGovRules',
+    ],
+    owner: [
+      'canScheduleMeetings',
+      'canManageAttendance',
+      'canReviewProposals',
+      'canModerateDiscussion',
+      'canCloseVotes',
+      'canManageElections',
+      'canFinaliseMinutes',
+      'canEditGovRules',
+      'canReconcileMoney',
+      'canReviewWelfare',
+    ],
+    administrator: [
+      'canScheduleMeetings',
+      'canManageAttendance',
+      'canReviewProposals',
+      'canModerateDiscussion',
+      'canCloseVotes',
+      'canManageElections',
+      'canFinaliseMinutes',
+      'canEditGovRules',
+      'canReconcileMoney',
+      'canReviewWelfare',
+    ],
+  };
+
+  for (const [role, rolePermissions] of Object.entries(permissionsByRole)) {
+    if (roleNames.has(role)) rolePermissions.forEach((permission) => permissions.add(permission));
+  }
+  return permissions;
 }
 
-export function canPersonaIssueAnyInvite(persona: Persona): boolean {
+export function canIssuerAssignRole(
+  issuer: Persona,
+  role: CircleInviteRole,
+  circleRoles?: readonly string[],
+): boolean {
+  const required = INVITE_ROLE_REQUIRED_PERMISSIONS[role] ?? [];
+  const permissions = circleRoles
+    ? permissionsForCircleRoles(circleRoles)
+    : new Set(
+        (Object.keys(issuer.permissions) as PersonaPermissionKey[]).filter(
+          (permission) => issuer.permissions[permission],
+        ),
+      );
+  return required.every((perm) => permissions.has(perm));
+}
+
+export function canPersonaIssueAnyInvite(persona: Persona, circleRoles?: readonly string[]): boolean {
+  const permissions = circleRoles
+    ? permissionsForCircleRoles(circleRoles)
+    : new Set(
+        (Object.keys(persona.permissions) as PersonaPermissionKey[]).filter(
+          (permission) => persona.permissions[permission],
+        ),
+      );
   return (
-    persona.permissions.canScheduleMeetings ||
-    persona.permissions.canEditGovRules ||
-    persona.permissions.canManageElections ||
-    persona.permissions.canReconcileMoney ||
-    persona.permissions.canReviewWelfare
+    permissions.has('canScheduleMeetings') ||
+    permissions.has('canEditGovRules') ||
+    permissions.has('canManageElections') ||
+    permissions.has('canReconcileMoney') ||
+    permissions.has('canReviewWelfare')
   );
 }
 
@@ -674,14 +766,15 @@ export function validateIssueInvite(
   if (writeReason) return { allowed: false, title: 'Action Blocked', reason: writeReason };
   if (!circle) return { allowed: false, title: 'Circle Not Found', reason: 'Target circle could not be verified.' };
 
-  if (!canPersonaIssueAnyInvite(issuer)) {
+  const circleRoles = getEffectiveCircleRoles(state, state.activePersonaId, circleId);
+  if (!canPersonaIssueAnyInvite(issuer, circleRoles)) {
     return {
       allowed: false,
       title: 'Officer Authority Required to Issue Invites',
       reason: `${issuer.shortName} holds Voting Member standing only. Switch to an Officer persona to issue circle invite codes.`,
     };
   }
-  if (!canIssuerAssignRole(issuer, assignedRole)) {
+  if (!canIssuerAssignRole(issuer, assignedRole, circleRoles)) {
     return {
       allowed: false,
       title: 'Role Escalation Blocked (Authority Ceiling)',
@@ -713,7 +806,8 @@ export function validateRevokeInvite(state: AppState, inviteId: string): GuardRe
   const writeReason = getWriteBlockReason(state.systemState, circle);
   if (writeReason) return { allowed: false, title: 'Action Blocked', reason: writeReason };
 
-  if (!canPersonaIssueAnyInvite(actor)) {
+  const circleRoles = getEffectiveCircleRoles(state, state.activePersonaId, invite.circleId);
+  if (!canPersonaIssueAnyInvite(actor, circleRoles)) {
     return {
       allowed: false,
       title: 'Officer Authority Required',
@@ -769,7 +863,8 @@ export function validateRedeemInvite(
     };
   }
   const issuer = PERSONAS[invite.issuedByPersonaId];
-  if (!issuer || !canIssuerAssignRole(issuer, invite.assignedRole)) {
+  const issuerRoles = getEffectiveCircleRoles(state, invite.issuedByPersonaId, invite.circleId);
+  if (!issuer || !canIssuerAssignRole(issuer, invite.assignedRole, issuerRoles)) {
     return {
       allowed: false,
       title: 'Unauthorized Role Escalation Blocked',

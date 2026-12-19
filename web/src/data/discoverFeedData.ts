@@ -29,6 +29,7 @@ export interface DiscoverFeedItem {
   isSponsored?: boolean;
   sponsorName?: string;
   durationSec?: number;
+  videoUrl?: string;
   metrics?: string;
   ctaLabel: string;
   requiresAuthAction?: boolean;

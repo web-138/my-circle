@@ -197,13 +197,28 @@ export function AdminShell() {
         client.listAdminOutbox(),
       ]);
 
-      const anySuccess = results.some((r) => r.status === 'fulfilled');
-      if (!anySuccess) {
-        pushToast('Live Admin API Unavailable', 'Ensure you are signed in with a Platform Staff account.', 'warning');
+      const [meRes, ovRes, cirRes, usrRes, verRes, tktRes, audRes, outRes] = results;
+      if (meRes.status !== 'fulfilled') {
+        setStaffPersona('unauthorized');
+        setLivePermissions([]);
+        pushToast('Platform Staff Authorization Required', 'Live access requires a verified platform staff identity.', 'warning');
         return;
       }
 
-      const [meRes, ovRes, cirRes, usrRes, verRes, tktRes, audRes, outRes] = results;
+      const allowedRoles: StaffRole[] = [
+        'super_admin',
+        'trust_safety_officer',
+        'support_agent',
+        'compliance_auditor',
+      ];
+      const platformRole = meRes.value.platformRole;
+      if (!platformRole || !allowedRoles.includes(platformRole as StaffRole)) {
+        setStaffPersona('unauthorized');
+        setLivePermissions([]);
+        pushToast('Platform Staff Authorization Required', 'The API did not return a recognized staff role.', 'warning');
+        return;
+      }
+
       const restricted: Record<string, boolean> = {};
       if (cirRes.status === 'rejected') restricted.circles = true;
       if (usrRes.status === 'rejected') restricted.users = true;
@@ -221,18 +236,13 @@ export function AdminShell() {
       setAuditLogs(audRes.status === 'fulfilled' ? audRes.value : []);
       setOutbox(outRes.status === 'fulfilled' ? outRes.value : []);
 
-      if (meRes.status === 'fulfilled') {
-        setCurrentStaffId(meRes.value.id);
-        setStaffPersona((meRes.value.platformRole as StaffRole) || 'unauthorized');
-        setLivePermissions(
-          Array.isArray(meRes.value.staffPermissions) && meRes.value.staffPermissions.length > 0
-            ? meRes.value.staffPermissions
-            : ROLE_PERMISSIONS[(meRes.value.platformRole as StaffRole) || 'unauthorized'] || [],
-        );
-      } else {
-        setStaffPersona('unauthorized');
-        setLivePermissions([]);
-      }
+      setCurrentStaffId(meRes.value.id);
+      setStaffPersona(platformRole as StaffRole);
+      setLivePermissions(
+        Array.isArray(meRes.value.staffPermissions)
+          ? meRes.value.staffPermissions.filter((permission): permission is string => typeof permission === 'string')
+          : [],
+      );
       pushToast('Connected to Live Admin API', 'Platform Administration is synced with PostgreSQL.', 'success');
     } finally {
       setBusy(false);
@@ -446,6 +456,18 @@ export function AdminShell() {
           </div>
         </div>
       </header>
+
+      {!liveMode && (
+        <div
+          role="note"
+          className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-5"
+          data-testid="admin-demo-boundary"
+        >
+          <div className="rounded-xl border border-amber/40 bg-amber-tint/55 px-4 py-3 text-xs text-forest-ink">
+            Offline POC only: this screen uses synthetic records and browser-local actions. Live platform authority is granted only by the authenticated API and server-side staff RBAC.
+          </div>
+        </div>
+      )}
 
       <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Sidebar */}
