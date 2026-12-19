@@ -45,7 +45,7 @@ const GOV_NAV: { id: GovernanceTab; label: string; icon: React.ComponentType<{ c
   { id: 'admin', label: 'Administration', icon: Settings2, adminOnly: true },
 ];
 
-export function GovernanceShell() {
+export function GovernanceShell({ embedded = false }: { embedded?: boolean }) {
   const {
     state,
     activePersona,
@@ -175,6 +175,35 @@ export function GovernanceShell() {
   };
 
   const activeNavLabel = GOV_NAV.find((n) => n.id === state.governanceTab)?.label ?? 'Overview';
+
+  if (embedded) {
+    return (
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-paper border border-forest/12 overflow-x-auto">
+          {GOV_NAV.map((item) => {
+            const Icon = item.icon;
+            const active = state.governanceTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => openGovernanceSuite(state.activeCircleId, item.id)}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                  active
+                    ? 'bg-forest text-paper shadow-xs'
+                    : 'text-forest-ink/75 hover:bg-forest/8 hover:text-forest-ink'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+        {renderTab()}
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex bg-ivory text-forest-ink">

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { GovernanceShell } from '../governance/GovernanceShell';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Award,
@@ -100,21 +101,20 @@ export function MemberShell() {
   const personalNav: { id: MemberPersonalTab; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number }[] = [
     { id: 'home', label: sw ? 'Nyumbani' : 'Home', icon: Home },
     { id: 'my-circles', label: sw ? 'Vikundi Vyangu' : 'My Circles', icon: Users, badge: state.invitations.filter((i) => i.status === 'Pending').length },
-    { id: 'merry-go-round', label: sw ? 'Mzunguko (MGR)' : 'Merry-Go-Round', icon: CircleDollarSign },
     { id: 'my-money', label: sw ? 'Fedha Zangu' : 'My Money', icon: Wallet },
+    { id: 'passport', label: sw ? 'Pasipoti ya Fedha' : 'Financial Passport', icon: Award },
     { id: 'opportunities', label: sw ? 'Fursa' : 'Opportunities', icon: Briefcase },
     { id: 'skills', label: sw ? 'Ujuzi na Ushauri' : 'Skills & Mentorship', icon: Sparkles },
-    { id: 'passport', label: sw ? 'Pasipoti ya Fedha' : 'Financial Passport', icon: Award },
     { id: 'inbox', label: sw ? 'Ujumbe' : 'Inbox', icon: Inbox, badge: unreadInbox },
     { id: 'profile', label: sw ? 'Wasifu na Faragha' : 'Profile & Privacy', icon: Settings },
   ];
 
-  const circleNav: { id: CircleWorkspaceTab; label: string; icon: React.ComponentType<{ className?: string }>; isGov?: boolean }[] = [
-    { id: 'overview', label: sw ? 'Muhtasari wa Kikundi' : 'Circle Overview', icon: Home },
+  const circleNav: { id: CircleWorkspaceTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { id: 'overview', label: sw ? 'Muhtasari wa Kikundi' : 'Overview', icon: Home },
     { id: 'money', label: sw ? 'Fedha na Mikopo' : 'Money & Loans', icon: CircleDollarSign },
-    { id: 'welfare', label: sw ? 'Ustawi na Dharura' : 'Welfare & Emergency', icon: HeartHandshake },
-    { id: 'meetings', label: sw ? 'Mikutano na Kura' : 'Meetings & Votes', icon: Landmark, isGov: true },
-    { id: 'goals', label: sw ? 'Malengo na Miradi' : 'Goals & Projects', icon: FolderKanban },
+    { id: 'meetings', label: sw ? 'Utawala na Kura' : 'Governance', icon: Landmark },
+    { id: 'welfare', label: sw ? 'Ustawi na Dharura' : 'Welfare', icon: HeartHandshake },
+    { id: 'goals', label: sw ? 'Malengo na Miradi' : 'Projects & Goals', icon: FolderKanban },
     { id: 'disputes', label: sw ? 'Usuluhishi' : 'Disputes', icon: Scale },
     { id: 'members', label: sw ? 'Wanachama' : 'Members', icon: Users },
   ];
@@ -135,10 +135,10 @@ export function MemberShell() {
       </div>
 
       <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
-        {/* Personal Workspace Group */}
+        {state.workspaceScope === 'personal' ? (
         <div>
           <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-forest-ink/50 mb-1.5">
-            {sw ? 'Nafasi Yangu' : 'Personal Workspace'}
+            {sw ? 'Nafasi Yangu' : 'My Hub'}
           </p>
           <nav className="space-y-0.5">
             {personalNav.map((item) => {
@@ -175,11 +175,21 @@ export function MemberShell() {
             })}
           </nav>
         </div>
-
-        {/* Active Circle Selector + Circle Workspace Group */}
-        <div className="pt-4 border-t border-forest/10">
+        ) : (
+        <div>
+          <button
+            type="button"
+            onClick={() => {
+              enterMemberWorkspace('home');
+              setMobileNavOpen(false);
+            }}
+            className="w-full flex items-center gap-2 px-3 py-2 mb-3 rounded-xl bg-ivory-warm border border-forest/15 text-xs font-bold text-forest hover:bg-forest/8 transition-colors cursor-pointer"
+          >
+            <span>←</span>
+            <span>{sw ? 'Rudi Nafasi Yangu' : 'Back to My Hub'}</span>
+          </button>
           <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-forest-ink/50 mb-2">
-            {sw ? 'Kikundi Chako' : 'Circle Workspace'}
+            {sw ? 'Kikundi Chako' : 'Circle Context'}
           </p>
           <div className="px-1 mb-2.5">
             <select
@@ -190,7 +200,7 @@ export function MemberShell() {
             >
               {state.circles.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name} {c.status === 'Archived' ? '(Archived)' : ''}
+                  {c.name}{c.status === 'Archived' && !c.name.includes('(Archived)') ? ' (Archived)' : ''}
                 </option>
               ))}
             </select>
@@ -216,16 +226,12 @@ export function MemberShell() {
                     <Icon className="w-4 h-4 shrink-0" />
                     <span className="truncate">{item.label}</span>
                   </span>
-                  {item.isGov && (
-                    <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-tint text-amber-ink">
-                      Spec 04
-                    </span>
-                  )}
                 </button>
               );
             })}
           </nav>
         </div>
+        )}
       </div>
 
       {/* Persona Footer Card + Role-Gated Admin & Sign Out */}
@@ -299,6 +305,8 @@ export function MemberShell() {
           return <CircleOverviewView />;
         case 'money':
           return <CircleMoneyLoansView />;
+        case 'meetings':
+          return <GovernanceShell embedded />;
         case 'welfare':
           return <CircleWelfareView />;
         case 'goals':
