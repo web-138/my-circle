@@ -239,5 +239,75 @@ describe('MYCIRCLE-MGR-PRD-001 Financial Invariants', () => {
       const service = makeService(txMock);
       await expect(service.approvePayout('p1', 'member-2')).rejects.toThrow(ForbiddenException);
     });
+
+    it('deduplicates repeated contribution initiation by idempotencyKey without creating a second intent', async () => {
+      const existingIntent = { id: 'intent-1', idempotencyKey: 'idem-contrib-1', status: 'pending' };
+      const svc = makeService({
+        paymentIntent: {
+          findUnique: jest.fn().mockResolvedValue(existingIntent),
+          create: jest.fn(),
+        },
+      });
+
+      const res = await svc.initiateContribution('cycle-1', 'user-1', {
+        amountMinor: 100000,
+        idempotencyKey: 'idem-contrib-1',
+      });
+      expect(res.deduplicated).toBe(true);
+      expect(res.intent.id).toBe('intent-1');
+    });
+
+    it('rejects contribution initiation exceeding outstanding obligation', async () => {
+      const svc = makeService({
+        paymentIntent: { findUnique: jest.fn().mockResolvedValue(null) },
+        mgrCycle: {
+          findUnique: jest.fn().mockResolvedValue({
+            id: 'cycle-1',
+            status: 'active',
+            rotation: { groupId: 'grp-1' },
+          }),
+        },
+        mgrMember: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'mem-1', role: 'member', membershipStatus: 'active' }),
+        },
+        mgrObligation: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'ob-1',
+            status: 'partially_paid',
+            requiredAmountMinor: 100000,
+            allocations: [{ allocatedAmountMinor: 60000 }],
+          }),
+        },
+      });
+
+      await expect(
+        svc.initiateContribution('cycle-1', 'user-1', {
+          amountMinor: 50000,
+          idempotencyKey: 'idem-over-1',
+        }),
+      ).rejects.toThrow('exceeds outstanding obligation');
+    });
+
+    it('blocks cycle advancement if no payout is approved or settled', async () => {
+      const svc = makeService({
+        mgrCycle: {
+          findUnique: jest.fn().mockResolvedValue({
+            id: 'cycle-1',
+            cycleNumber: 1,
+            status: 'active',
+            rotationId: 'rot-1',
+            rotation: { groupId: 'grp-1' },
+            payouts: [{ id: 'pay-1', status: 'awaiting_approval' }],
+          }),
+        },
+        mgrMember: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'mem-officer', role: 'treasurer', membershipStatus: 'active' }),
+        },
+      });
+
+      await expect(svc.advanceCycle('cycle-1', 'user-officer')).rejects.toThrow(
+        'Cannot advance cycle before a cycle payout is approved or settled.',
+      );
+    });
   });
 });

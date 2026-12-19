@@ -17,6 +17,20 @@ export interface DiscoverableCircleApiRecord {
   _count?: { memberships: number };
 }
 
+export interface SearchFeedApiRecord {
+  id: string;
+  type: 'community' | 'opportunity' | 'reel' | 'announcement';
+  title: string;
+  subtitle: string;
+  summary: string;
+  categoryLabel: string;
+  tags: string[];
+  region: string;
+  createdAt: string;
+  durationSec?: number;
+  videoUrl?: string;
+}
+
 export interface MeRoleRecord {
   role: {
     id: string;
@@ -245,6 +259,34 @@ export class NestJsApiClient {
   // --- Circles, Members & Lifecycle Invites ---
   listDiscoverableCircles() {
     return this.request<DiscoverableCircleApiRecord[]>('/circles/discover');
+  }
+
+  listDiscoverFeed(query?: { q?: string; type?: SearchFeedApiRecord['type']; limit?: number }) {
+    const params = new URLSearchParams();
+    if (query?.q) params.set('q', query.q);
+    if (query?.type) params.set('type', query.type);
+    if (query?.limit !== undefined) params.set('limit', String(query.limit));
+    const queryString = params.toString();
+    const suffix = queryString ? `?${queryString}` : '';
+    return this.request<SearchFeedApiRecord[]>(`/search${suffix}`);
+  }
+
+  createDiscoverContent(body: {
+    circleId: string;
+    type: 'reel' | 'announcement';
+    title: string;
+    subtitle?: string;
+    summary: string;
+    categoryLabel?: string;
+    tags?: string[];
+    region: string;
+    mediaUrl?: string;
+    durationSec?: number;
+  }) {
+    return this.request<SearchFeedApiRecord>('/search/content', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
   }
 
   getDiscoverableCircle(slug: string) {
@@ -693,6 +735,30 @@ export class NestJsApiClient {
 
   getMgrCycleEligibility(cycleId: string) {
     return this.request<any>(`/mgr/cycles/${cycleId}/payout-eligibility`);
+  }
+
+  getMgrCycleObligations(cycleId: string) {
+    return this.request<any[]>(`/mgr/cycles/${cycleId}/obligations`);
+  }
+
+  initiateMgrContribution(
+    cycleId: string,
+    dto: { obligationId?: string; amountMinor: number; phoneNumber?: string; idempotencyKey: string },
+  ) {
+    return this.request<any>(`/mgr/cycles/${cycleId}/contributions`, {
+      method: 'POST',
+      body: JSON.stringify(dto),
+    });
+  }
+
+  listMgrGroupPayouts(groupId: string) {
+    return this.request<any[]>(`/mgr/groups/${groupId}/payouts`);
+  }
+
+  advanceMgrCycle(cycleId: string) {
+    return this.request<any>(`/mgr/cycles/${cycleId}/advance`, {
+      method: 'POST',
+    });
   }
 
   requestMgrPayout(cycleId: string, idempotencyKey: string) {

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { buildMemberPath, parseMemberRoute, syncBrowserUrl } from '../utils/routing';
+import { buildMemberPath, parseMemberRoute, parsePublicRoute, syncBrowserUrl } from '../utils/routing';
 import {
   AgendaItem,
   AppState,
@@ -307,31 +307,55 @@ export function AppProvider({
   }, [state]);
 
   useEffect(() => {
-    const onPopState = () => {
-      const parsed = parseMemberRoute(window.location.pathname);
-      if (!parsed) return;
+    const syncFromLocation = () => {
+      const pathname = window.location.pathname;
+      const publicRoute = parsePublicRoute(pathname);
+      const memberRoute = parseMemberRoute(pathname);
+      const historyExperience =
+        window.history.state &&
+        typeof window.history.state === 'object' &&
+        'myCircleExperience' in window.history.state
+          ? window.history.state.myCircleExperience
+          : null;
+
       setState((prev) => {
-        if (prev.experience === 'public') return prev;
-        if (parsed.scope === 'personal') {
+        const isKnownMemberCircle =
+          memberRoute?.scope === 'circle' &&
+          prev.circles.some((circle) => circle.id === memberRoute.circleId);
+        const shouldUsePublicRoute =
+          publicRoute !== null &&
+          (historyExperience === 'public' ||
+            (historyExperience !== 'member' &&
+              (pathname === '/' || !memberRoute || !isKnownMemberCircle)));
+
+        if (shouldUsePublicRoute && publicRoute) {
+          return { ...prev, experience: 'public', publicRoute };
+        }
+
+        if (!memberRoute) return prev;
+        if (memberRoute.scope === 'circle' && !isKnownMemberCircle) return prev;
+
+        if (memberRoute.scope === 'personal') {
           return {
             ...prev,
             experience: 'member',
             workspaceScope: 'personal',
-            memberTab: parsed.personalTab,
+            memberTab: memberRoute.personalTab,
           };
         }
         return {
           ...prev,
           experience: 'member',
           workspaceScope: 'circle',
-          activeCircleId: parsed.circleId,
-          circleTab: parsed.circleTab,
-          governanceTab: parsed.govTab ?? prev.governanceTab,
+          activeCircleId: memberRoute.circleId,
+          circleTab: memberRoute.circleTab,
+          governanceTab: memberRoute.govTab ?? prev.governanceTab,
         };
       });
     };
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+    syncFromLocation();
+    window.addEventListener('popstate', syncFromLocation);
+    return () => window.removeEventListener('popstate', syncFromLocation);
   }, []);
 
   useEffect(() => {
@@ -907,6 +931,7 @@ export function AppProvider({
       experience: 'public',
       publicRoute: '/',
     }));
+    syncBrowserUrl('/', false, 'public');
     pushToast('Signed Out', 'Your session has ended safely.', 'info');
   }, [pushToast]);
 
@@ -1237,6 +1262,7 @@ export function AppProvider({
 
   const navigatePublic = useCallback((publicRoute: PublicRoute) => {
     setState((prev) => ({ ...prev, experience: 'public', publicRoute }));
+    syncBrowserUrl(publicRoute, false, 'public');
     window.scrollTo({ top: 0, behavior: state.reducedMotion ? 'auto' : 'smooth' });
   }, [state.reducedMotion]);
 

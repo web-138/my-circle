@@ -5,8 +5,10 @@ import {
   Award,
   Bell,
   Briefcase,
+  CalendarDays,
   ChevronRight,
   CircleDollarSign,
+  Coins,
   Compass,
   FolderKanban,
   Globe,
@@ -16,6 +18,7 @@ import {
   Landmark,
   LogOut,
   Menu,
+  MessageCircle,
   Scale,
   Search,
   Settings,
@@ -26,6 +29,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { useMobileShell } from '../../components/mobile/MobileShellContext';
 import { MyCircleLogo } from '../../components/ui/EditorialArt';
 import { StatusBadge, SystemStateBanner } from '../../components/ui/Primitives';
 import { CircleWorkspaceTab, MemberPersonalTab } from '../../types/mycircle';
@@ -41,6 +45,11 @@ import {
   MemberProfilePrivacyView,
   MemberSkillsView,
 } from './MemberCommunityViews';
+import {
+  MemberEventsView,
+  MemberPeopleConnectionsView,
+  MemberSocialFeedView,
+} from './MemberCommunityHub';
 import { MgrWorkspaceView } from './MgrWorkspaceView';
 import {
   CircleDisputesView,
@@ -71,7 +80,7 @@ export function MemberShell() {
     navigatePublic,
   } = useApp();
 
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const { menuOpen: mobileNavOpen, setMenuOpen: setMobileNavOpen } = useMobileShell();
   const [notifOpen, setNotifOpen] = useState(false);
 
   const sw = state.language === 'sw';
@@ -100,8 +109,12 @@ export function MemberShell() {
 
   const personalNav: { id: MemberPersonalTab; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number }[] = [
     { id: 'home', label: sw ? 'Nyumbani' : 'Home', icon: Home },
+    { id: 'feed', label: sw ? 'Mtiririko wa Jamii' : 'Social Feed', icon: MessageCircle },
     { id: 'my-circles', label: sw ? 'Vikundi Vyangu' : 'My Circles', icon: Users, badge: state.invitations.filter((i) => i.status === 'Pending').length },
+    { id: 'people', label: sw ? 'Watu na Mahusiano' : 'People & Connections', icon: Users },
+    { id: 'events', label: sw ? 'Matukio' : 'Events', icon: CalendarDays },
     { id: 'my-money', label: sw ? 'Fedha Zangu' : 'My Money', icon: Wallet },
+    { id: 'merry-go-round', label: 'Merry-Go-Round', icon: Coins },
     { id: 'passport', label: sw ? 'Pasipoti ya Fedha' : 'Financial Passport', icon: Award },
     { id: 'opportunities', label: sw ? 'Fursa' : 'Opportunities', icon: Briefcase },
     { id: 'skills', label: sw ? 'Ujuzi na Ushauri' : 'Skills & Mentorship', icon: Sparkles },
@@ -282,8 +295,14 @@ export function MemberShell() {
       switch (state.memberTab) {
         case 'home':
           return <MemberHomeView />;
+        case 'feed':
+          return <MemberSocialFeedView />;
         case 'my-circles':
           return <MemberMyCirclesView />;
+        case 'people':
+          return <MemberPeopleConnectionsView />;
+        case 'events':
+          return <MemberEventsView />;
         case 'merry-go-round':
           return <MgrWorkspaceView />;
         case 'my-money':
@@ -433,7 +452,7 @@ export function MemberShell() {
                     initial={{ opacity: 0, y: 8, scale: 0.97 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 6, scale: 0.97 }}
-                    className="absolute right-0 mt-2 w-80 sm:w-96 bg-paper border border-forest/18 rounded-2xl shadow-xl overflow-hidden z-50"
+                    className="absolute right-0 mt-2 w-80 sm:w-96 bg-paper border border-forest/18 rounded-xl shadow-xl overflow-hidden z-50"
                   >
                     <div className="px-4 py-3 bg-ivory border-b border-forest/10 flex items-center justify-between">
                       <span className="text-xs font-bold uppercase tracking-wider text-forest-ink">Notifications</span>
@@ -498,7 +517,7 @@ export function MemberShell() {
           {apiUser && !progressiveOnboarding.completed && !progressiveOnboarding.bannerDismissed && (
             <div
               data-testid="complete-profile-banner"
-              className="mb-5 px-4 py-3 rounded-2xl bg-amber/15 border border-amber/35 flex flex-wrap items-center justify-between gap-3 text-xs text-forest-ink"
+              className="mb-5 px-4 py-3 rounded-xl bg-amber/15 border border-amber/35 flex flex-wrap items-center justify-between gap-3 text-xs text-forest-ink"
             >
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-forest shrink-0" />

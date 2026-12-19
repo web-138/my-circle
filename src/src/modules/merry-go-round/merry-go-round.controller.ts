@@ -49,6 +49,40 @@ export class MerryGoRoundController {
     return this.service.approvePayout(payoutId, req.user.id, body?.reason);
   }
 
+  @UseGuards(AuthGuard)
+  @Post('mgr/cycles/:cycleId/contributions')
+  initiateContribution(
+    @Req() req: any,
+    @Param('cycleId') cycleId: string,
+    @Body()
+    body: {
+      obligationId?: string;
+      amountMinor: number;
+      phoneNumber?: string;
+      idempotencyKey: string;
+    },
+  ) {
+    return this.service.initiateContribution(cycleId, req.user.id, body);
+  }
+
+  @UseGuards(AuthGuard)
+  @Get('mgr/cycles/:cycleId/obligations')
+  getCycleObligations(@Req() req: any, @Param('cycleId') cycleId: string) {
+    return this.service.getCycleObligations(cycleId, req.user.id);
+  }
+
+  @UseGuards(AuthGuard)
+  @Get('mgr/groups/:groupId/payouts')
+  listGroupPayouts(@Req() req: any, @Param('groupId') groupId: string) {
+    return this.service.listGroupPayouts(groupId, req.user.id);
+  }
+
+  @UseGuards(AuthGuard)
+  @Post('mgr/cycles/:cycleId/advance')
+  advanceCycle(@Req() req: any, @Param('cycleId') cycleId: string) {
+    return this.service.advanceCycle(cycleId, req.user.id);
+  }
+
   @Post('payments/mpesa/callback')
   mpesaCallback(
     @Headers('x-mpesa-signature') signature: string | undefined,

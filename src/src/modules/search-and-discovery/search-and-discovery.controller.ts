@@ -1,20 +1,29 @@
-import { Controller, Get, Param, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../../core/auth.guard';
-import { CircleIsolationGuard } from '../../core/circle-isolation.guard';
-import { PrismaService } from '../../core/prisma.service';
+import { CreateDiscoverContentDto } from './search-and-discovery.dto';
+import { SearchAndDiscoveryService } from './search-and-discovery.service';
 
 @Controller('search')
 export class SearchAndDiscoveryController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly service: SearchAndDiscoveryService) {}
 
   @Get('health')
   health() {
     return { module: 'search-and-discovery', status: 'ok' };
   }
 
-  @UseGuards(AuthGuard)
   @Get()
-  list() {
-    return { module: 'search-and-discovery', items: [] };
+  list(
+    @Query('q') query?: string,
+    @Query('type') type?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.service.list(query, type, limit);
+  }
+
+  @UseGuards(AuthGuard)
+  @Post('content')
+  create(@Req() req: { user: { id: string } }, @Body() dto: CreateDiscoverContentDto) {
+    return this.service.create(req.user.id, dto);
   }
 }

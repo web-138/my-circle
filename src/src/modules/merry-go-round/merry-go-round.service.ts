@@ -10,6 +10,7 @@ import {
 import { PrismaService } from '../../core/prisma.service';
 import { AuditService } from '../../core/audit.service';
 import { MgrLedgerService } from './mgr-ledger.service';
+import { PaymentProviderService } from './payment-provider.service';
 
 export interface PayoutEligibilityResult {
   targetAmountMinor: number;
@@ -151,6 +152,7 @@ export class MerryGoRoundService {
     private readonly prisma: PrismaService,
     private readonly ledger: MgrLedgerService,
     private readonly audit: AuditService,
+    private readonly paymentProvider: PaymentProviderService = new PaymentProviderService(),
   ) {}
 
   async createGroup(
@@ -558,6 +560,210 @@ export class MerryGoRoundService {
       }
 
       return updated;
+    });
+  }
+
+  async initiateContribution(
+    cycleId: string,
+    userId: string,
+    dto: {
+      obligationId?: string;
+      amountMinor: number;
+      phoneNumber?: string;
+      idempotencyKey: string;
+    },
+  ) {
+    if (!dto?.idempotencyKey?.trim()) {
+      throw new BadRequestException('idempotencyKey is required.');
+    }
+    if (!Number.isInteger(dto.amountMinor) || dto.amountMinor <= 0) {
+      throw new BadRequestException('amountMinor must be a positive integer in minor units.');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const existingIntent = await tx.paymentIntent.findUnique({
+        where: { idempotencyKey: dto.idempotencyKey },
+      });
+      if (existingIntent) {
+        return { deduplicated: true, intent: existingIntent };
+      }
+
+      const cycle = await tx.mgrCycle.findUnique({
+        where: { id: cycleId },
+        include: { rotation: true },
+      });
+      if (!cycle) {
+        throw new NotFoundException('Cycle not found.');
+      }
+      if (cycle.status === 'completed') {
+        throw new ConflictException('Cannot initiate contribution for a completed cycle.');
+      }
+
+      const member = await this.assertGroupMember(tx, cycle.rotation.groupId, userId);
+
+      const obligation = await tx.mgrObligation.findFirst({
+        where: dto.obligationId
+          ? { id: dto.obligationId, cycleId, memberId: member.id }
+          : { cycleId, memberId: member.id },
+        include: { allocations: true },
+      });
+      if (!obligation) {
+        throw new NotFoundException('Member obligation not found for this cycle.');
+      }
+      if (obligation.status === 'paid') {
+        throw new ConflictException('Obligation is already fully paid.');
+      }
+
+      const allocatedMinor = (obligation.allocations ?? []).reduce(
+        (sum: number, a: { allocatedAmountMinor: number }) => sum + a.allocatedAmountMinor,
+        0,
+      );
+      const outstandingMinor = obligation.requiredAmountMinor - allocatedMinor;
+      if (dto.amountMinor > outstandingMinor) {
+        throw new BadRequestException(
+          `Contribution amount (${dto.amountMinor}) exceeds outstanding obligation (${outstandingMinor}).`,
+        );
+      }
+
+      const providerRes = await this.paymentProvider.initiateStkPush({
+        amountMinor: dto.amountMinor,
+        phoneNumber: dto.phoneNumber,
+        accountReference: obligation.id,
+        idempotencyKey: dto.idempotencyKey,
+      });
+
+      const intent = await tx.paymentIntent.create({
+        data: {
+          circleId: cycle.rotation.groupId,
+          userId,
+          provider: providerRes.provider,
+          idempotencyKey: dto.idempotencyKey,
+          amountKes: Math.round(dto.amountMinor / 100),
+          status: providerRes.status,
+          providerRef: providerRes.providerRef,
+        },
+      });
+
+      await this.audit.logAndEmit({
+        actorUserId: userId,
+        circleId: cycle.rotation.groupId,
+        action: 'mgr.contribution.initiated',
+        resourceType: 'payment_intent',
+        resourceId: intent.id,
+        eventName: 'mgr.contribution.initiated',
+        metadata: {
+          cycleId,
+          obligationId: obligation.id,
+          amountMinor: dto.amountMinor,
+          providerMode: providerRes.mode,
+        },
+      });
+
+      return { deduplicated: false, intent, obligationId: obligation.id };
+    });
+  }
+
+  async getCycleObligations(cycleId: string, userId: string) {
+    const cycle = await this.prisma.mgrCycle.findUnique({
+      where: { id: cycleId },
+      include: { rotation: true },
+    });
+    if (!cycle) {
+      throw new NotFoundException('Cycle not found.');
+    }
+    await this.assertGroupMember(this.prisma, cycle.rotation.groupId, userId);
+
+    return this.prisma.mgrObligation.findMany({
+      where: { cycleId },
+      include: {
+        allocations: true,
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+  }
+
+  async listGroupPayouts(groupId: string, userId: string) {
+    await this.assertGroupMember(this.prisma, groupId, userId);
+    return this.prisma.mgrPayout.findMany({
+      where: {
+        cycle: {
+          rotation: { groupId },
+        },
+      },
+      include: {
+        approvals: true,
+        cycle: { select: { id: true, cycleNumber: true, status: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async advanceCycle(cycleId: string, userId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const cycle = await tx.mgrCycle.findUnique({
+        where: { id: cycleId },
+        include: {
+          rotation: true,
+          payouts: true,
+        },
+      });
+      if (!cycle) {
+        throw new NotFoundException('Cycle not found.');
+      }
+      if (cycle.status === 'completed') {
+        throw new ConflictException('Cycle is already completed.');
+      }
+
+      await this.assertGroupMember(tx, cycle.rotation.groupId, userId, [
+        'creator',
+        'treasurer',
+        'chairperson',
+        'admin',
+      ]);
+
+      const settledPayout = cycle.payouts.find(
+        (p) => p.status === 'approved' || p.status === 'settled' || p.status === 'disbursed',
+      );
+      if (!settledPayout) {
+        throw new ConflictException(
+          'Cannot advance cycle before a cycle payout is approved or settled.',
+        );
+      }
+
+      const completedCycle = await tx.mgrCycle.update({
+        where: { id: cycleId },
+        data: { status: 'completed' },
+      });
+
+      const nextCycle = await tx.mgrCycle.findFirst({
+        where: {
+          rotationId: cycle.rotationId,
+          cycleNumber: cycle.cycleNumber + 1,
+        },
+      });
+
+      let activatedNextCycle = null;
+      if (nextCycle && (nextCycle.status === 'scheduled' || nextCycle.status === 'pending')) {
+        activatedNextCycle = await tx.mgrCycle.update({
+          where: { id: nextCycle.id },
+          data: { status: 'active' },
+        });
+      }
+
+      await this.audit.logAndEmit({
+        actorUserId: userId,
+        circleId: cycle.rotation.groupId,
+        action: 'mgr.cycle.advanced',
+        resourceType: 'mgr_cycle',
+        resourceId: cycleId,
+        eventName: 'mgr.cycle.advanced',
+        metadata: {
+          completedCycleNumber: cycle.cycleNumber,
+          nextCycleId: activatedNextCycle?.id ?? null,
+        },
+      });
+
+      return { completedCycle, nextCycle: activatedNextCycle };
     });
   }
 }

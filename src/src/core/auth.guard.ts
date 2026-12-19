@@ -99,8 +99,10 @@ export class AuthGuard implements CanActivate {
     const req = context.switchToHttp().getRequest();
     const authHeader: string | undefined = req.headers?.authorization;
     const devUserId: string | undefined = req.headers?.['x-user-id'];
+    const devMode =
+      process.env.NODE_ENV !== 'production' && process.env.AUTH_DEV_MODE !== 'false';
 
-    if (process.env.AUTH_DEV_MODE !== 'false' && devUserId) {
+    if (devMode && devUserId) {
       req.user = { id: devUserId, firebaseUid: `dev:${devUserId}` } satisfies AuthenticatedUser;
       return true;
     }
@@ -178,7 +180,7 @@ export class AuthGuard implements CanActivate {
       }
     }
 
-    if (process.env.AUTH_DEV_MODE === 'false') {
+    if (!devMode) {
       throw new UnauthorizedException('Firebase Admin is not configured');
     }
 

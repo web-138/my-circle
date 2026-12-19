@@ -242,12 +242,18 @@ async function runSuite() {
     assert.equal(canIssuerAssignRole(PERSONAS.brian, 'Voting Member'), true);
     assert.equal(validateIssueInvite({ ...state, activePersonaId: 'brian' }, 'kbc', 'Voting Member', '+254700000111', 72).allowed, false);
     assert.equal(validateIssueInvite({ ...state, activePersonaId: 'amina' }, 'kbc', 'Secretary', 'new@circle.ke', 72).allowed, false);
+    assert.equal(validateIssueInvite({ ...state, activePersonaId: 'amina' }, 'kbc', 'Voting Member', 'new@circle.ke', 72).allowed, true);
+    assert.equal(validateIssueInvite({ ...state, activePersonaId: 'amina' }, 'uwg', 'Voting Member', 'new@circle.ke', 72).allowed, false);
     assert.equal(validateIssueInvite({ ...state, activePersonaId: 'amina' }, 'kbc', 'Treasurer', 'deputy@circle.ke', 72).allowed, true);
 
-    const activeInvite = state.circleInviteCodes.find((i) => i.code === 'INV-RAC-5218');
+    const activeInvite = state.circleInviteCodes.find((i) => i.code === 'INV-KBC-7421');
     assert.ok(activeInvite);
     assert.equal(validateRevokeInvite({ ...state, activePersonaId: 'brian' }, activeInvite.id).allowed, false);
     assert.equal(validateRevokeInvite({ ...state, activePersonaId: 'david' }, activeInvite.id).allowed, true);
+    const racInvite = state.circleInviteCodes.find((i) => i.code === 'INV-RAC-5218');
+    assert.ok(racInvite);
+    assert.equal(validateRevokeInvite({ ...state, activePersonaId: 'david' }, racInvite.id).allowed, false);
+    assert.equal(validateRevokeInvite({ ...state, activePersonaId: 'grace' }, racInvite.id).allowed, true);
     assert.equal(validateRedeemInvite({ ...state, activePersonaId: 'amina' }, 'INV-UWG-3109').allowed, false);
     assert.equal(validateRedeemInvite({ ...state, activePersonaId: 'amina' }, 'INV-KBC-8840').allowed, false);
     assert.equal(validateRedeemInvite({ ...state, activePersonaId: 'amina' }, 'INV-KBC-7421').allowed, false);

@@ -23,6 +23,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { PERSONAS } from '../../data/seedData';
 import { getEffectiveCircleRoles } from '../../services/governanceGuards';
+import { hasCircleCapability } from '../../utils/permissions';
 import { ensureCircleConstitution } from '../../services/repositories/mockLocalRepository';
 import {
   AgmArchiveExhibitSelection,
@@ -929,7 +930,10 @@ export function GovernanceAdminView() {
   const circle = state.circles.find((c) => c.id === state.activeCircleId) ?? state.circles[0];
   const ruleSet = state.ruleSets[circle.id];
   const constitution = ensureCircleConstitution(state, circle.id);
-  const authorized = activePersona.permissions.canEditGovRules && state.systemState !== 'restricted';
+  const circleRoles = getEffectiveCircleRoles(state, activePersona.id, circle.id);
+  const authorized =
+    hasCircleCapability(circleRoles, 'circle:governance:manage', circle) &&
+    state.systemState !== 'restricted';
 
   const [quorumPct, setQuorumPct] = useState(String(ruleSet?.quorumPercent ?? 60));
   const [thresholdKES, setThresholdKES] = useState(String(ruleSet?.secretBallotThresholdKES ?? 500000));
