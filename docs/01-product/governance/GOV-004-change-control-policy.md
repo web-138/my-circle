@@ -22,8 +22,8 @@ Ensure changes to confirmed discovery decisions, approved requirements, or share
 
 ## 2. Change Workflow
 
-1. Raise a Change Request using `docs/templates/change-request-template.md`.
+1. Raise a Change Request using `docs/07-engineering/templates/change-request-template.md`.
 2. Identify all affected upstream decisions and downstream dependent documents.
 3. Mandatory impact review for changes touching **identity, permissions, financial integrity, governance, privacy, or shared data architecture**.
-4. Log approved changes in `project/decisions/decision-register.md` and `docs/02-discovery/DSC-006-discovery-change-history.md`.
+4. Log approved changes in `project/decisions/decision-register.md` and `docs/11-research/DSC-006-discovery-change-history.md`.
 5. Update affected documents and bump versions accordingly.

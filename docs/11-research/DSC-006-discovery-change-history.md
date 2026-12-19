@@ -10,7 +10,7 @@ updated: 2026-12-13
 production_wave: Wave 1
 related_decisions: [DEC-73]
 related_requirements: []
-related_documents: [GOV-004, DSC-002]
+related_documents: [GOV-004, DEC-001]
 implementation_authority: not_granted
 ---
 

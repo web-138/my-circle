@@ -18,7 +18,7 @@ implementation_authority: not_granted
 
 ## 1. Purpose
 
-Define the 24 bounded product domains in `docs/05-domains/` and how they rest on shared platform foundations (`MCR-HO-001` Section 4).
+Define the 24 bounded product domains in `docs/03-architecture/domains/` and how they rest on shared platform foundations (`MCR-HO-001` Section 4).
 
 ## 2. Domain Portfolio (24 Domains)
 

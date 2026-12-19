@@ -10,7 +10,7 @@ updated: 2026-12-13
 production_wave: Wave 1
 related_decisions: [DEC-01..DEC-74]
 related_requirements: []
-related_documents: [DSC-001, DSC-002, REQ-002, REQ-003, REQ-006]
+related_documents: [DSC-001, DEC-001, REQ-002, REQ-003, REQ-006]
 implementation_authority: not_granted
 ---
 

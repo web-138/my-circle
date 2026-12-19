@@ -4,4 +4,4 @@
 - **Production Wave:** Wave 3
 - **Canonical Specification:** [DOM-022-circle-lifecycle-domain-specification.md](DOM-022-circle-lifecycle-domain-specification.md)
 
-Subfolders (`requirements/`, `workflows/`, `user-journeys/`, `business-rules/`, `data-models/`, `permissions/`, `api-contracts/`, `events/`, `testing/`, `decisions/`, `references/`) will be created as needed per [DOC-003](../../00-governance/DOC-003-canonical-repository-map.md).
+Subfolders (`requirements/`, `workflows/`, `user-journeys/`, `business-rules/`, `data-models/`, `permissions/`, `api-contracts/`, `events/`, `testing/`, `decisions/`, `references/`) will be created as needed per [DOC-003](../../../01-product/governance/DOC-003-canonical-repository-map.md).

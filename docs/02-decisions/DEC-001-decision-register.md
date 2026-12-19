@@ -1,6 +1,6 @@
 ---
-document_id: DSC-002
-title: Discovery Decision Register (74 Decisions)
+document_id: DEC-001
+title: Decision Register (74 Decisions)
 version: 0.1
 status: draft
 owner: product_owner
@@ -14,11 +14,11 @@ related_documents: [DSC-001, MCR-HO-001]
 implementation_authority: not_granted
 ---
 
-# DSC-002 — Discovery Decision Register (74 Decisions)
+# DEC-001 — Decision Register (74 Decisions)
 
 ## 1. Purpose
 
-Authoritative register of the **74 confirmed discovery decisions** consolidated in [DSC-001](DSC-001-discovery-consolidation.md) and [MCR-HO-001](MCR-HO-001-team-handover.md).
+Authoritative register of the **74 confirmed discovery decisions** consolidated in [DSC-001](../11-research/DSC-001-discovery-consolidation.md) and [MCR-HO-001](../11-research/MCR-HO-001-team-handover.md).
 
 ## 2. Confirmed Decisions (`DEC-01`–`DEC-74`)
 

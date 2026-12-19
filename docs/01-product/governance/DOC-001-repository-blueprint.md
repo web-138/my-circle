@@ -130,7 +130,7 @@ Purpose: Preserve the decisions and evidence behind the product.
 Proposed documents:
 
 - `DSC-001-discovery-consolidation.md`
-- `DSC-002-discovery-decision-register.md`
+- `DEC-001-decision-register.md`
 - `DSC-003-product-assumptions-register.md`
 - `DSC-004-open-questions-register.md`
 - `DSC-005-market-validation-findings.md`

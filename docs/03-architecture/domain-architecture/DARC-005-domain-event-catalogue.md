@@ -18,4 +18,4 @@ implementation_authority: not_granted
 
 ## 1. Event Architecture Standards
 
-All cross-domain workflows communicate via immutable, schema-versioned domain events catalogued in [REF-005](../20-reference/REF-005-event-catalogue.md). Every financial, governance, and permission event is persisted to the central audit trail (`SEC-009`).
+All cross-domain workflows communicate via immutable, schema-versioned domain events catalogued in [REF-005](../../07-engineering/reference/REF-005-event-catalogue.md). Every financial, governance, and permission event is persisted to the central audit trail (`SEC-009`).

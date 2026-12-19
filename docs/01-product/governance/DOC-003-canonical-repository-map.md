@@ -37,7 +37,7 @@ mycircle/
 │   │
 │   ├── 02-discovery/
 │   │   ├── DSC-001-discovery-consolidation.md
-│   │   ├── DSC-002-decision-register.md
+│   │   ├── DEC-001-decision-register.md
 │   │   ├── DSC-003-assumptions-register.md
 │   │   ├── DSC-004-open-questions-register.md
 │   │   ├── DSC-005-validation-findings.md
