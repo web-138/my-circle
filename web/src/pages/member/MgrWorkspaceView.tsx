@@ -34,7 +34,7 @@ interface MgrGroupDto {
 }
 
 export function MgrWorkspaceView() {
-  const { pushToast, isWriteBlocked, apiUser } = useApp();
+  const { state, pushToast, isWriteBlocked, apiUser, openCircleWorkspace } = useApp();
 
   const [groups, setGroups] = useState<MgrGroupDto[]>([]);
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
@@ -214,12 +214,21 @@ export function MgrWorkspaceView() {
     <PageMotionShell motionKey="mgr-workspace" className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-serif text-2xl font-semibold text-forest-ink">Merry-Go-Round Workspace</h1>
+          <h1 className="font-serif text-2xl font-semibold text-forest-ink">Merry-Go-Round (Personal Overview)</h1>
           <p className="text-sm text-forest-ink/70">
-            Ring-fenced double-entry ledger, M-Pesa reconciliation, and dual-control payouts.
+            Member-owned view of your MGR rotations, obligations, and payout turns. Authoritative cycle schedules and officer disbursements are governed within each Circle&apos;s Money &amp; MGR workspace.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {state.activeCircleId && (
+            <button
+              type="button"
+              onClick={() => openCircleWorkspace(state.activeCircleId, 'money')}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-forest/20 bg-paper px-3 py-2 text-sm font-semibold text-forest hover:bg-ivory cursor-pointer"
+            >
+              Open Circle Money &amp; MGR
+            </button>
+          )}
           <button
             type="button"
             onClick={() => void loadGroups()}

@@ -319,6 +319,9 @@ export function AppProvider({
           : null;
 
       setState((prev) => {
+        if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+          return { ...prev, experience: 'admin' };
+        }
         const isKnownMemberCircle =
           memberRoute?.scope === 'circle' &&
           prev.circles.some((circle) => circle.id === memberRoute.circleId);

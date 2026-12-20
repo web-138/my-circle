@@ -167,7 +167,7 @@ export function buildMemberPath(route: ParsedMemberRoute): string {
 export function syncBrowserUrl(
   path: string,
   replace = false,
-  experience: 'public' | 'member' = 'member',
+  experience: 'public' | 'member' | 'admin' = 'member',
 ): void {
   if (typeof window === 'undefined') return;
   const currentState =

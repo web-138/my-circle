@@ -52,7 +52,7 @@ test('mobile navigation follows guest, member, circle, governance, and admin con
   await mobileNav.getByRole('button', { name: 'Open workspace menu' }).click();
   await page.getByRole('complementary').getByRole('navigation').getByRole('button', { name: 'Merry-Go-Round' }).click();
   await expect(page).toHaveURL(/\/merry-go-round$/);
-  await expect(page.getByRole('heading', { name: 'Merry-Go-Round Workspace' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Merry-Go-Round/i })).toBeVisible();
 
   await page.evaluate((key) => {
     const state = JSON.parse(localStorage.getItem(key) || '{}');

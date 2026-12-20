@@ -340,7 +340,7 @@ export function MetricStrip({
       className={`mc-card rounded-2xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-forest/10 overflow-hidden ${className}`}
     >
       {items.map((item) => (
-        <div key={item.label} className="px-5 py-4 flex flex-col justify-between">
+        <div key={item.label} className="px-4 sm:px-5 py-3 sm:py-4 flex flex-col justify-between">
           <span className="text-xs font-semibold uppercase tracking-wider text-forest-ink/60">{item.label}</span>
           <AnimatedCounter
             value={item.value}
@@ -403,13 +403,13 @@ export function SystemStateBanner() {
     <motion.div
       initial={{ opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
-      className={`mb-5 px-4 py-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${config.bg}`}
+      className={`mb-4 px-3 sm:px-4 py-2 sm:py-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 ${config.bg}`}
     >
-      <div className="flex items-start gap-3">
-        <Icon className="w-5 h-5 shrink-0 mt-0.5" />
+      <div className="flex items-start gap-2.5 sm:gap-3">
+        <Icon className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 mt-0.5" />
         <div>
-          <p className="text-sm font-bold">{config.title}</p>
-          <p className="text-xs opacity-90 mt-0.5">{config.desc}</p>
+          <p className="text-xs sm:text-sm font-bold">{config.title}</p>
+          <p className="text-xs opacity-90 mt-0.5 hidden sm:block">{config.desc}</p>
         </div>
       </div>
       {state.systemState !== 'active' && (

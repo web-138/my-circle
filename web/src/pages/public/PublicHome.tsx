@@ -160,20 +160,20 @@ export function PublicHome() {
                   MyCircle brings people, resources, opportunities and shared goals into one organised ecosystem — helping communities build trust, work together and achieve more.
                 </p>
 
-                {/* Primary Hero Actions (exp.html btn-ivory + btn-outline-light + workspace links) */}
+                {/* Primary Hero Actions */}
                 <div className="mt-7 flex flex-wrap items-center gap-3">
                   <button
                     onClick={() => navigatePublic('/explore')}
                     className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-ivory text-forest-ink text-sm font-bold hover:bg-paper active:scale-[0.98] transition-all cursor-pointer shadow-sm"
                   >
-                    Explore MyCircle
+                    Discover Communities
                     <ArrowRight className="w-4 h-4" />
                   </button>
                   <button
-                    onClick={() => navigatePublic('/register')}
+                    onClick={() => navigatePublic('/how-it-works')}
                     className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-transparent border border-paper/30 text-paper text-sm font-semibold hover:bg-paper/10 hover:border-paper/55 transition-all cursor-pointer"
                   >
-                    Get Started
+                    Explore MyCircle
                   </button>
                 </div>
 
@@ -380,7 +380,7 @@ export function PublicHome() {
       {/* =====================================================================
           SECTION 2: TRANSFORMATION BRIDGE + 5 PILLAR CONNECTOR CHIPS
          ===================================================================== */}
-      <section className="py-16 sm:py-20 border-b border-forest/10">
+      <section className="py-10 sm:py-14 border-b border-forest/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl mb-10">
             <span className="text-xs font-bold uppercase tracking-wider text-amber-ink">
@@ -668,7 +668,7 @@ export function PublicHome() {
       {/* =====================================================================
           SECTION 4: COMMUNITY STORIES (ILLUSTRATIVE KENYAN SCENARIOS — NOT TESTIMONIALS)
          ===================================================================== */}
-      <section className="py-16 sm:py-20 border-b border-forest/10">
+      <section className="py-10 sm:py-14 border-b border-forest/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
             <div className="max-w-2xl">
@@ -762,7 +762,7 @@ export function PublicHome() {
       {/* =====================================================================
           SECTION 5: WHO MYCIRCLE SERVES + 5-CARD MINI STRIP
          ===================================================================== */}
-      <section className="py-16 sm:py-20 border-b border-forest/10 bg-paper/60">
+      <section className="py-10 sm:py-14 border-b border-forest/10 bg-paper/60">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl mb-8">
             <span className="text-xs font-bold uppercase tracking-wider text-amber-ink">
@@ -919,7 +919,7 @@ export function PublicHome() {
       {/* =====================================================================
           SECTION 6: HOW MYCIRCLE WORKS (5-STAGE CONNECTED JOURNEY)
          ===================================================================== */}
-      <section className="py-16 sm:py-20 border-b border-forest/10">
+      <section className="py-10 sm:py-14 border-b border-forest/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
             <div className="max-w-2xl">
@@ -1078,7 +1078,7 @@ export function PublicHome() {
       {/* =====================================================================
           SECTION 7: BEYOND THE CORE PLATFORM — GROW TOGETHER & GO FURTHER + HORIZONTAL SHOWCASE
          ===================================================================== */}
-      <section className="py-16 sm:py-20 border-b border-forest/10 bg-paper/60">
+      <section className="py-10 sm:py-14 border-b border-forest/10 bg-paper/60">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl mb-10">
             <span className="text-xs font-bold uppercase tracking-wider text-amber-ink">
@@ -1198,7 +1198,7 @@ export function PublicHome() {
       {/* =====================================================================
           SECTION 8: TRUST & ACCOUNTABILITY (ALL 8 SAFEGUARD CARDS + 4-TIER INTEGRITY)
          ===================================================================== */}
-      <section className="py-16 sm:py-20 border-b border-forest/10">
+      <section className="py-10 sm:py-14 border-b border-forest/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
             <div className="max-w-2xl">
@@ -1240,7 +1240,7 @@ export function PublicHome() {
       {/* =====================================================================
           SECTION 9: RADICAL HONESTY OVER HYPE (CREDIBILITY SPLIT PANEL)
          ===================================================================== */}
-      <section className="py-16 sm:py-20 border-b border-forest/10 bg-paper/65">
+      <section className="py-10 sm:py-14 border-b border-forest/10 bg-paper/65">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mc-card rounded-xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-5 space-y-4">
@@ -1286,36 +1286,36 @@ export function PublicHome() {
             <div className="relative z-10 max-w-2xl space-y-5">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber">
                 <Sparkles className="w-3.5 h-3.5" />
-                Ready to inspect the full ecosystem?
+                Join the Ecosystem
               </span>
               <EditorialCurtain>
                 <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-paper leading-tight">
-                  Walk through a live Kenyan circle—from Paybill declaration to locked official minutes.
+                  Great things happen when communities move together.
                 </h2>
               </EditorialCurtain>
               <p className="text-sm sm:text-base text-paper/80 leading-relaxed">
-                Switch effortlessly across five member &amp; officer personas, test secret ballots, bridge passed resolutions into projects, or explore our six illustrative circles.
+                Discover active circles near you, connect with people who share your goals, or step into a live workspace to experience how MyCircle brings community life together.
               </p>
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <button
-                  onClick={() => enterMemberWorkspace('home')}
+                  onClick={() => navigatePublic('/discover')}
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-amber text-forest-deep text-sm font-bold hover:brightness-105 transition-all cursor-pointer"
                 >
-                  Open Member Workspace Demo
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => navigatePublic('/discover')}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-paper/10 border border-paper/25 text-paper text-sm font-semibold hover:bg-paper/18 transition-all cursor-pointer"
-                >
-                  <Compass className="w-4 h-4 text-amber" />
-                  Discover Circles
+                  <Compass className="w-4 h-4" />
+                  Discover a Community
                 </button>
                 <button
                   onClick={() => navigatePublic('/register')}
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-paper/10 border border-paper/25 text-paper text-sm font-semibold hover:bg-paper/18 transition-all cursor-pointer"
+                >
+                  Become Part of MyCircle
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => enterMemberWorkspace('home')}
                   className="inline-flex items-center gap-1.5 px-4 py-3 text-sm font-semibold text-paper/90 hover:text-amber transition-colors cursor-pointer"
                 >
-                  Create Demo Account
+                  Open Member Workspace Demo
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
