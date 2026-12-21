@@ -379,29 +379,30 @@ export function MemberShell() {
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Contextual Workspace Top Bar */}
-        <header className="sticky top-0 z-30 bg-ivory/92 backdrop-blur-md border-b border-forest/10 px-4 sm:px-6 h-15 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <header className="sticky top-0 z-30 bg-ivory/92 backdrop-blur-md border-b border-forest/10 px-3 sm:px-6 h-15 flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex flex-1 items-center gap-2.5 min-w-0">
             <button
               onClick={() => setMobileNavOpen(true)}
               aria-label="Open workspace menu"
-              className="lg:hidden p-2 rounded-lg hover:bg-forest/8 cursor-pointer"
+              className="lg:hidden flex h-9 w-9 shrink-0 items-center justify-center rounded-xl hover:bg-forest/8 cursor-pointer"
             >
               <Menu className="w-5 h-5" />
             </button>
             <div className="flex items-center gap-1.5 text-xs sm:text-sm min-w-0">
-              <span className="font-semibold text-forest-ink/60 truncate">
+              <span className="hidden sm:inline font-semibold text-forest-ink/60 truncate">
                 {state.workspaceScope === 'personal' ? (sw ? 'Nafasi Yangu' : 'Personal') : activeCircle.name}
               </span>
-              <ChevronRight className="w-4 h-4 text-forest-ink/40 shrink-0" />
+              <ChevronRight className="hidden sm:block w-4 h-4 text-forest-ink/40 shrink-0" />
               <span className="font-bold text-forest-ink truncate">{breadcrumbLabel}</span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             {/* Search Button with / Shortcut Hint */}
             <button
               onClick={() => setSearchOpen(true)}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-paper border border-forest/15 text-xs font-medium text-forest-ink/70 hover:border-forest/35 cursor-pointer"
+              aria-label={sw ? 'Tafuta' : 'Search workspace'}
+              className="inline-flex h-9 w-9 sm:h-auto sm:w-auto items-center justify-center gap-2 rounded-xl bg-paper border border-forest/15 px-0 sm:px-3 py-0 sm:py-1.5 text-xs font-medium text-forest-ink/70 hover:border-forest/35 cursor-pointer"
             >
               <Search className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">{sw ? 'Tafuta...' : 'Search'}</span>
@@ -414,8 +415,9 @@ export function MemberShell() {
             <button
               onClick={() => startJourney(state.activeJourneyId ? null : 'auto')}
               title={sw ? 'Mwongozo wa Jukumu' : 'Open Role Onboarding Guide'}
+              aria-label={sw ? 'Mwongozo wa Jukumu' : 'Open Role Onboarding Guide'}
               data-testid="role-guide-trigger"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-paper border border-forest/15 text-xs font-semibold text-forest-ink hover:border-forest/35 cursor-pointer"
+              className="inline-flex h-9 w-9 sm:h-auto sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-paper border border-forest/15 px-0 sm:px-2.5 py-0 sm:py-1.5 text-xs font-semibold text-forest-ink hover:border-forest/35 cursor-pointer"
             >
               <Compass className="w-3.5 h-3.5 text-forest" />
               <span className="hidden md:inline">{sw ? 'Mwongozo' : 'Guide'}</span>
@@ -425,7 +427,8 @@ export function MemberShell() {
             <button
               onClick={() => setLanguage(state.language === 'en' ? 'sw' : 'en')}
               title="Toggle English / Kiswahili labels"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-paper border border-forest/15 text-xs font-bold text-forest-ink hover:border-forest/35 cursor-pointer"
+              aria-label="Toggle English / Kiswahili labels"
+              className="inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-xl bg-paper border border-forest/15 px-1.5 sm:px-2.5 py-0 sm:py-1.5 text-xs font-bold text-forest-ink hover:border-forest/35 cursor-pointer"
             >
               <Globe className="w-3.5 h-3.5 text-forest" />
               {state.language.toUpperCase()}
@@ -436,7 +439,7 @@ export function MemberShell() {
               <button
                 onClick={() => setNotifOpen((prev) => !prev)}
                 aria-label="Notifications"
-                className="relative p-2 rounded-xl bg-paper border border-forest/15 hover:border-forest/35 cursor-pointer"
+                className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-paper border border-forest/15 hover:border-forest/35 cursor-pointer"
               >
                 <Bell className="w-4 h-4 text-forest-ink" />
                 {unreadNotifs > 0 && (

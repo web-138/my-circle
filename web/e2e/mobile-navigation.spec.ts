@@ -20,10 +20,30 @@ test('mobile navigation follows guest, member, circle, governance, and admin con
   await page.getByRole('button', { name: 'Open Member Demo' }).click();
 
   const mobileNav = page.getByRole('navigation', { name: 'Mobile navigation' });
+  const workspaceHeader = page
+    .locator('header')
+    .filter({ has: page.getByRole('button', { name: 'Open workspace menu' }) });
   await expect(mobileNav).toContainText('Home');
   await expect(mobileNav).toContainText('Circles');
   await expect(mobileNav).toContainText('Money');
   await expect(mobileNav).toContainText('Inbox');
+  for (const width of [320, 368]) {
+    await page.setViewportSize({ width, height: 740 });
+    await expect(workspaceHeader.locator('span').first()).toBeHidden();
+    await expect(workspaceHeader.getByText('Home', { exact: true })).toBeVisible();
+    await expect(workspaceHeader.getByRole('button', { name: 'Search workspace' })).toBeVisible();
+    await expect(workspaceHeader.getByRole('button', { name: 'Open Role Onboarding Guide' })).toBeVisible();
+    await expect.poll(() =>
+      workspaceHeader.evaluate((header) => {
+        const bounds = header.getBoundingClientRect();
+        return [...header.querySelectorAll('button')].every((button) => {
+          const buttonBounds = button.getBoundingClientRect();
+          return buttonBounds.left >= bounds.left && buttonBounds.right <= bounds.right;
+        }) && document.documentElement.scrollWidth <= window.innerWidth;
+      }),
+    ).toBe(true);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByPlaceholder('Search posts, businesses, communities...')).toHaveCount(0);
 
   await mobileNav.getByRole('button', { name: 'Circles' }).click();
